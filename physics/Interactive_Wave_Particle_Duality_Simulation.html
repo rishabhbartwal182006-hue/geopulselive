@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 10A | Wave-Particle Duality Laboratory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #000000; color: #fff; min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; user-select: none; }
+
+  header {
+    width: 100%; max-width: 1340px; padding: 14px 20px 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 1.5px solid rgba(168, 85, 247, 0.35);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #a855f7, #ec4899); color: #030814; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 14px rgba(168, 85, 247, 0.5);
+  }
+  h1 { font-size: 22px; color: #fff; text-shadow: 0 0 16px rgba(168, 85, 247, 0.6); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #e9d5ff; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .tabs-bar {
+    width: 100%; max-width: 1340px; display: flex; gap: 8px; padding: 10px 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .tab-btn {
+    background: rgba(22, 10, 32, 0.6); backdrop-filter: blur(10px);
+    border: 1px solid rgba(168, 85, 247, 0.25); color: #9bb5d6; padding: 9px 16px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { background: #2f1747; color: #fff; border-color: #a855f7; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #a855f7, #ec4899); color: #030814;
+    border-color: #a855f7; box-shadow: 0 0 18px rgba(168, 85, 247, 0.6);
+  }
+
+  .btn-clean {
+    margin-left: auto; background: rgba(0, 242, 254, 0.15); border: 1.5px solid #00f2fe; color: #38bdf8;
+    font-weight: 800; padding: 8px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-clean:hover { background: #00f2fe; color: #000; box-shadow: 0 0 16px rgba(0, 242, 254, 0.6); }
+  .btn-clean.active { background: #00f2fe; color: #000; box-shadow: 0 0 20px rgba(0, 242, 254, 0.8); }
+
+  .lab-layout {
+    width: 100%; max-width: 1340px; padding: 0 20px 20px;
+    display: grid; grid-template-columns: 1fr 390px; gap: 18px;
+  }
+  @media (max-width: 1040px) { .lab-layout { grid-template-columns: 1fr; } }
+
+  .stage-card {
+    background: #000000; border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 12px;
+    position: relative; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85); min-height: 570px;
+  }
+  canvas {
+    width: 100%; height: 570px; display: block; background: #000000;
+  }
+
+  .control-panel {
+    background: rgba(18, 10, 26, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85); max-height: 600px; overflow-y: auto;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #a855f7; border-radius: 4px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #a855f7; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12px; color: #cbd5e1; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12.5px; }
+
+  .action-btn {
+    background: linear-gradient(135deg, #241138, #371854); border: 1.5px solid #a855f7; color: #fff;
+    padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .action-btn:hover { background: #a855f7; color: #000; box-shadow: 0 0 16px rgba(168, 85, 247, 0.6); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: #555; background: #222; }
+
+  .code-box {
+    background: rgba(10, 5, 16, 0.85); border: 1px solid rgba(168, 85, 247, 0.2);
+    border-radius: 8px; padding: 12px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12px; line-height: 1.5; color: #e9d5ff; overflow-x: auto;
+  }
+
+  .terminal-box {
+    background: #06020c; border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px; padding: 10px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11.5px; height: 130px; overflow-y: auto; color: #00ff88;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .terminal-box::-webkit-scrollbar { width: 4px; }
+  .terminal-box::-webkit-scrollbar-thumb { background: #334155; }
+  .term-warn { color: #fbbf24; }
+  .term-dim { color: #94a3b8; }
+  .term-gold { color: #ffd700; font-weight: bold; }
+
+  .clean-mode-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header id="mainHeader">
+  <div>
+    <span class="hud-badge">Level 5 • Quantum Mechanics</span>
+    <h1 id="labTitle">🌌 Wave-Particle Duality Laboratory</h1>
+    <p class="hud-sub" id="labSub">Double-Slit Interference, The Observer Effect, and Photoelectric Solar Panels</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-clean" id="btnCleanMode" title="Toggle Clean Stage View (Press 'H')">👁️ Clean Screen [H]</button>
+  </div>
+</header>
+
+<div class="tabs-bar" id="tabsBar">
+  <button class="tab-btn active" onclick="switchLab(0)">🌊 1. Double-Slit & Observer</button>
+  <button class="tab-btn" onclick="switchLab(1)">☀️ 2. Photoelectric Effect</button>
+  <button class="tab-btn" onclick="switchLab(2)">🧱 3. de Broglie Matter Waves</button>
+  <button class="tab-btn" onclick="switchLab(3)">🕶️ 4. Polarizer Wave Paradox</button>
+</div>
+
+<div class="lab-layout">
+  <div class="stage-card">
+    <canvas id="stageCanvas" width="900" height="570"></canvas>
+  </div>
+  <div class="control-panel" id="controlPanel"></div>
+</div>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq = 440, type = 'sine', dur = 0.08) {
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function playChime() {
+  playTone(523.25, 'triangle', 0.1);
+  setTimeout(() => playTone(659.25, 'triangle', 0.1), 80);
+  setTimeout(() => playTone(783.99, 'sine', 0.2), 160);
+}
+
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+const ctrlPanel = document.getElementById('controlPanel');
+let activeLab = 0;
+let cleanMode = false;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+window.addEventListener('resize', () => { resizeCanvas(); render(); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') toggleCleanMode();
+});
+document.getElementById('btnCleanMode').addEventListener('click', toggleCleanMode);
+
+function toggleCleanMode() {
+  cleanMode = !cleanMode;
+  document.getElementById('btnCleanMode').classList.toggle('active', cleanMode);
+  document.getElementById('mainHeader').classList.toggle('clean-mode-hidden', cleanMode);
+  document.getElementById('tabsBar').classList.toggle('clean-mode-hidden', cleanMode);
+  render();
+}
+
+// -------------------------------------------------------------
+// LAB 1: DOUBLE SLIT & OBSERVER EFFECT
+// -------------------------------------------------------------
+const lab1 = {
+  observed: false,
+  firing: false,
+  particles: [],
+  hits: [],
+  logs: ['[Quantum Chamber Ready] Fire electrons with Observer Detector OFF vs ON.'],
+
+  toggleObserver() {
+    this.observed = !this.observed;
+    playTone(this.observed ? 750 : 420, 'sine', 0.15);
+    this.logs.push(this.observed ? 
+      '👁️ DETECTOR ON: Spy camera active at slits! Waveform collapses into 2 localized particle lines!' :
+      '🌌 DETECTOR OFF: System unmeasured! Electrons travel as probability waves, creating multi-striped interference pattern!'
+    );
+    this.hits = [];
+    renderLab1Controls();
+  },
+  fireBeam() {
+    this.firing = true;
+    for (let i = 0; i < 60; i++) {
+      setTimeout(() => {
+        this.particles.push({
+          x: 100,
+          y: 280 + (Math.random()-0.5)*15,
+          vx: 5 + Math.random(),
+          vy: (Math.random()-0.5)*0.5,
+          phase: 'pre_slit'
+        });
+        if (i % 8 === 0) playTone(500 + Math.random()*200, 'sine', 0.03);
+      }, i * 30);
+    }
+    renderLab1Controls();
+  },
+  reset() {
+    this.particles = [];
+    this.hits = [];
+    this.firing = false;
+    this.logs = ['Screen erased. Quantum gun reloaded.'];
+    renderLab1Controls();
+  },
+  update() {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx; p.y += p.vy;
+
+      // Pass double slit barrier at x = 380
+      if (p.x >= 380 && p.phase === 'pre_slit') {
+        p.phase = 'post_slit';
+        if (this.observed) {
+          // Collapsed to Slit 1 (y=240) or Slit 2 (y=320)
+          const pick = Math.random() < 0.5 ? 240 : 320;
+          p.y = pick + (Math.random()-0.5)*10;
+          p.vy = (p.y - 280) * 0.01 + (Math.random()-0.5)*0.2;
+        } else {
+          // Wave interference angle distribution
+          // Creates stripes at angles
+          const angles = [-0.18, -0.09, 0, 0.09, 0.18];
+          const chosen = angles[Math.floor(Math.random() * angles.length)];
+          p.vy = chosen * p.vx + (Math.random()-0.5)*0.1;
+        }
+      }
+
+      // Hit detector screen at x = 740
+      if (p.x >= 740) {
+        this.hits.push({ y: p.y });
+        this.particles.splice(i, 1);
+      }
+    }
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 2: PHOTOELECTRIC EFFECT
+// -------------------------------------------------------------
+const lab2 = {
+  wavelength: 400, // 350 (UV/Blue) to 700 (Red) nm
+  intensity: 50, // 10 to 100%
+  electrons: [],
+  current: 0,
+  logs: ['[Solar Cell Bench] Slide wavelength from Red (700nm) to Blue/UV (380nm).'],
+
+  update() {
+    // Work function threshold: wavelength <= 520nm
+    const energy = 1240 / this.wavelength; // in eV
+    const workFunction = 2.3; // eV (Potassium threshold)
+    if (energy > workFunction) {
+      this.current = (this.intensity / 100) * (energy - workFunction) * 12.5;
+      if (Math.random() < (this.intensity / 100) * 0.4) {
+        this.electrons.push({
+          x: 220,
+          y: 200 + Math.random()*160,
+          vx: 3 + (energy - workFunction) * 2,
+          vy: (Math.random()-0.5)*1.5
+        });
+        if (Math.random() < 0.1) playTone(700 + Math.random()*200, 'sine', 0.02);
+      }
+    } else {
+      this.current = 0.0;
+    }
+
+    for (let i = this.electrons.length - 1; i >= 0; i--) {
+      const e = this.electrons[i];
+      e.x += e.vx; e.y += e.vy;
+      if (e.x >= 640) this.electrons.splice(i, 1);
+    }
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 3: DE BROGLIE MATTER WAVES
+// -------------------------------------------------------------
+const lab3 = {
+  selectedObj: 'electron',
+  speed: 1000,
+  objects: {
+    electron: { name: "Electron", mass: 9.1e-31, desc: "Wavelength = ~0.1 nm (Size of an atom! Clear wave diffraction)." },
+    proton:   { name: "Proton", mass: 1.67e-27, desc: "Wavelength = ~0.0001 nm (Matter wave behavior detectable in cyclotrons)." },
+    virus:    { name: "Coronavirus", mass: 1e-18, desc: "Wavelength = ~10^-16 m (Matter wave too small for human optics)." },
+    baseball: { name: "Baseball (145g)", mass: 0.145, desc: "Wavelength = ~10^-34 m (Indistinguishable from a pure solid particle!)." },
+    human:    { name: "Grade 6 Student (40kg)", mass: 40, desc: "Wavelength = ~10^-36 m (Quantum wave squashed to near-zero by gigantic mass!)." }
+  },
+  logs: ['Select an object to calculate its quantum matter wavelength (λ = h / mv).']
+};
+
+// -------------------------------------------------------------
+// LAB 4: POLARIZER PARADOX
+// -------------------------------------------------------------
+const lab4 = {
+  hasFilter3: false,
+  logs: ['Filters 1 (0°) & 2 (90°) block 100% of light. Click "Insert 45° Filter" to see the quantum resurrection!'],
+
+  toggleFilter3() {
+    this.hasFilter3 = !this.hasFilter3;
+    playTone(this.hasFilter3 ? 650 : 350, 'triangle', 0.15);
+    this.logs.push(this.hasFilter3 ?
+      '✨ 45° FILTER INSERTED: Light passes through again! (Quantum state vector rotated into new probability basis!)' :
+      'Filter 3 removed: Light returns to 100% blocked darkness.'
+    );
+    renderLab4Controls();
+  }
+};
+
+// -------------------------------------------------------------
+// SWITCH LABS & CONTROL INJECTION
+// -------------------------------------------------------------
+function switchLab(index) {
+  activeLab = index;
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === index);
+  });
+  const titles = [
+    ["🌊 The Double-Slit & Observer Effect", "Watch electrons self-interfere as waves or collapse into particles when spied upon"],
+    ["☀️ The Photoelectric Effect Chamber", "Why blinding red light fails while faint blue light knocks electrons loose (E = hf)"],
+    ["🧱 de Broglie Matter Wave Calculator", "Why electrons act like waves but baseballs and humans act like solid particles"],
+    ["🕶️ The 3-Polarizer Quantum Paradox", "How inserting a third 45° filter paradoxically lets blocked light pass through again"]
+  ];
+  document.getElementById('labTitle').innerText = titles[index][0];
+  document.getElementById('labSub').innerText = titles[index][1];
+
+  if (index === 0) renderLab1Controls();
+  if (index === 1) renderLab2Controls();
+  if (index === 2) renderLab3Controls();
+  if (index === 3) renderLab4Controls();
+  render();
+}
+
+function renderLab1Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Quantum Gun & Detector</div>
+    <div class="ctrl-group">
+      <label>Spy Detector State:</label>
+      <button class="action-btn" style="${lab1.observed?'background:#ff4d6d;color:#fff;':'background:#a855f7;color:#000;'}" onclick="lab1.toggleObserver()">
+        ${lab1.observed ? '👁️ DETECTOR ON (Wave Collapsed!)' : '🌌 DETECTOR OFF (Wave Interference)'}
+      </button>
+    </div>
+
+    <div class="ctrl-group" style="display:flex; gap:8px;">
+      <button class="action-btn" style="flex:1;" onclick="lab1.fireBeam()">⚡ Fire Electron Beam</button>
+      <button class="action-btn" style="width:50px;" onclick="lab1.reset()">↺</button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Quantum Rules</div>
+    <div class="code-box">
+- Detector OFF: Electron travels as a ghostly wave through BOTH slits, interfering with itself to make multiple stripes!
+- Detector ON: The act of observing forces the wave to collapse into a localized particle (Two Lines)!
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Observation Feed</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab1.logs.map(l => `<div class="${l.includes('DETECTOR ON')?'term-warn':l.includes('DETECTOR OFF')?'val-badge':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+function renderLab2Controls() {
+  const energy = (1240 / lab2.wavelength).toFixed(2);
+  const isEjecting = lab2.current > 0;
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Light Source Telemetry</div>
+    <div class="ctrl-group" style="display:flex; justify-content:space-between; background:rgba(0,0,0,0.5); padding:8px; border-radius:6px; border:1px solid #371854;">
+      <div><span style="color:#94a3b8; font-size:11px;">PHOTON ENERGY:</span> <b style="color:${isEjecting?'#00ff88':'#ff4d6d'}; font-size:16px;">${energy} eV</b></div>
+      <div><span style="color:#94a3b8; font-size:11px;">AMMETTER:</span> <b style="color:#00ff88; font-size:16px;">${lab2.current.toFixed(1)} µA</b></div>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Wavelength: <span class="val-badge">${lab2.wavelength} nm</span></label>
+      <input type="range" min="360" max="700" value="${lab2.wavelength}" oninput="lab2.wavelength=parseInt(this.value); renderLab2Controls();">
+      <div style="display:flex; justify-content:space-between; font-size:10px; color:#888;">
+        <span>360nm (UV/Blue - High E)</span>
+        <span>700nm (Red - Low E)</span>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Light Brightness (Intensity): <span class="val-badge">${lab2.intensity}%</span></label>
+      <input type="range" min="10" max="100" value="${lab2.intensity}" oninput="lab2.intensity=parseInt(this.value); renderLab2Controls();">
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Einstein's Nobel Formula</div>
+    <div class="code-box">
+E = hf = hc / λ
+- Red Light (700nm, 1.77 eV) < Work Function (2.3 eV) ➔ ZERO ELECTRONS!
+- Blue Light (400nm, 3.10 eV) > Work Function ➔ ELECTRONS FLY! (Solar Power!)
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Photoelectric Feed</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab2.logs.map(l => `<div>${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+function renderLab3Controls() {
+  const o = lab3.objects[lab3.selectedObj];
+  const h = 6.626e-34;
+  const p = o.mass * lab3.speed;
+  const lambda = (h / p).toExponential(2);
+
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Matter Wave Parameters</div>
+    <div class="ctrl-group">
+      <label>Select Physical Body:</label>
+      <select onchange="lab3.selectedObj=this.value; renderLab3Controls(); render();" style="background:#140822; color:#a855f7; padding:8px; border:1px solid #a855f7; border-radius:6px; font-weight:bold;">
+        <option value="electron" ${lab3.selectedObj==='electron'?'selected':''}>⚛️ Electron (Microscopic Mass)</option>
+        <option value="proton" ${lab3.selectedObj==='proton'?'selected':''}>🔴 Proton (Nuclear Mass)</option>
+        <option value="virus" ${lab3.selectedObj==='virus'?'selected':''}>🦠 Coronavirus Particle</option>
+        <option value="baseball" ${lab3.selectedObj==='baseball'?'selected':''}>⚾ Baseball (Macroscopic)</option>
+        <option value="human" ${lab3.selectedObj==='human'?'selected':''}>🏃 Grade 6 Student (40kg)</option>
+      </select>
+    </div>
+
+    <div style="background:rgba(168, 85, 247, 0.1); border:1px solid #a855f7; padding:10px; border-radius:8px;">
+      <div style="font-size:11px; color:#cbd5e1;">de Broglie Wavelength:</div>
+      <b style="color:#00ff88; font-size:18px; font-family:monospace;">λ = ${lambda} meters</b>
+      <div style="color:#a78bfa; font-size:11px; margin-top:4px;">${o.desc}</div>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">de Broglie Formula</div>
+    <div class="code-box">
+λ = h / (m · v)
+Because Planck's constant (h) is tiny (10⁻³⁴), only microscopic particles with tiny masses have noticeable wave ripple sizes!
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Calculation Feed</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab3.logs.map(l => `<div>${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+function renderLab4Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Polarizer Quantum Paradox</div>
+    <div class="ctrl-group">
+      <label>Diagonal 45° Filter (Middle):</label>
+      <button class="action-btn" style="${lab4.hasFilter3?'background:#00ff88;color:#000;':'background:#a855f7;color:#fff;'}" onclick="lab4.toggleFilter3()">
+        ${lab4.hasFilter3 ? '✨ 45° Filter IN (Light Passes!)' : '🚫 45° Filter OUT (100% Blocked)'}
+      </button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">The Quantum Explanation</div>
+    <div class="code-box">
+- Filter 1 (0°) + Filter 2 (90°) = 0% Transmission (Darkness)
+- Adding Filter 3 (45°) BETWEEN them rotates the quantum probability amplitude! 25% of light mysteriously emerges!
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Experiment Feed</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab4.logs.map(l => `<div class="${l.includes('INSERTED')?'val-badge':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+// -------------------------------------------------------------
+// CANVAS DRAWING LOOP
+// -------------------------------------------------------------
+function render() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = "rgba(168, 85, 247, 0.05)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = 0; y < h; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  if (activeLab === 0) { lab1.update(); drawLab1(w, h); }
+  else if (activeLab === 1) { lab2.update(); drawLab2(w, h); }
+  else if (activeLab === 2) { drawLab3(w, h); }
+  else if (activeLab === 3) { drawLab4(w, h); }
+
+  requestAnimationFrame(render);
+}
+
+// --- LAB 1 DRAWING: DOUBLE SLIT ---
+function drawLab1(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("The Double-Slit Experiment: Wave vs Particle Observer Effect", 40, 35);
+
+  // 1. Electron Gun (Left)
+  ctx.fillStyle = "#1e293b";
+  ctx.strokeStyle = "#a855f7";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(50, 260, 50, 40);
+  ctx.fillStyle = "#a855f7";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText("GUN", 62, 284);
+
+  // 2. Barrier Wall with Two Slits at x = 380
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(380, 100, 12, 130);
+  ctx.fillRect(380, 250, 12, 60);
+  ctx.fillRect(380, 330, 12, 160);
+
+  // Slit Labels
+  ctx.fillStyle = "#00f2fe";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText("Slit 1", 370, 244);
+  ctx.fillText("Slit 2", 370, 324);
+
+  // Spy Detector Eye (if active)
+  if (lab1.observed) {
+    ctx.fillStyle = "#ff4d6d";
+    ctx.font = "24px sans-serif";
+    ctx.fillText("👁️", 370, 80);
+    ctx.font = "bold 11px monospace";
+    ctx.fillText("DETECTOR ON", 350, 60);
+  }
+
+  // 3. Detector Screen (Right at x = 740)
+  ctx.fillStyle = "#020814";
+  ctx.strokeStyle = "#00ff88";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(740, 100, 40, 390);
+
+  // Hit marks on screen
+  lab1.hits.forEach(hit => {
+    ctx.fillStyle = "rgba(0, 255, 136, 0.4)";
+    ctx.fillRect(742, hit.y - 1, 36, 2);
+  });
+
+  // Flying particles
+  lab1.particles.forEach(p => {
+    ctx.fillStyle = "#a855f7";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Status text
+  ctx.fillStyle = lab1.observed ? "#ff4d6d" : "#00ff88";
+  ctx.font = "bold 13px monospace";
+  ctx.fillText(lab1.observed ? "COLLAPSED: Two Discrete Particle Lines" : "UNMEASURED: Multi-Striped Interference Pattern", 240, 520);
+}
+
+// --- LAB 2 DRAWING: PHOTOELECTRIC EFFECT ---
+function drawLab2(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("Photoelectric Effect Chamber: Photon Energy vs Work Function", 40, 35);
+
+  const cx = 450;
+  const cy = 290;
+
+  // Vacuum Chamber Envelope
+  ctx.strokeStyle = "rgba(168, 85, 247, 0.4)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(160, 150, 540, 260, [16]);
+  ctx.stroke();
+
+  // Cathode Metal Plate (Left at x = 220)
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(210, 190, 15, 180);
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 11px monospace";
+  ctx.fillText("Cathode Metal", 180, 390);
+
+  // Anode Plate (Right at x = 640)
+  ctx.fillStyle = "#64748b";
+  ctx.fillRect(635, 190, 15, 180);
+  ctx.fillText("Anode (+)", 620, 390);
+
+  // Incoming Light Beam
+  const wl = lab2.wavelength;
+  // Calculate color from wavelength
+  let beamCol = "#ff3333";
+  if (wl < 450) beamCol = "#8b5cf6";
+  else if (wl < 500) beamCol = "#3b82f6";
+  else if (wl < 570) beamCol = "#10b981";
+  else if (wl < 600) beamCol = "#eab308";
+
+  ctx.strokeStyle = beamCol;
+  ctx.lineWidth = (lab2.intensity / 100) * 16;
+  ctx.beginPath();
+  ctx.moveTo(100, 180);
+  ctx.lineTo(210, 280);
+  ctx.stroke();
+
+  // Ejected Electrons flying
+  lab2.electrons.forEach(e => {
+    ctx.fillStyle = "#00ff88";
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = lab2.current > 0 ? "#00ff88" : "#ff4d6d";
+  ctx.font = "bold 14px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(lab2.current > 0 ? `CURRENT FLOWING: ${lab2.current.toFixed(1)} µA (Electrons Ejected!)` : "NO ELECTRONS EJECTED (Photon Energy < Threshold)", cx, 470);
+  ctx.textAlign = "left";
+}
+
+// --- LAB 3 DRAWING: DE BROGLIE ---
+function drawLab3(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("de Broglie Matter Wave Packet Representation", 40, 35);
+
+  const cx = 450;
+  const cy = 280;
+
+  // Wave ripple packet
+  const o = lab3.objects[lab3.selectedObj];
+  const isMicro = lab3.selectedObj === 'electron' || lab3.selectedObj === 'proton';
+
+  ctx.strokeStyle = isMicro ? "#00ff88" : "#a855f7";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let x = 150; x <= 750; x++) {
+    const envelope = Math.exp(-Math.pow((x - cx) / 100, 2));
+    const freq = isMicro ? 0.08 : 0.4;
+    const y = cy + Math.sin(x * freq) * 60 * envelope;
+    if (x === 150) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 16px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(o.name, cx, cy - 100);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "13px sans-serif";
+  ctx.fillText(isMicro ? "Notice: Extended wave envelope with visible crests and troughs!" : "Notice: Extremely compressed wave packet, behaves strictly as a classical point mass!", cx, cy + 120);
+  ctx.textAlign = "left";
+}
+
+// --- LAB 4 DRAWING: POLARIZER PARADOX ---
+function drawLab4(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("The 3-Polarizer Quantum Paradox", 40, 35);
+
+  const cy = 280;
+
+  // Light Source (Left)
+  ctx.fillStyle = "#ffd700";
+  ctx.beginPath();
+  ctx.arc(100, cy, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText("LIGHT", 85, cy + 4);
+
+  // Filter 1: 0 deg (Vertical) at x = 260
+  drawFilter(260, cy, "Filter 1 (0°)", "#38bdf8", "vertical");
+
+  // Filter 3 (Middle): 45 deg at x = 450 (if inserted)
+  if (lab4.hasFilter3) {
+    drawFilter(450, cy, "Filter 3 (45°)", "#00ff88", "diagonal");
+  } else {
+    ctx.strokeStyle = "#334155";
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(430, cy - 80, 40, 160);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "11px monospace";
+    ctx.fillText("[Empty Slot]", 420, cy + 100);
+  }
+
+  // Filter 2: 90 deg (Horizontal) at x = 640
+  drawFilter(640, cy, "Filter 2 (90°)", "#f43f5e", "horizontal");
+
+  // Emerging light output at far right
+  const pass = lab4.hasFilter3;
+  ctx.fillStyle = pass ? "rgba(0, 255, 136, 0.6)" : "rgba(255, 255, 255, 0.05)";
+  ctx.beginPath();
+  ctx.arc(780, cy, 30, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = pass ? "#00ff88" : "#ff4d6d";
+  ctx.font = "bold 13px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(pass ? "LIGHT DETECTED! (25% Passes)" : "100% BLOCKED (Darkness)", 780, cy + 55);
+  ctx.textAlign = "left";
+}
+
+function drawFilter(x, y, label, color, type) {
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(x - 20, y - 80, 40, 160);
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  for (let i = -60; i <= 60; i += 20) {
+    ctx.beginPath();
+    if (type === 'vertical') {
+      ctx.moveTo(x - 10, y + i); ctx.lineTo(x + 10, y + i);
+    } else if (type === 'horizontal') {
+      ctx.moveTo(x + (i/3), y - 60); ctx.lineTo(x + (i/3), y + 60);
+    } else if (type === 'diagonal') {
+      ctx.moveTo(x - 15, y + i - 15); ctx.lineTo(x + 15, y + i + 15);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = color;
+  ctx.font = "bold 11px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(label, x, y + 105);
+  ctx.textAlign = "left";
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  resizeCanvas();
+  switchLab(0);
+});
+</script>
+</body>
+</html>

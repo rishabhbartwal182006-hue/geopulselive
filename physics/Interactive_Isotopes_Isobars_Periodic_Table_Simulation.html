@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Isotopes, Isobars, Isotones &amp; Periodic Table - Interactive Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>
+        if (typeof THREE.OrbitControls === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease, transform 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(-10px); }
+
+        #top-bar {
+            top: 16px; left: 20px; right: 20px;
+            display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+        }
+        .title-block {
+            background: rgba(10, 15, 30, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 12px;
+            padding: 10px 18px;
+            pointer-events: auto;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+        }
+        .title-badge {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #000; font-weight: 800; font-size: 11px;
+            padding: 4px 8px; border-radius: 6px; letter-spacing: 0.8px;
+        }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+
+        .module-nav {
+            display: flex; gap: 8px;
+            background: rgba(10, 15, 30, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 6px; border-radius: 12px; pointer-events: auto;
+        }
+        .nav-btn {
+            background: transparent; border: 1px solid transparent; color: #94a3b8;
+            padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .nav-btn:hover { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+        .nav-btn.active {
+            background: rgba(2, 132, 199, 0.28);
+            color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5);
+        }
+
+        #telemetry-panel {
+            top: 86px; left: 20px; width: 295px;
+            background: rgba(10, 15, 30, 0.82); backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 16px;
+        }
+        .panel-header {
+            font-size: 11px; font-weight: 700; letter-spacing: 1px;
+            color: #38bdf8; text-transform: uppercase; margin-bottom: 10px;
+        }
+        .stat-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 12.5px; color: #f8fafc; }
+        .val-cyan { color: #38bdf8; }
+        .val-green { color: #4ade80; }
+        .val-gold { color: #fbbf24; }
+        .val-purple { color: #c084fc; }
+        .val-red { color: #f87171; }
+
+        .nuclide-badge {
+            display: flex; align-items: center; gap: 14px;
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+        }
+        .az-box {
+            display: flex; flex-direction: column; align-items: flex-end;
+            font-family: monospace; font-weight: 800; font-size: 13px; line-height: 1.1;
+        }
+        .az-a { color: #fbbf24; }
+        .az-z { color: #f87171; }
+        .sym-big { font-size: 28px; font-weight: 800; color: #38bdf8; line-height: 1; }
+        .el-meta { display: flex; flex-direction: column; }
+        .el-name { font-size: 14px; font-weight: 700; color: #f8fafc; }
+        .el-sub { font-size: 11px; color: #94a3b8; }
+
+        #control-panel {
+            bottom: 20px; left: 20px; width: 350px;
+            background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 16px;
+        }
+        .slider-group { margin-bottom: 11px; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: #cbd5e1; }
+        input[type=range] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .action-btn {
+            flex: 1; padding: 8px 10px; border-radius: 8px; border: none;
+            font-weight: 700; font-size: 11.5px; cursor: pointer;
+            background: linear-gradient(135deg, #0284c7, #38bdf8); color: #000;
+        }
+        .sub-btn {
+            flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11px; font-weight: 600; cursor: pointer;
+        }
+        .sub-btn.selected {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: #38bdf8;
+            color: #7dd3fc;
+        }
+        #hint-badge {
+            bottom: 20px; right: 20px;
+            background: rgba(10, 15, 30, 0.72); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8;
+        }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">ATOMIC LAB</span>
+            <span class="title-text">Isotopes, Isobars, Isotones &amp; Periodic Table</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchMode(0)">⚛️ Atom &amp; Nuclide Builder</button>
+            <button class="nav-btn" onclick="switchMode(1)">🧬 3D Periodic Table</button>
+            <button class="nav-btn" onclick="switchMode(2)">📈 3D Valley of Stability</button>
+        </div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header" id="tel-title">NUCLIDE TELEMETRY</div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header" id="ctrl-title">SUBATOMIC CONTROLS</div>
+        <div id="ctrl-body"></div>
+        <div class="btn-row" style="margin-top:8px;">
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+            <button class="sub-btn" onclick="toggleAudio()" id="audio-btn">🔊 SFX Enabled</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Click 3D Tiles • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        // --- FULL 118-ELEMENT PERIODIC TABLE DATABASE ---
+        const ELEMENTS = [
+            null,
+            { z:1, sym:'H', name:'Hydrogen', mass:1.008, col:1, row:1, cat:'nonmetal', stableCount:2, stableN:[0, 1] },
+            { z:2, sym:'He', name:'Helium', mass:4.0026, col:18, row:1, cat:'noble', stableCount:2, stableN:[1, 2] },
+            { z:3, sym:'Li', name:'Lithium', mass:6.94, col:1, row:2, cat:'alkali', stableCount:2, stableN:[3, 4] },
+            { z:4, sym:'Be', name:'Beryllium', mass:9.0122, col:2, row:2, cat:'alkaline', stableCount:1, stableN:[5] },
+            { z:5, sym:'B', name:'Boron', mass:10.81, col:13, row:2, cat:'metalloid', stableCount:2, stableN:[5, 6] },
+            { z:6, sym:'C', name:'Carbon', mass:12.011, col:14, row:2, cat:'nonmetal', stableCount:2, stableN:[6, 7] },
+            { z:7, sym:'N', name:'Nitrogen', mass:14.007, col:15, row:2, cat:'nonmetal', stableCount:2, stableN:[7, 8] },
+            { z:8, sym:'O', name:'Oxygen', mass:15.999, col:16, row:2, cat:'nonmetal', stableCount:3, stableN:[8, 9, 10] },
+            { z:9, sym:'F', name:'Fluorine', mass:18.998, col:17, row:2, cat:'halogen', stableCount:1, stableN:[10] },
+            { z:10, sym:'Ne', name:'Neon', mass:20.18, col:18, row:2, cat:'noble', stableCount:3, stableN:[10, 11, 12] },
+            { z:11, sym:'Na', name:'Sodium', mass:22.99, col:1, row:3, cat:'alkali', stableCount:1, stableN:[12] },
+            { z:12, sym:'Mg', name:'Magnesium', mass:24.305, col:2, row:3, cat:'alkaline', stableCount:3, stableN:[12, 13, 14] },
+            { z:13, sym:'Al', name:'Aluminum', mass:26.982, col:13, row:3, cat:'metal', stableCount:1, stableN:[14] },
+            { z:14, sym:'Si', name:'Silicon', mass:28.085, col:14, row:3, cat:'metalloid', stableCount:3, stableN:[14, 15, 16] },
+            { z:15, sym:'P', name:'Phosphorus', mass:30.974, col:15, row:3, cat:'nonmetal', stableCount:1, stableN:[16] },
+            { z:16, sym:'S', name:'Sulfur', mass:32.06, col:16, row:3, cat:'nonmetal', stableCount:4, stableN:[16, 17, 18, 20] },
+            { z:17, sym:'Cl', name:'Chlorine', mass:35.45, col:17, row:3, cat:'halogen', stableCount:2, stableN:[18, 20] },
+            { z:18, sym:'Ar', name:'Argon', mass:39.948, col:18, row:3, cat:'noble', stableCount:3, stableN:[18, 20, 22] },
+            { z:19, sym:'K', name:'Potassium', mass:39.098, col:1, row:4, cat:'alkali', stableCount:2, stableN:[20, 22] },
+            { z:20, sym:'Ca', name:'Calcium', mass:40.078, col:2, row:4, cat:'alkaline', stableCount:5, stableN:[20, 22, 23, 24, 26] },
+            { z:21, sym:'Sc', name:'Scandium', mass:44.956, col:3, row:4, cat:'transition', stableCount:1, stableN:[] },
+            { z:22, sym:'Ti', name:'Titanium', mass:47.867, col:4, row:4, cat:'transition', stableCount:5, stableN:[] },
+            { z:23, sym:'V', name:'Vanadium', mass:50.942, col:5, row:4, cat:'transition', stableCount:1, stableN:[] },
+            { z:24, sym:'Cr', name:'Chromium', mass:51.996, col:6, row:4, cat:'transition', stableCount:4, stableN:[] },
+            { z:25, sym:'Mn', name:'Manganese', mass:54.938, col:7, row:4, cat:'transition', stableCount:1, stableN:[] },
+            { z:26, sym:'Fe', name:'Iron', mass:55.845, col:8, row:4, cat:'transition', stableCount:4, stableN:[] },
+            { z:27, sym:'Co', name:'Cobalt', mass:58.933, col:9, row:4, cat:'transition', stableCount:1, stableN:[] },
+            { z:28, sym:'Ni', name:'Nickel', mass:58.693, col:10, row:4, cat:'transition', stableCount:5, stableN:[] },
+            { z:29, sym:'Cu', name:'Copper', mass:63.546, col:11, row:4, cat:'transition', stableCount:2, stableN:[] },
+            { z:30, sym:'Zn', name:'Zinc', mass:65.38, col:12, row:4, cat:'transition', stableCount:5, stableN:[] },
+            { z:31, sym:'Ga', name:'Gallium', mass:69.723, col:13, row:4, cat:'metal', stableCount:2, stableN:[] },
+            { z:32, sym:'Ge', name:'Germanium', mass:72.63, col:14, row:4, cat:'metalloid', stableCount:4, stableN:[] },
+            { z:33, sym:'As', name:'Arsenic', mass:74.922, col:15, row:4, cat:'metalloid', stableCount:1, stableN:[] },
+            { z:34, sym:'Se', name:'Selenium', mass:78.971, col:16, row:4, cat:'nonmetal', stableCount:5, stableN:[] },
+            { z:35, sym:'Br', name:'Bromine', mass:79.904, col:17, row:4, cat:'halogen', stableCount:2, stableN:[] },
+            { z:36, sym:'Kr', name:'Krypton', mass:83.798, col:18, row:4, cat:'noble', stableCount:5, stableN:[] },
+            { z:37, sym:'Rb', name:'Rubidium', mass:85.468, col:1, row:5, cat:'alkali', stableCount:1, stableN:[] },
+            { z:38, sym:'Sr', name:'Strontium', mass:87.62, col:2, row:5, cat:'alkaline', stableCount:4, stableN:[] },
+            { z:39, sym:'Y', name:'Yttrium', mass:88.906, col:3, row:5, cat:'transition', stableCount:1, stableN:[] },
+            { z:40, sym:'Zr', name:'Zirconium', mass:91.224, col:4, row:5, cat:'transition', stableCount:4, stableN:[] },
+            { z:41, sym:'Nb', name:'Niobium', mass:92.906, col:5, row:5, cat:'transition', stableCount:1, stableN:[] },
+            { z:42, sym:'Mo', name:'Molybdenum', mass:95.95, col:6, row:5, cat:'transition', stableCount:6, stableN:[] },
+            { z:43, sym:'Tc', name:'Technetium', mass:98.0, col:7, row:5, cat:'transition', stableCount:0, stableN:[] },
+            { z:44, sym:'Ru', name:'Ruthenium', mass:101.07, col:8, row:5, cat:'transition', stableCount:7, stableN:[] },
+            { z:45, sym:'Rh', name:'Rhodium', mass:102.91, col:9, row:5, cat:'transition', stableCount:1, stableN:[] },
+            { z:46, sym:'Pd', name:'Palladium', mass:106.42, col:10, row:5, cat:'transition', stableCount:6, stableN:[] },
+            { z:47, sym:'Ag', name:'Silver', mass:107.87, col:11, row:5, cat:'transition', stableCount:2, stableN:[] },
+            { z:48, sym:'Cd', name:'Cadmium', mass:112.41, col:12, row:5, cat:'transition', stableCount:6, stableN:[] },
+            { z:49, sym:'In', name:'Indium', mass:114.82, col:13, row:5, cat:'metal', stableCount:1, stableN:[] },
+            { z:50, sym:'Sn', name:'Tin', mass:118.71, col:14, row:5, cat:'metal', stableCount:10, stableN:[] },
+            { z:51, sym:'Sb', name:'Antimony', mass:121.76, col:15, row:5, cat:'metalloid', stableCount:2, stableN:[] },
+            { z:52, sym:'Te', name:'Tellurium', mass:127.6, col:16, row:5, cat:'metalloid', stableCount:6, stableN:[] },
+            { z:53, sym:'I', name:'Iodine', mass:126.9, col:17, row:5, cat:'halogen', stableCount:1, stableN:[] },
+            { z:54, sym:'Xe', name:'Xenon', mass:131.29, col:18, row:5, cat:'noble', stableCount:8, stableN:[] },
+            { z:55, sym:'Cs', name:'Cesium', mass:132.91, col:1, row:6, cat:'alkali', stableCount:1, stableN:[] },
+            { z:56, sym:'Ba', name:'Barium', mass:137.33, col:2, row:6, cat:'alkaline', stableCount:6, stableN:[] },
+            { z:57, sym:'La', name:'Lanthanum', mass:138.91, col:3, row:8.3, cat:'lanthanide', stableCount:1, stableN:[] },
+            { z:58, sym:'Ce', name:'Cerium', mass:140.12, col:4, row:8.3, cat:'lanthanide', stableCount:4, stableN:[] },
+            { z:59, sym:'Pr', name:'Praseodymium', mass:140.91, col:5, row:8.3, cat:'lanthanide', stableCount:1, stableN:[] },
+            { z:60, sym:'Nd', name:'Neodymium', mass:144.24, col:6, row:8.3, cat:'lanthanide', stableCount:5, stableN:[] },
+            { z:61, sym:'Pm', name:'Promethium', mass:145.0, col:7, row:8.3, cat:'lanthanide', stableCount:0, stableN:[] },
+            { z:62, sym:'Sm', name:'Samarium', mass:150.36, col:8, row:8.3, cat:'lanthanide', stableCount:5, stableN:[] },
+            { z:63, sym:'Eu', name:'Europium', mass:151.96, col:9, row:8.3, cat:'lanthanide', stableCount:1, stableN:[] },
+            { z:64, sym:'Gd', name:'Gadolinium', mass:157.25, col:10, row:8.3, cat:'lanthanide', stableCount:6, stableN:[] },
+            { z:65, sym:'Tb', name:'Terbium', mass:158.93, col:11, row:8.3, cat:'lanthanide', stableCount:1, stableN:[] },
+            { z:66, sym:'Dy', name:'Dysprosium', mass:162.5, col:12, row:8.3, cat:'lanthanide', stableCount:7, stableN:[] },
+            { z:67, sym:'Ho', name:'Holmium', mass:164.93, col:13, row:8.3, cat:'lanthanide', stableCount:1, stableN:[] },
+            { z:68, sym:'Er', name:'Erbium', mass:167.26, col:14, row:8.3, cat:'lanthanide', stableCount:6, stableN:[] },
+            { z:69, sym:'Tm', name:'Thulium', mass:168.93, col:15, row:8.3, cat:'lanthanide', stableCount:1, stableN:[] },
+            { z:70, sym:'Yb', name:'Ytterbium', mass:173.05, col:16, row:8.3, cat:'lanthanide', stableCount:7, stableN:[] },
+            { z:71, sym:'Lu', name:'Lutetium', mass:174.97, col:17, row:8.3, cat:'lanthanide', stableCount:1, stableN:[] },
+            { z:72, sym:'Hf', name:'Hafnium', mass:178.49, col:4, row:6, cat:'transition', stableCount:5, stableN:[] },
+            { z:73, sym:'Ta', name:'Tantalum', mass:180.95, col:5, row:6, cat:'transition', stableCount:2, stableN:[] },
+            { z:74, sym:'W', name:'Tungsten', mass:183.84, col:6, row:6, cat:'transition', stableCount:4, stableN:[] },
+            { z:75, sym:'Re', name:'Rhenium', mass:186.21, col:7, row:6, cat:'transition', stableCount:1, stableN:[] },
+            { z:76, sym:'Os', name:'Osmium', mass:190.23, col:8, row:6, cat:'transition', stableCount:6, stableN:[] },
+            { z:77, sym:'Ir', name:'Iridium', mass:192.22, col:9, row:6, cat:'transition', stableCount:2, stableN:[] },
+            { z:78, sym:'Pt', name:'Platinum', mass:195.08, col:10, row:6, cat:'transition', stableCount:5, stableN:[] },
+            { z:79, sym:'Au', name:'Gold', mass:196.97, col:11, row:6, cat:'transition', stableCount:1, stableN:[] },
+            { z:80, sym:'Hg', name:'Mercury', mass:200.59, col:12, row:6, cat:'transition', stableCount:7, stableN:[] },
+            { z:81, sym:'Tl', name:'Thallium', mass:204.38, col:13, row:6, cat:'metal', stableCount:2, stableN:[] },
+            { z:82, sym:'Pb', name:'Lead', mass:207.2, col:14, row:6, cat:'metal', stableCount:4, stableN:[] },
+            { z:83, sym:'Bi', name:'Bismuth', mass:208.98, col:15, row:6, cat:'metal', stableCount:0, stableN:[] },
+            { z:84, sym:'Po', name:'Polonium', mass:209.0, col:16, row:6, cat:'metalloid', stableCount:0, stableN:[] },
+            { z:85, sym:'At', name:'Astatine', mass:210.0, col:17, row:6, cat:'halogen', stableCount:0, stableN:[] },
+            { z:86, sym:'Rn', name:'Radon', mass:222.0, col:18, row:6, cat:'noble', stableCount:0, stableN:[] },
+            { z:87, sym:'Fr', name:'Francium', mass:223.0, col:1, row:7, cat:'alkali', stableCount:0, stableN:[] },
+            { z:88, sym:'Ra', name:'Radium', mass:226.0, col:2, row:7, cat:'alkaline', stableCount:0, stableN:[] },
+            { z:89, sym:'Ac', name:'Actinium', mass:227.0, col:3, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:90, sym:'Th', name:'Thorium', mass:232.04, col:4, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:91, sym:'Pa', name:'Protactinium', mass:231.04, col:5, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:92, sym:'U', name:'Uranium', mass:238.03, col:6, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:93, sym:'Np', name:'Neptunium', mass:237.0, col:7, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:94, sym:'Pu', name:'Plutonium', mass:244.0, col:8, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:95, sym:'Am', name:'Americium', mass:243.0, col:9, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:96, sym:'Cm', name:'Curium', mass:247.0, col:10, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:97, sym:'Bk', name:'Berkelium', mass:247.0, col:11, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:98, sym:'Cf', name:'Californium', mass:251.0, col:12, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:99, sym:'Es', name:'Einsteinium', mass:252.0, col:13, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:100, sym:'Fm', name:'Fermium', mass:257.0, col:14, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:101, sym:'Md', name:'Mendelevium', mass:258.0, col:15, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:102, sym:'No', name:'Nobelium', mass:259.0, col:16, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:103, sym:'Lr', name:'Lawrencium', mass:266.0, col:17, row:9.3, cat:'actinide', stableCount:0, stableN:[] },
+            { z:104, sym:'Rf', name:'Rutherfordium', mass:267.0, col:4, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:105, sym:'Db', name:'Dubnium', mass:268.0, col:5, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:106, sym:'Sg', name:'Seaborgium', mass:269.0, col:6, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:107, sym:'Bh', name:'Bohrium', mass:270.0, col:7, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:108, sym:'Hs', name:'Hassium', mass:277.0, col:8, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:109, sym:'Mt', name:'Meitnerium', mass:278.0, col:9, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:110, sym:'Ds', name:'Darmstadtium', mass:281.0, col:10, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:111, sym:'Rg', name:'Roentgenium', mass:282.0, col:11, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:112, sym:'Cn', name:'Copernicium', mass:285.0, col:12, row:7, cat:'transition', stableCount:0, stableN:[] },
+            { z:113, sym:'Nh', name:'Nihonium', mass:286.0, col:13, row:7, cat:'metal', stableCount:0, stableN:[] },
+            { z:114, sym:'Fl', name:'Flerovium', mass:289.0, col:14, row:7, cat:'metal', stableCount:0, stableN:[] },
+            { z:115, sym:'Mc', name:'Moscovium', mass:290.0, col:15, row:7, cat:'metal', stableCount:0, stableN:[] },
+            { z:116, sym:'Lv', name:'Livermorium', mass:293.0, col:16, row:7, cat:'metal', stableCount:0, stableN:[] },
+            { z:117, sym:'Ts', name:'Tennessine', mass:294.0, col:17, row:7, cat:'halogen', stableCount:0, stableN:[] },
+            { z:118, sym:'Og', name:'Oganesson', mass:294.0, col:18, row:7, cat:'noble', stableCount:0, stableN:[] },
+        ];
+
+        const CAT_COLORS = {
+            nonmetal: 0x22c55e,
+            noble: 0xa855f7,
+            alkali: 0xef4444,
+            alkaline: 0xf97316,
+            metalloid: 0x14b8a6,
+            halogen: 0xec4899,
+            metal: 0x3b82f6,
+            transition: 0xeab308,
+            lanthanide: 0x06b6d4,
+            actinide: 0xf43f5e
+        };
+
+        // --- AUDIO ---
+        let audioCtx = null, muted = false;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playTone(freq, dur, type = 'sine', vol = 0.07) {
+            if (muted) return;
+            initAudio();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() {
+            muted = !muted;
+            document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX Enabled';
+        }
+
+        // --- THREE.JS SETUP ---
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 3.2, 8.2);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+
+        // --- FREE 3D MOVEMENT (WASD / ARROWS / Q-E / PAN-ORBIT TOGGLE) ---
+        controls.enablePan = true;
+        controls.screenSpacePanning = true;
+        controls.enableRotate = true;
+        controls.enableZoom = true;
+        controls.minDistance = 1.5;
+        controls.maxDistance = 60;
+
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            keysPressed[k] = true;
+            if (k === 'r') resetCameraView();
+        });
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.key.toLowerCase()] = false;
+        });
+
+        let panMode = false;
+        function setPanMode(enabled) {
+            panMode = enabled;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+            const btn = document.getElementById('pan-mode-btn');
+            if (btn) btn.textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+        function togglePanMode() {
+            setPanMode(!panMode);
+        }
+
+        function resetCameraView() {
+            controls.target.set(0, 0, 0);
+            if (currentMode === 0) camera.position.set(0, 3.2, 8.2);
+            else if (currentMode === 1) { camera.position.set(0, -0.5, 16.5); controls.target.set(0, -0.5, 0); }
+            else camera.position.set(4.5, 7.5, 6.5);
+            controls.update();
+        }
+
+        function updateFreeMovement() {
+            const moveSpeed = 0.14;
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+            const up = camera.up.clone().normalize();
+
+            const delta = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) delta.addScaledVector(forward, moveSpeed);
+            if (keysPressed['s'] || keysPressed['arrowdown']) delta.addScaledVector(forward, -moveSpeed);
+            if (keysPressed['a'] || keysPressed['arrowleft']) delta.addScaledVector(right, -moveSpeed);
+            if (keysPressed['d'] || keysPressed['arrowright']) delta.addScaledVector(right, moveSpeed);
+            if (keysPressed['e'] || keysPressed[' ']) delta.addScaledVector(up, moveSpeed);
+            if (keysPressed['q'] || keysPressed['shift']) delta.addScaledVector(up, -moveSpeed);
+
+            if (delta.lengthSq() > 0) {
+                camera.position.add(delta);
+                controls.target.add(delta);
+            }
+        }
+
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.1));
+        const keyLight = new THREE.PointLight(0xffffff, 2.0, 60);
+        keyLight.position.set(6, 10, 10);
+        scene.add(keyLight);
+
+        const modeGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        modeGroups.forEach((g, idx) => { g.visible = idx === 0; scene.add(g); });
+
+        let currentMode = 0;
+
+        // ========================================================
+        // MODE 0: ATOM BUILDER (ISOTOPES, ISOBARS, ISOTONES)
+        // ========================================================
+        const gAtom = modeGroups[0];
+        let Z = 6, N = 6, E = 6; // Default Carbon-12 (Neutral)
+        let lockedAtom = null; // { z, n, a, sym } for comparison!
+
+        const atomCoreGroup = new THREE.Group();
+        const atomShellGroup = new THREE.Group();
+        gAtom.add(atomCoreGroup, atomShellGroup);
+
+        const pMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, roughness: 0.25 });
+        const nMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1e3a8a, roughness: 0.25 });
+        const eMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+
+        let orbitingElectrons = [];
+
+        function rebuildAtom3D() {
+            while (atomCoreGroup.children.length) atomCoreGroup.remove(atomCoreGroup.children[0]);
+            while (atomShellGroup.children.length) atomShellGroup.remove(atomShellGroup.children[0]);
+            orbitingElectrons = [];
+
+            const total = Z + N;
+            const nucGeo = new THREE.SphereGeometry(0.18, 14, 14);
+            for (let i = 0; i < total; i++) {
+                const isP = i < Z;
+                const m = new THREE.Mesh(nucGeo, isP ? pMat : nMat);
+                const phi = Math.acos(1 - 2 * (i + 0.5) / Math.max(1, total));
+                const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+                const r = total === 1 ? 0 : 0.16 + Math.pow(i / total, 0.4) * 0.42;
+                m.position.set(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+                atomCoreGroup.add(m);
+            }
+
+            // Bohr Shells: 2, 8, 8, 18 (uses E electrons!)
+            const caps = [2, 8, 8, 18];
+            let rem = E;
+            let shellIdx = 0;
+            const eGeo = new THREE.SphereGeometry(0.08, 12, 12);
+
+            while (rem > 0 && shellIdx < caps.length) {
+                const count = Math.min(rem, caps[shellIdx]);
+                const rad = 1.45 + shellIdx * 0.85;
+                const ring = new THREE.Mesh(new THREE.RingGeometry(rad - 0.015, rad + 0.015, 64), ringMat);
+                ring.rotation.x = Math.PI / 2;
+                atomShellGroup.add(ring);
+
+                for (let j = 0; j < count; j++) {
+                    const e = new THREE.Mesh(eGeo, eMat);
+                    e.userData = { rad, angle: (j / count) * Math.PI * 2, speed: 0.025 / (shellIdx + 1) };
+                    atomShellGroup.add(e);
+                    orbitingElectrons.push(e);
+                }
+                rem -= count;
+                shellIdx++;
+            }
+        }
+
+        function setPreset(z, n) {
+            Z = z; N = n; E = z;
+            rebuildAtom3D();
+            buildControls();
+            updateTelemetry();
+            playTone(400 + z * 25, 0.12, 'triangle', 0.06);
+        }
+
+        function changeElectrons(delta) {
+            E = Math.max(0, Math.min(24, E + delta));
+            rebuildAtom3D();
+            buildControls();
+            updateTelemetry();
+            playTone(delta < 0 ? 680 : 340, 0.1, 'sine', 0.06);
+        }
+
+        function lockForCompare() {
+            const el = ELEMENTS[Z];
+            lockedAtom = { z: Z, n: N, a: Z + N, sym: el.sym };
+            updateTelemetry();
+            playTone(620, 0.12, 'sine', 0.07);
+        }
+
+        function getRelationText() {
+            if (!lockedAtom) return 'Click "Pin Atom A" to compare';
+            const A = Z + N;
+            if (lockedAtom.z === Z && lockedAtom.n === N) return `Identical (${lockedAtom.a}${lockedAtom.sym})`;
+            if (lockedAtom.z === Z && lockedAtom.n !== N) return `ISOTOPES! (Same Z=${Z}, Diff Mass)`;
+            if (lockedAtom.a === A && lockedAtom.z !== Z) return `ISOBARS! (Same Mass A=${A}, Diff Z)`;
+            if (lockedAtom.n === N && lockedAtom.z !== Z) return `ISOTONES! (Same Neutrons N=${N})`;
+            return `Different Nuclides`;
+        }
+
+        // ========================================================
+        // MODE 1: 3D PERIODIC TABLE (ELEMENTS 1-36 WITH TEXTURES)
+        // ========================================================
+        const gPT = modeGroups[1];
+        const ptTiles = [];
+        let selectedZ = 6;
+
+        function createTileTexture(el, hexColor) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+
+            const colStr = '#' + hexColor.toString(16).padStart(6, '0');
+
+            // Dark metallic card background
+            ctx.fillStyle = '#0a0f1e';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Subtle family tint
+            ctx.fillStyle = colStr + '22';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Glowing family border
+            ctx.strokeStyle = colStr;
+            ctx.lineWidth = 10;
+            ctx.strokeRect(5, 5, 246, 246);
+
+            // Atomic Number (Z) top-left
+            ctx.fillStyle = colStr;
+            ctx.font = 'bold 34px Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(String(el.z), 20, 44);
+
+            // Mass top-right
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 24px monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText(el.mass.toFixed(1), 236, 40);
+
+            // Element Symbol (Big Center)
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 96px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(el.sym, 128, 154);
+
+            // Element Name (Bottom)
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = 'bold 28px Arial, sans-serif';
+            ctx.fillText(el.name, 128, 218);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        // Build 3D Periodic Table Grid with crisp labeled front faces
+        const tileGeo = new THREE.BoxGeometry(0.8, 0.8, 0.22);
+        const labelGeo = new THREE.PlaneGeometry(0.8, 0.8);
+        for (let z = 1; z < ELEMENTS.length; z++) {
+            const el = ELEMENTS[z];
+            const color = CAT_COLORS[el.cat] || 0x38bdf8;
+
+            const sideMat = new THREE.MeshStandardMaterial({
+                color, emissive: color, emissiveIntensity: 0.2, roughness: 0.35, metalness: 0.5
+            });
+            const tile = new THREE.Mesh(tileGeo, sideMat);
+            tile.position.set((el.col - 9.5) * 0.9, (4.2 - el.row) * 0.9, 0);
+            tile.userData = { z };
+
+            const frontMat = new THREE.MeshBasicMaterial({ map: createTileTexture(el, color) });
+            const frontFace = new THREE.Mesh(labelGeo, frontMat);
+            frontFace.position.z = 0.115;
+            tile.add(frontFace);
+
+            gPT.add(tile);
+            ptTiles.push(tile);
+        }
+
+        const ptHighlight = new THREE.Mesh(
+            new THREE.BoxGeometry(0.88, 0.88, 0.3),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true })
+        );
+        gPT.add(ptHighlight);
+
+        function selectPTElement(z) {
+            selectedZ = z;
+            const el = ELEMENTS[z];
+            ptHighlight.position.set((el.col - 9.5) * 0.9, (4.2 - el.row) * 0.9, 0);
+            ptTiles.forEach(t => {
+                const isSel = t.userData.z === z;
+                t.position.z = isSel ? 0.35 : 0;
+                t.material.emissiveIntensity = isSel ? 0.8 : 0.2;
+            });
+            ptHighlight.position.z = 0.35;
+            updateTelemetry();
+            playTone(300 + z * 18, 0.1, 'sine', 0.06);
+        }
+
+        // Raycaster for clicking 3D Periodic Table tiles
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        window.addEventListener('pointerdown', (e) => {
+            if (currentMode !== 1) return;
+            if (e.target !== canvas) return;
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(ptTiles);
+            if (hits.length > 0) {
+                selectPTElement(hits[0].object.userData.z);
+                buildControls();
+            }
+        });
+
+        // ========================================================
+        // MODE 2: 3D VALLEY OF STABILITY (SEGRE CHART Z vs N)
+        // ========================================================
+        const gSegre = modeGroups[2];
+        let sliceMode = 'none'; // 'none', 'isotopes', 'isotones', 'isobars'
+        const segreCubes = [];
+        const cubeGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
+
+        // N=Z reference line
+        const nzPts = [new THREE.Vector3(-4, 0, -4), new THREE.Vector3(4.5, 0, 4.5)];
+        const nzLine = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(nzPts),
+            new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 })
+        );
+        gSegre.add(nzLine);
+
+        for (let z = 1; z <= 20; z++) {
+            const el = ELEMENTS[z];
+            const minN = Math.max(0, z - 2);
+            const maxN = z + 5;
+            for (let n = minN; n <= maxN; n++) {
+                const isStable = el.stableN.includes(n);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: isStable ? 0x4ade80 : 0xf97316,
+                    emissive: isStable ? 0x16a34a : 0x7c2d12,
+                    emissiveIntensity: isStable ? 0.5 : 0.2,
+                    transparent: true,
+                    opacity: isStable ? 0.95 : 0.45
+                });
+                const cube = new THREE.Mesh(cubeGeo, mat);
+                cube.position.set((n - 11) * 0.34, isStable ? 0.25 : 0.05, (z - 10) * 0.34);
+                cube.userData = { z, n, a: z + n, isStable };
+                gSegre.add(cube);
+                segreCubes.push(cube);
+            }
+        }
+
+        function setSliceMode(m) {
+            sliceMode = m;
+            segreCubes.forEach(c => {
+                let hi = false;
+                if (m === 'isotopes' && c.userData.z === 6) hi = true; // Carbon isotopes (Z=6)
+                if (m === 'isotones' && c.userData.n === 8) hi = true; // N=8 isotones
+                if (m === 'isobars' && c.userData.a === 14) hi = true; // A=14 isobars (C-14, N-14, O-14)
+                if (m === 'none') {
+                    c.material.opacity = c.userData.isStable ? 0.95 : 0.45;
+                    c.scale.setScalar(1.0);
+                } else {
+                    c.material.opacity = hi ? 1.0 : 0.12;
+                    c.scale.setScalar(hi ? 1.35 : 0.8);
+                }
+            });
+            buildControls();
+            updateTelemetry();
+            playTone(500, 0.12, 'sine', 0.06);
+        }
+
+        // --- UI & MODE MANAGEMENT ---
+        function switchMode(idx) {
+            currentMode = idx;
+            modeGroups.forEach((g, i) => g.visible = (i === idx));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            resetCameraView();
+            setPanMode(idx === 1); // Default left-drag to Move/Pan on Periodic Table!
+            buildControls();
+            updateTelemetry();
+            playTone(420 + idx * 110, 0.12, 'triangle', 0.06);
+        }
+
+        function buildControls() {
+            const title = document.getElementById('ctrl-title');
+            const body = document.getElementById('ctrl-body');
+
+            if (currentMode === 0) {
+                title.textContent = 'BUILD & COMPARE NUCLIDES / IONS';
+                body.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Protons (Z — Element)</span><span>${Z}</span></div>
+                        <input type="range" min="1" max="20" step="1" value="${Z}" oninput="Z=+this.value; rebuildAtom3D(); buildControls(); updateTelemetry();">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Neutrons (N — Mass)</span><span>${N}</span></div>
+                        <input type="range" min="0" max="24" step="1" value="${N}" oninput="N=+this.value; rebuildAtom3D(); buildControls(); updateTelemetry();">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Electrons (e⁻ — Charge)</span><span>${E}</span></div>
+                        <input type="range" min="0" max="24" step="1" value="${E}" oninput="E=+this.value; rebuildAtom3D(); buildControls(); updateTelemetry();">
+                    </div>
+                    <div class="btn-row">
+                        <button class="sub-btn" onclick="changeElectrons(-1)">➖ Remove e⁻ (+Ion)</button>
+                        <button class="sub-btn" onclick="changeElectrons(1)">➕ Add e⁻ (-Ion)</button>
+                        <button class="sub-btn" onclick="E=Z; rebuildAtom3D(); buildControls(); updateTelemetry();">⚖️ Neutral</button>
+                    </div>
+                    <div class="btn-row">
+                        <button class="action-btn" onclick="lockForCompare()">📌 Pin Atom A for Compare</button>
+                    </div>
+                    <div class="btn-row">
+                        <button class="sub-btn" onclick="setPreset(6,6)">¹²C (6p,6n)</button>
+                        <button class="sub-btn" onclick="setPreset(6,8)">¹⁴C (6p,8n)</button>
+                        <button class="sub-btn" onclick="setPreset(7,7)">¹⁴N (7p,7n)</button>
+                        <button class="sub-btn" onclick="setPreset(7,8)">¹⁵N (7p,8n)</button>
+                    </div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'ELEMENT SELECTOR (1–118)';
+                body.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Atomic Number (Z)</span><span>${selectedZ} (${ELEMENTS[selectedZ].sym})</span></div>
+                        <input type="range" min="1" max="118" step="1" value="${selectedZ}" oninput="selectPTElement(+this.value); buildControls();">
+                    </div>
+                `;
+            } else {
+                title.textContent = 'NUCLIDE CHART SLICES';
+                body.innerHTML = `
+                    <div class="btn-row">
+                        <button class="sub-btn ${sliceMode==='none'?'selected':''}" onclick="setSliceMode('none')">All Nuclides</button>
+                        <button class="sub-btn ${sliceMode==='isotopes'?'selected':''}" onclick="setSliceMode('isotopes')">Isotopes (Z=6)</button>
+                    </div>
+                    <div class="btn-row">
+                        <button class="sub-btn ${sliceMode==='isobars'?'selected':''}" onclick="setSliceMode('isobars')">Isobars (A=14)</button>
+                        <button class="sub-btn ${sliceMode==='isotones'?'selected':''}" onclick="setSliceMode('isotones')">Isotones (N=8)</button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateTelemetry() {
+            const title = document.getElementById('tel-title');
+            const body = document.getElementById('tel-body');
+
+            if (currentMode === 0) {
+                title.textContent = 'ATOM & NUCLIDE TELEMETRY';
+                const el = ELEMENTS[Z];
+                const A = Z + N;
+                const charge = Z - E;
+                const chargeStr = charge === 0 ? '0 (Neutral)' : (charge > 0 ? `+${charge} (Cation)` : `${charge} (Anion)`);
+                const chargeSup = charge === 0 ? '' : (charge > 0 ? (charge === 1 ? '+' : `${charge}+`) : (charge === -1 ? '−' : `${Math.abs(charge)}−`));
+                const isStable = el.stableN.includes(N);
+                body.innerHTML = `
+                    <div class="nuclide-badge">
+                        <div class="az-box"><span class="az-a">${A}</span><span class="az-z">${Z}</span></div>
+                        <div class="sym-big">${el.sym}<sup style="font-size:15px;color:${charge>0?'#f87171':'#38bdf8'}">${chargeSup}</sup></div>
+                        <div class="el-meta">
+                            <span class="el-name">${el.name}-${A}</span>
+                            <span class="el-sub">${el.cat.toUpperCase()}</span>
+                        </div>
+                    </div>
+                    <div class="stat-row"><span class="stat-label">Protons / Electrons</span><span class="stat-val val-cyan">${Z} p⁺ / ${E} e⁻</span></div>
+                    <div class="stat-row"><span class="stat-label">Net Charge</span><span class="stat-val ${charge===0?'val-green':(charge>0?'val-red':'val-cyan')}">${chargeStr}</span></div>
+                    <div class="stat-row"><span class="stat-label">Neutrons / Mass (A)</span><span class="stat-val val-gold">${N} n⁰ / A = ${A}</span></div>
+                    <div class="stat-row"><span class="stat-label">Nuclear Stability</span><span class="stat-val ${isStable?'val-green':'val-red'}">${isStable?'STABLE':'RADIOACTIVE'}</span></div>
+                    <div class="stat-row"><span class="stat-label">Compare vs A</span><span class="stat-val val-purple">${getRelationText()}</span></div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'PERIODIC TABLE ELEMENT';
+                const el = ELEMENTS[selectedZ];
+                const shells = [];
+                let rem = selectedZ;
+                [2, 8, 18, 32, 32, 18, 8].forEach(c => { if (rem > 0) { const take = Math.min(rem, c); shells.push(take); rem -= take; } });
+                body.innerHTML = `
+                    <div class="nuclide-badge">
+                        <div class="sym-big">${el.sym}</div>
+                        <div class="el-meta">
+                            <span class="el-name">${el.name} (Z=${el.z})</span>
+                            <span class="el-sub">Group ${el.col} • Period ${el.row}</span>
+                        </div>
+                    </div>
+                    <div class="stat-row"><span class="stat-label">Avg Atomic Mass</span><span class="stat-val val-gold">${el.mass} u</span></div>
+                    <div class="stat-row"><span class="stat-label">Electron Shells</span><span class="stat-val val-cyan">${shells.join(' , ')}</span></div>
+                    <div class="stat-row"><span class="stat-label">Family</span><span class="stat-val val-purple">${el.cat.toUpperCase()}</span></div>
+                    <div class="stat-row"><span class="stat-label">Stable Isotopes</span><span class="stat-val val-green">${el.stableCount} Stable</span></div>
+                `;
+            } else {
+                title.textContent = 'SEGRE STABILITY CHART';
+                const desc = sliceMode === 'isotopes' ? 'Horizontal Row (Same Z=6: ¹²C, ¹³C, ¹⁴C)'
+                    : (sliceMode === 'isobars' ? 'Diagonal Line (Same A=14: ¹⁴C, ¹⁴N, ¹⁴O)'
+                    : (sliceMode === 'isotones' ? 'Vertical Column (Same N=8: ¹⁴C, ¹⁵N, ¹⁶O)' : 'Green = Stable • Orange = Radioactive'));
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">X-Axis / Z-Axis</span><span class="stat-val val-cyan">Neutrons (N) vs Protons (Z)</span></div>
+                    <div class="stat-row"><span class="stat-label">Active Slice</span><span class="stat-val val-gold">${sliceMode.toUpperCase()}</span></div>
+                    <div class="stat-row"><span class="stat-label">Pattern</span><span class="stat-val val-green">${desc}</span></div>
+                `;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+        });
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (currentMode === 0) {
+                atomCoreGroup.rotation.y += 0.008;
+                orbitingElectrons.forEach(e => {
+                    e.userData.angle += e.userData.speed;
+                    e.position.set(Math.cos(e.userData.angle) * e.userData.rad, 0, Math.sin(e.userData.angle) * e.userData.rad);
+                });
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        rebuildAtom3D();
+        selectPTElement(6);
+        buildControls();
+        updateTelemetry();
+        animate();
+    </script>
+</body>
+</html>

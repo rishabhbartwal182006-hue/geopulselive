@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Solar Core & Future Fusion Technology - Interactive Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>
+        if (typeof THREE.OrbitControls === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+        .hud {
+            position: absolute;
+            z-index: 10;
+            pointer-events: auto;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .hud.hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: translateY(-10px);
+        }
+        #top-bar {
+            top: 16px; left: 20px; right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+        .title-block {
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(251, 146, 60, 0.35);
+            border-radius: 12px;
+            padding: 10px 18px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+        }
+        .title-badge {
+            background: linear-gradient(135deg, #f97316, #fbbf24);
+            color: #000;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.8px;
+        }
+        .title-text {
+            font-size: 15px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .module-nav {
+            display: flex;
+            gap: 8px;
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 6px;
+            border-radius: 12px;
+            pointer-events: auto;
+        }
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #94a3b8;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+        }
+        .nav-btn.active {
+            background: rgba(249, 115, 22, 0.22);
+            color: #fbbf24;
+            border-color: rgba(251, 146, 60, 0.45);
+        }
+        #telemetry-panel {
+            top: 86px; left: 20px;
+            width: 265px;
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .panel-header {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #fb923c;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-size: 12px;
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 13px; color: #f8fafc; }
+        .val-hot { color: #fb923c; }
+        .val-plasma { color: #e879f9; }
+        .val-good { color: #4ade80; }
+        .val-cyan { color: #38bdf8; }
+
+        #control-panel {
+            bottom: 20px; left: 20px;
+            width: 310px;
+            background: rgba(10, 15, 30, 0.82);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .slider-group { margin-bottom: 14px; }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+            color: #cbd5e1;
+        }
+        input[type=range] {
+            width: 100%;
+            accent-color: #f97316;
+            cursor: pointer;
+        }
+        .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+        .action-btn {
+            flex: 1;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #ea580c, #f97316);
+            color: #fff;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .action-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4); }
+        .sub-btn {
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.06);
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .sub-btn:hover { background: rgba(255,255,255,0.14); }
+        #hint-badge {
+            bottom: 20px; right: 20px;
+            background: rgba(10, 15, 30, 0.72);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        kbd {
+            background: rgba(255,255,255,0.12);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #f8fafc;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">FUTURE FUSION</span>
+            <span class="title-text">Solar Core &amp; Future Fusion Reactors</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchMode(0)">☀️ Sun's Core (P-P Chain)</button>
+            <button class="nav-btn" onclick="switchMode(1)">🧲 Tokamak (ITER)</button>
+            <button class="nav-btn" onclick="switchMode(2)">⚡ Laser Ignition (NIF)</button>
+        </div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header" id="tel-title">SOLAR CORE TELEMETRY</div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header" id="ctrl-title">CORE PARAMETERS</div>
+        <div id="ctrl-sliders"></div>
+        <div class="btn-row">
+            <button class="action-btn" id="main-btn" onclick="triggerPulse()">⚡ Trigger Fusion Burst</button>
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+            <button class="sub-btn" onclick="toggleAudio()" id="audio-btn">🔊 SFX</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        // --- WEB AUDIO SYNTHESIZER ---
+        let audioCtx = null;
+        let muted = false;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playTone(freq, dur, type = 'sine', vol = 0.08) {
+            if (muted) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.4, audioCtx.currentTime + dur);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() {
+            muted = !muted;
+            document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX';
+        }
+
+        // --- THREE.JS SETUP ---
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 4.5, 10.5);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+
+        // --- FREE 3D MOVEMENT (WASD / ARROWS / Q-E / PAN-ORBIT TOGGLE) ---
+        controls.enablePan = true;
+        controls.screenSpacePanning = true;
+        controls.enableRotate = true;
+        controls.enableZoom = true;
+        controls.minDistance = 1.5;
+        controls.maxDistance = 60;
+
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            keysPressed[k] = true;
+            if (k === 'r') resetCameraView();
+        });
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.key.toLowerCase()] = false;
+        });
+
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            const btn = document.getElementById('pan-mode-btn');
+            if (btn) btn.textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+
+        function resetCameraView() {
+            controls.target.set(0, 0, 0);
+            camera.position.set(0, 3.2, 9.5);
+            updateFreeMovement();
+            controls.update();
+        }
+
+        function updateFreeMovement() {
+            const moveSpeed = 0.14;
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+            const up = camera.up.clone().normalize();
+
+            const delta = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) delta.addScaledVector(forward, moveSpeed);
+            if (keysPressed['s'] || keysPressed['arrowdown']) delta.addScaledVector(forward, -moveSpeed);
+            if (keysPressed['a'] || keysPressed['arrowleft']) delta.addScaledVector(right, -moveSpeed);
+            if (keysPressed['d'] || keysPressed['arrowright']) delta.addScaledVector(right, moveSpeed);
+            if (keysPressed['e'] || keysPressed[' ']) delta.addScaledVector(up, moveSpeed);
+            if (keysPressed['q'] || keysPressed['shift']) delta.addScaledVector(up, -moveSpeed);
+
+            if (delta.lengthSq() > 0) {
+                camera.position.add(delta);
+                controls.target.add(delta);
+            }
+        }
+
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0x334155, 0.9));
+        const keyLight = new THREE.PointLight(0xffffff, 2.2, 50);
+        keyLight.position.set(5, 8, 6);
+        scene.add(keyLight);
+
+        // Starfield Background
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = [];
+        for (let i = 0; i < 1200; i++) {
+            starPos.push((Math.random() - 0.5) * 140, (Math.random() - 0.5) * 140, (Math.random() - 0.5) * 140);
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        const starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.14 }));
+        scene.add(starField);
+
+        // Mode Groups
+        const modeGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        modeGroups.forEach((g, idx) => { g.visible = idx === 0; scene.add(g); });
+
+        // State Variables
+        let currentMode = 0;
+        let sunTemp = 15; // Million °C
+        let sunPressure = 250; // Billion atm
+        let tokamakMag = 12.0; // Tesla
+        let tokamakHeat = 50; // MW
+        let laserPower = 2.05; // MJ
+        let fusionFlash = 0;
+
+        // ========================================================
+        // MODE 0: SUN'S CORE (PROTON-PROTON CHAIN)
+        // ========================================================
+        const gSun = modeGroups[0];
+
+        // Outer Cutaway Solar Corona Shell (3/4 Sphere)
+        const sunOuterGeo = new THREE.SphereGeometry(3.4, 48, 48, 0, Math.PI * 1.45);
+        const sunOuterMat = new THREE.MeshStandardMaterial({
+            color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.65,
+            roughness: 0.4, side: THREE.DoubleSide, transparent: true, opacity: 0.85
+        });
+        const sunOuter = new THREE.Mesh(sunOuterGeo, sunOuterMat);
+        sunOuter.rotation.y = -Math.PI * 0.25;
+        gSun.add(sunOuter);
+
+        // Radiative Zone Shell
+        const radZone = new THREE.Mesh(
+            new THREE.SphereGeometry(2.35, 36, 36, 0, Math.PI * 1.45),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.3, side: THREE.DoubleSide, wireframe: true })
+        );
+        radZone.rotation.y = -Math.PI * 0.25;
+        gSun.add(radZone);
+
+        // Blazing Solar Core
+        const sunCore = new THREE.Mesh(
+            new THREE.SphereGeometry(1.15, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        gSun.add(sunCore);
+
+        const coreGlow = new THREE.PointLight(0xfde047, 3.5, 20);
+        gSun.add(coreGlow);
+
+        // Protons & Helium-4 Fusion Particles inside Core
+        const sunProtons = [];
+        const pGeo = new THREE.SphereGeometry(0.11, 16, 16);
+        const pMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, roughness: 0.2 });
+        const heMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, roughness: 0.2 });
+
+        for (let i = 0; i < 28; i++) {
+            const p = new THREE.Mesh(pGeo, i % 5 === 0 ? heMat : pMat);
+            const r = 0.3 + Math.random() * 1.5;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.random() * Math.PI;
+            p.position.set(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+            p.userData = {
+                vel: new THREE.Vector3((Math.random()-0.5)*0.05, (Math.random()-0.5)*0.05, (Math.random()-0.5)*0.05),
+                isHe: i % 5 === 0
+            };
+            gSun.add(p);
+            sunProtons.push(p);
+        }
+
+        // ========================================================
+        // MODE 1: MAGNETIC TOKAMAK REACTOR (ITER)
+        // ========================================================
+        const gTok = modeGroups[1];
+
+        // Burning Plasma Torus
+        const plasmaGeo = new THREE.TorusGeometry(2.6, 0.72, 32, 80);
+        const plasmaMat = new THREE.MeshBasicMaterial({
+            color: 0xe879f9, transparent: true, opacity: 0.78
+        });
+        const plasmaTorus = new THREE.Mesh(plasmaGeo, plasmaMat);
+        plasmaTorus.rotation.x = Math.PI / 2;
+        gTok.add(plasmaTorus);
+
+        // Inner Plasma Core Glow Ring
+        const innerPlasma = new THREE.Mesh(
+            new THREE.TorusGeometry(2.6, 0.35, 24, 64),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9 })
+        );
+        innerPlasma.rotation.x = Math.PI / 2;
+        gTok.add(innerPlasma);
+
+        // 16 Superconducting D-Shaped Toroidal Field Coils
+        const coilMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.2 });
+        const coils = [];
+        for (let i = 0; i < 16; i++) {
+            const angle = (i / 16) * Math.PI * 2;
+            // Leave front 3 coils out for cutaway view!
+            if (angle > 1.1 && angle < 2.2) continue;
+            const coil = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.08, 12, 32), coilMat);
+            coil.position.set(Math.cos(angle) * 2.6, 0, Math.sin(angle) * 2.6);
+            coil.rotation.y = -angle;
+            gTok.add(coil);
+            coils.push(coil);
+        }
+
+        // Central Solenoid Column
+        const solenoid = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.95, 0.95, 3.2, 32),
+            new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.25 })
+        );
+        gTok.add(solenoid);
+
+        // Swirling Plasma Ions inside Torus
+        const tokIons = [];
+        const ionGeo = new THREE.SphereGeometry(0.06, 8, 8);
+        const ionMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        for (let i = 0; i < 70; i++) {
+            const m = new THREE.Mesh(ionGeo, ionMat);
+            m.userData = {
+                u: Math.random() * Math.PI * 2,
+                v: Math.random() * Math.PI * 2,
+                speed: 0.03 + Math.random() * 0.04
+            };
+            gTok.add(m);
+            tokIons.push(m);
+        }
+
+        // ========================================================
+        // MODE 2: LASER INERTIAL CONFINEMENT (NIF)
+        // ========================================================
+        const gLaser = modeGroups[2];
+
+        // Target Chamber Geodesic Frame
+        const chamber = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(3.8, 1),
+            new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true, transparent: true, opacity: 0.4 })
+        );
+        gLaser.add(chamber);
+
+        // Microscopic D-T Fuel Pellet
+        const pellet = new THREE.Mesh(
+            new THREE.SphereGeometry(0.42, 32, 32),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.0, roughness: 0.1 })
+        );
+        gLaser.add(pellet);
+
+        // Converging UV Laser Beams (24 visible beams from chamber vertices)
+        const laserBeams = [];
+        const beamGeo = new THREE.CylinderGeometry(0.025, 0.025, 3.8, 8);
+        beamGeo.translate(0, 1.9, 0);
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.55 });
+
+        for (let i = 0; i < 24; i++) {
+            const phi = Math.acos(1 - 2 * (i + 0.5) / 24);
+            const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+            const dir = new THREE.Vector3(Math.sin(phi)*Math.cos(theta), Math.cos(phi), Math.sin(phi)*Math.sin(theta));
+            const beam = new THREE.Mesh(beamGeo, beamMat);
+            beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+            gLaser.add(beam);
+            laserBeams.push(beam);
+        }
+
+        // --- UI & MODE MANAGEMENT ---
+        function switchMode(idx) {
+            currentMode = idx;
+            modeGroups.forEach((g, i) => g.visible = (i === idx));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            buildControls();
+            updateTelemetry();
+            playTone(440 + idx * 110, 0.15, 'triangle', 0.06);
+        }
+
+        function buildControls() {
+            const container = document.getElementById('ctrl-sliders');
+            const title = document.getElementById('ctrl-title');
+            const btn = document.getElementById('main-btn');
+
+            if (currentMode === 0) {
+                title.textContent = 'SOLAR CORE CONTROLS';
+                btn.textContent = '☀️ Trigger Solar Flare Burst';
+                container.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Core Temperature</span><span id="lbl-temp">${sunTemp} M °C</span></div>
+                        <input type="range" min="5" max="40" step="1" value="${sunTemp}" oninput="sunTemp=+this.value; document.getElementById('lbl-temp').textContent=sunTemp+' M °C';">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Gravitational Pressure</span><span id="lbl-pres">${sunPressure} B atm</span></div>
+                        <input type="range" min="100" max="500" step="10" value="${sunPressure}" oninput="sunPressure=+this.value; document.getElementById('lbl-pres').textContent=sunPressure+' B atm';">
+                    </div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'TOKAMAK MAGNETIC CONTROLS';
+                btn.textContent = '🧲 Pulse Central Solenoid';
+                container.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Magnetic Confinement</span><span id="lbl-mag">${tokamakMag.toFixed(1)} Tesla</span></div>
+                        <input type="range" min="2" max="20" step="0.5" value="${tokamakMag}" oninput="tokamakMag=+this.value; document.getElementById('lbl-mag').textContent=tokamakMag.toFixed(1)+' Tesla';">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-label"><span>RF Plasma Heating</span><span id="lbl-heat">${tokamakHeat} MW</span></div>
+                        <input type="range" min="10" max="100" step="5" value="${tokamakHeat}" oninput="tokamakHeat=+this.value; document.getElementById('lbl-heat').textContent=tokamakHeat+' MW';">
+                    </div>
+                `;
+            } else {
+                title.textContent = 'NIF LASER IGNITION CONTROLS';
+                btn.textContent = '⚡ FIRE 192 LASER BEAMS';
+                container.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Laser Pulse Energy</span><span id="lbl-las">${laserPower.toFixed(2)} MJ</span></div>
+                        <input type="range" min="0.5" max="3.5" step="0.05" value="${laserPower}" oninput="laserPower=+this.value; document.getElementById('lbl-las').textContent=laserPower.toFixed(2)+' MJ';">
+                    </div>
+                `;
+            }
+        }
+
+        function triggerPulse() {
+            fusionFlash = 1.0;
+            playTone(currentMode === 2 ? 880 : 220, 0.45, 'sawtooth', 0.12);
+        }
+
+        function updateTelemetry() {
+            const title = document.getElementById('tel-title');
+            const body = document.getElementById('tel-body');
+
+            if (currentMode === 0) {
+                title.textContent = 'SOLAR CORE TELEMETRY';
+                const tunnelRate = ((sunTemp / 15) * (sunPressure / 250) * 600).toFixed(0);
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Reaction</span><span class="stat-val val-hot">4 ¹H → ⁴He + 26.7 MeV</span></div>
+                    <div class="stat-row"><span class="stat-label">Core Temp</span><span class="stat-val val-hot">${sunTemp},000,000 °C</span></div>
+                    <div class="stat-row"><span class="stat-label">H Fused / Sec</span><span class="stat-val val-good">${tunnelRate}M Tons/s</span></div>
+                    <div class="stat-row"><span class="stat-label">Mechanism</span><span class="stat-val val-cyan">Quantum Tunneling</span></div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'TOKAMAK (ITER) TELEMETRY';
+                const plasmaTemp = Math.round((tokamakHeat / 50) * (tokamakMag / 12) * 150);
+                const qFactor = ((tokamakHeat / 50) * (tokamakMag / 10) * 8.5).toFixed(2);
+                const qClass = qFactor >= 1.0 ? 'val-good' : 'val-hot';
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Fuel</span><span class="stat-val val-plasma">Deuterium + Tritium</span></div>
+                    <div class="stat-row"><span class="stat-label">Plasma Temp</span><span class="stat-val val-hot">${plasmaTemp}M °C</span></div>
+                    <div class="stat-row"><span class="stat-label">B-Field</span><span class="stat-val val-cyan">${tokamakMag.toFixed(1)} Tesla</span></div>
+                    <div class="stat-row"><span class="stat-label">Q-Factor Gain</span><span class="stat-val ${qClass}">Q = ${qFactor}</span></div>
+                `;
+            } else {
+                title.textContent = 'LASER IGNITION TELEMETRY';
+                const yieldMJ = (laserPower * (laserPower > 1.9 ? 1.54 : 0.4)).toFixed(2);
+                const gain = (yieldMJ / laserPower).toFixed(2);
+                const status = gain >= 1.0 ? 'IGNITION ACHIEVED' : 'SUB-IGNITION';
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Input Pulse</span><span class="stat-val val-plasma">${laserPower.toFixed(2)} MJ</span></div>
+                    <div class="stat-row"><span class="stat-label">Fusion Yield</span><span class="stat-val val-hot">${yieldMJ} MJ</span></div>
+                    <div class="stat-row"><span class="stat-label">Target Gain</span><span class="stat-val ${gain >= 1 ? 'val-good' : 'val-hot'}">Q = ${gain}</span></div>
+                    <div class="stat-row"><span class="stat-label">Status</span><span class="stat-val val-cyan">${status}</span></div>
+                `;
+            }
+        }
+
+        // Keyboard [H] Toggle HUD
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'h') {
+                document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- ANIMATION LOOP ---
+        let t = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            t += 0.016;
+            if (fusionFlash > 0) fusionFlash = Math.max(0, fusionFlash - 0.025);
+
+            if (currentMode === 0) {
+                sunOuter.rotation.y += 0.002;
+                const speedMult = (sunTemp / 15);
+                sunCore.scale.setScalar(1 + Math.sin(t * 6) * 0.03 + fusionFlash * 0.35);
+                coreGlow.intensity = 3.5 + fusionFlash * 5;
+                sunProtons.forEach(p => {
+                    p.position.addScaledVector(p.userData.vel, speedMult);
+                    if (p.position.length() > 1.8) p.userData.vel.negate();
+                });
+            } else if (currentMode === 1) {
+                const speedMult = tokamakHeat / 40;
+                const stability = Math.min(1, tokamakMag / 10);
+                plasmaMat.opacity = 0.5 + 0.3 * stability + fusionFlash * 0.2;
+                tokIons.forEach(m => {
+                    m.userData.u += m.userData.speed * speedMult;
+                    m.userData.v += m.userData.speed * 2.5 * stability;
+                    const R = 2.6;
+                    const r = 0.45 * (1.2 - stability * 0.4);
+                    m.position.set(
+                        (R + r * Math.cos(m.userData.v)) * Math.cos(m.userData.u),
+                        r * Math.sin(m.userData.v),
+                        (R + r * Math.cos(m.userData.v)) * Math.sin(m.userData.u)
+                    );
+                });
+            } else {
+                chamber.rotation.y += 0.003;
+                const scale = 1 - fusionFlash * 0.55;
+                pellet.scale.setScalar(Math.max(0.25, scale));
+                pellet.material.emissive.setHex(fusionFlash > 0.3 ? 0xfef08a : 0x0ea5e9);
+                beamMat.opacity = 0.25 + fusionFlash * 0.75;
+            }
+
+            if (Math.floor(t * 60) % 15 === 0) updateTelemetry();
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        buildControls();
+        updateTelemetry();
+        animate();
+    </script>
+</body>
+</html>

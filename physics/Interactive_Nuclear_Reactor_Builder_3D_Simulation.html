@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Nuclear Reactor Builder: Micro-to-Major Engineering Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>if (typeof THREE === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>if (typeof THREE.OrbitControls === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');</script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: #000000; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; }
+        #top-bar { top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+        .title-block { background: rgba(8, 12, 24, 0.84); backdrop-filter: blur(14px); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 10px 18px; pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+        .title-badge { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #000; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+        .title-text { font-size: 14.5px; font-weight: 700; color: #f8fafc; }
+
+        .step-nav { display: flex; gap: 5px; background: rgba(8, 12, 24, 0.84); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); padding: 6px; border-radius: 12px; pointer-events: auto; }
+        .step-btn { background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 7px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+        .step-btn.built { color: #86efac; border-color: rgba(74, 222, 128, 0.35); background: rgba(22, 163, 74, 0.16); }
+        .step-btn.current { background: rgba(56, 189, 248, 0.25); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.6); }
+
+        #telemetry-panel { top: 86px; left: 20px; width: 300px; background: rgba(8, 12, 24, 0.84); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; }
+        .panel-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 8px; }
+        .step-desc { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; background: rgba(255,255,255,0.04); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid #38bdf8; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 12.5px; color: #f8fafc; }
+        .val-green { color: #4ade80; } .val-red { color: #f87171; } .val-cyan { color: #38bdf8; } .val-gold { color: #fbbf24; }
+
+        #control-panel { bottom: 20px; left: 20px; width: 375px; background: rgba(8, 12, 24, 0.86); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; }
+        .slider-group { margin-bottom: 10px; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; color: #cbd5e1; }
+        input[type=range] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .action-btn { flex: 1; padding: 9px; border-radius: 8px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; background: linear-gradient(135deg, #0284c7, #38bdf8); color: #000; }
+        .scram-btn { flex: 1; padding: 9px; border-radius: 8px; border: none; font-weight: 800; font-size: 12px; cursor: pointer; background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; }
+        .sub-btn { flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11px; font-weight: 600; cursor: pointer; }
+        #hint-badge { bottom: 20px; right: 20px; background: rgba(8, 12, 24, 0.78); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8; }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">REACTOR BUILDER</span>
+            <span class="title-text">Step-by-Step Nuclear Reactor (Micro → Macro)</span>
+        </div>
+        <div class="step-nav" id="step-nav"></div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header">PLANT &amp; CORE TELEMETRY</div>
+        <div class="step-desc" id="step-desc"></div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header">ENGINEERING &amp; REACTOR CONTROLS</div>
+        <div class="slider-group" id="rod-slider-wrap">
+            <div class="slider-label"><span>Boron Control Rods Inserted</span><span id="lbl-rods">55%</span></div>
+            <input type="range" id="rod-slider" min="0" max="100" step="1" value="55" oninput="setRodInsertion(+this.value)">
+        </div>
+        <div class="btn-row">
+            <button class="action-btn" onclick="nextBuildStep()" id="next-step-btn">🔧 Build Next Stage</button>
+            <button class="scram-btn" onclick="triggerScram()">🚨 SCRAM</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+            <button class="sub-btn" onclick="toggleAudio()" id="audio-btn">🔊 SFX</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        let audioCtx = null, muted = false;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+        function playTone(freq, dur, type = 'triangle', vol = 0.08) {
+            if (muted) return; initAudio();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            g.gain.setValueAtTime(vol, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() { muted = !muted; document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX'; }
+
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(3.5, 4.2, 11.5);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.06; controls.enablePan = true; controls.screenSpacePanning = true;
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+            document.getElementById('pan-mode-btn').textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+        function resetCameraView() {
+            controls.target.set(buildStep >= 4 ? 1.5 : -2.5, 0.5, 0);
+            camera.position.set(buildStep >= 4 ? 3.5 : -2.5, 4.2, buildStep >= 4 ? 12.5 : 8.0);
+            controls.update();
+        }
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keysPressed[k] = true; if (k === 'r') resetCameraView(); if (k === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden')); });
+        window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+        function updateFreeMovement() {
+            const s = 0.14, f = new THREE.Vector3(); camera.getWorldDirection(f);
+            const r = new THREE.Vector3().crossVectors(f, camera.up).normalize(), u = camera.up.clone().normalize(), d = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) d.addScaledVector(f, s);
+            if (keysPressed['s'] || keysPressed['arrowdown']) d.addScaledVector(f, -s);
+            if (keysPressed['a'] || keysPressed['arrowleft']) d.addScaledVector(r, -s);
+            if (keysPressed['d'] || keysPressed['arrowright']) d.addScaledVector(r, s);
+            if (keysPressed['e'] || keysPressed[' ']) d.addScaledVector(u, s);
+            if (keysPressed['q'] || keysPressed['shift']) d.addScaledVector(u, -s);
+            if (d.lengthSq() > 0) { camera.position.add(d); controls.target.add(d); }
+        }
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.1));
+        const keyLight = new THREE.PointLight(0xffffff, 2.2, 60); keyLight.position.set(6, 12, 10); scene.add(keyLight);
+
+        // --- 6 ENGINEERING STAGES (MICRO -> MAJOR) ---
+        const STAGES = [
+            { title: '1. Fuel Rods', desc: '<b>MICRO:</b> Sintered U-235 ceramic pellets stacked inside Zircaloy cladding tubes. Fission starts here.' },
+            { title: '2. Moderator', desc: '<b>CORE WATER:</b> Pressurized water slows fast neutrons (2 MeV) down to thermal speeds (0.025 eV) so U-235 can capture them.' },
+            { title: '3. Control Rods', desc: '<b>BORON RODS:</b> Neutron-absorbing Boron/Cadmium rods slide between fuel pins to lock k = 1.000.' },
+            { title: '4. Pressure Vessel', desc: '<b>STEEL RPV:</b> Forged 20 cm steel Reactor Pressure Vessel + concrete shield holds 15 MPa pressure safely.' },
+            { title: '5. Steam Gen', desc: '<b>HEAT EXCHANGER:</b> Hot primary water boils clean secondary water into high-pressure steam without mixing radiation.' },
+            { title: '6. Turbine & Grid', desc: '<b>MACRO GRID:</b> Steam spins the turbine & copper generator, sending Megawatts of clean power + cooling tower vapor!' }
+        ];
+
+        let buildStep = 1; // 1..6
+        let rodInsertion = 55; // 0..100%
+
+        const stageGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        stageGroups.forEach(g => scene.add(g));
+
+        // STAGE 1: U-235 FUEL RODS (at x = -3.0)
+        const fuelMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.65, metalness: 0.5 });
+        for (let ix = -1; ix <= 1; ix++) for (let iz = -1; iz <= 1; iz++) {
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.6, 16), fuelMat);
+            rod.position.set(-3.0 + ix * 0.48, 0, iz * 0.48);
+            stageGroups[0].add(rod);
+        }
+        // Core Neutrons (Cherenkov blue glow)
+        const neutrons = [];
+        const nGeo = new THREE.SphereGeometry(0.055, 8, 8);
+        const nMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        for (let i = 0; i < 35; i++) {
+            const n = new THREE.Mesh(nGeo, nMat);
+            n.position.set(-3.0 + (Math.random()-0.5)*1.4, (Math.random()-0.5)*2.0, (Math.random()-0.5)*1.4);
+            n.userData = { vel: new THREE.Vector3((Math.random()-0.5)*0.08, (Math.random()-0.5)*0.08, (Math.random()-0.5)*0.08) };
+            stageGroups[0].add(n); neutrons.push(n);
+        }
+
+        // STAGE 2: WATER MODERATOR (Cherenkov Blue Glow)
+        const modWater = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.15, 1.15, 2.9, 32),
+            new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.35, transparent: true, opacity: 0.28 })
+        );
+        modWater.position.set(-3.0, 0, 0);
+        stageGroups[1].add(modWater);
+
+        // STAGE 3: BORON CONTROL RODS
+        const controlBank = new THREE.Group();
+        const rodMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+        [[-0.24,-0.24],[0.24,-0.24],[-0.24,0.24],[0.24,0.24]].forEach(([dx, dz]) => {
+            const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.6, 14), rodMat);
+            cr.position.set(-3.0 + dx, 0, dz);
+            controlBank.add(cr);
+        });
+        stageGroups[2].add(controlBank);
+
+        // STAGE 4: STEEL REACTOR PRESSURE VESSEL (CUTAWAY)
+        const rpv = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.35, 1.35, 3.4, 32, 1, true, 0, Math.PI * 1.35),
+            new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.85, roughness: 0.3, side: THREE.DoubleSide })
+        );
+        rpv.position.set(-3.0, 0, 0); rpv.rotation.y = 0.8;
+        stageGroups[3].add(rpv);
+
+        // STAGE 5: STEAM GENERATOR + PIPING (at x = 0.2)
+        const steamGen = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.85, 0.85, 3.4, 28),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.25 })
+        );
+        steamGen.position.set(0.2, 0.2, 0);
+        const hotPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.2, 12), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412 }));
+        hotPipe.rotation.z = Math.PI / 2; hotPipe.position.set(-1.4, 0.9, 0);
+        const coldPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.2, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+        coldPipe.rotation.z = Math.PI / 2; coldPipe.position.set(-1.4, -0.9, 0);
+        stageGroups[4].add(steamGen, hotPipe, coldPipe);
+
+        // STAGE 6: STEAM TURBINE, GENERATOR & COOLING TOWER (at x = 3.6 & 6.2)
+        const turbineGroup = new THREE.Group(); turbineGroup.position.set(3.4, 0.8, 0);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.4, 16), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9 }));
+        shaft.rotation.z = Math.PI / 2; turbineGroup.add(shaft);
+        for (let i = 0; i < 6; i++) {
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.22), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 }));
+            blade.rotation.x = (i / 6) * Math.PI; turbineGroup.add(blade);
+        }
+        const steamPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+        steamPipe.rotation.z = Math.PI / 2; steamPipe.position.set(1.6, 1.2, 0);
+
+        // Hyperbolic Cooling Tower (x = 6.2)
+        const tower = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.75, 1.25, 3.6, 28, 1, true),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8, side: THREE.DoubleSide })
+        );
+        tower.position.set(6.2, 0.3, 0);
+        stageGroups[5].add(turbineGroup, steamPipe, tower);
+
+        // Cooling Tower Steam Puffs
+        const steamPuffs = [];
+        const puffGeo = new THREE.SphereGeometry(0.24, 10, 10);
+        const puffMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.45 });
+        for (let i = 0; i < 16; i++) {
+            const p = new THREE.Mesh(puffGeo, puffMat);
+            p.position.set(6.2 + (Math.random()-0.5)*0.5, 2.1 + Math.random()*2.5, (Math.random()-0.5)*0.5);
+            stageGroups[5].add(p); steamPuffs.push(p);
+        }
+
+        // --- LOGIC & TELEMETRY ---
+        function setBuildStep(s) {
+            buildStep = Math.max(1, Math.min(6, s));
+            stageGroups.forEach((g, idx) => g.visible = (idx < buildStep));
+            document.getElementById('next-step-btn').textContent = buildStep < 6 ? `🔧 Build Stage ${buildStep + 1}` : '✅ Full Plant Built!';
+            renderStepNav();
+            resetCameraView();
+            updateTelemetry();
+            playTone(360 + buildStep * 70, 0.15);
+        }
+        function nextBuildStep() {
+            if (buildStep < 6) setBuildStep(buildStep + 1);
+        }
+        function setRodInsertion(val) {
+            rodInsertion = val;
+            document.getElementById('rod-slider').value = val;
+            document.getElementById('lbl-rods').textContent = val + '%';
+            controlBank.position.y = 2.4 * (1 - val / 100);
+            updateTelemetry();
+        }
+        function triggerScram() {
+            setRodInsertion(100);
+            playTone(220, 0.4, 'sawtooth', 0.12);
+        }
+
+        function renderStepNav() {
+            document.getElementById('step-nav').innerHTML = STAGES.map((st, idx) => {
+                const sNum = idx + 1;
+                const cls = sNum === buildStep ? 'current' : (sNum < buildStep ? 'built' : '');
+                return `<button class="step-btn ${cls}" onclick="setBuildStep(${sNum})">${st.title}</button>`;
+            }).join('');
+        }
+
+        function getReactorMetrics() {
+            // Moderator boosts capture; control rods absorb neutrons
+            const modFactor = buildStep >= 2 ? 1.38 : 0.72;
+            const rodFactor = buildStep >= 3 ? (1.0 - rodInsertion * 0.0068) : 1.0;
+            const kEff = Math.max(0.2, modFactor * rodFactor);
+            const powerMW = buildStep >= 6 ? Math.max(0, Math.round((kEff - 0.5) * 2000)) : 0;
+            const tempK = Math.round(300 + kEff * 310);
+            return { kEff, powerMW, tempK };
+        }
+
+        function updateTelemetry() {
+            const st = STAGES[buildStep - 1];
+            document.getElementById('step-desc').innerHTML = st.desc;
+            const { kEff, powerMW, tempK } = getReactorMetrics();
+            const kStatus = kEff < 0.96 ? 'SUBCRITICAL' : (kEff <= 1.04 ? 'CRITICAL (STABLE)' : 'SUPERCRITICAL!');
+            const kCol = kEff < 0.96 ? 'val-cyan' : (kEff <= 1.04 ? 'val-green' : 'val-red');
+
+            document.getElementById('tel-body').innerHTML = `
+                <div class="stat-row"><span class="stat-label">Assembly Stage</span><span class="stat-val val-gold">${buildStep} / 6</span></div>
+                <div class="stat-row"><span class="stat-label">k-Factor (Neutrons)</span><span class="stat-val ${kCol}">${kEff.toFixed(3)} (${kStatus})</span></div>
+                <div class="stat-row"><span class="stat-label">Core Temp</span><span class="stat-val">${tempK} K</span></div>
+                <div class="stat-row"><span class="stat-label">Moderator</span><span class="stat-val val-cyan">${buildStep>=2?'Water Active':'None (Fast n⁰)'}</span></div>
+                <div class="stat-row"><span class="stat-label">Grid Output</span><span class="stat-val val-green">${powerMW} MW</span></div>
+            `;
+        }
+
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const { kEff, powerMW } = getReactorMetrics();
+            const nSpd = buildStep >= 2 ? 0.45 : 1.4; // Moderator slows fast neutrons!
+
+            neutrons.forEach(n => {
+                n.position.addScaledVector(n.userData.vel, nSpd * Math.min(2, kEff));
+                if (Math.abs(n.position.x + 3.0) > 0.95) n.userData.vel.x *= -1;
+                if (Math.abs(n.position.y) > 1.2) n.userData.vel.y *= -1;
+                if (Math.abs(n.position.z) > 0.95) n.userData.vel.z *= -1;
+            });
+
+            fuelMat.emissiveIntensity = 0.25 + Math.min(1.5, kEff * 0.65);
+
+            if (buildStep >= 6) {
+                turbineGroup.rotation.x += 0.00015 * powerMW;
+                steamPuffs.forEach(p => {
+                    p.position.y += 0.015 + 0.00002 * powerMW;
+                    if (p.position.y > 4.6) p.position.y = 2.1;
+                });
+            }
+
+            updateFreeMovement(); controls.update(); renderer.render(scene, camera);
+        }
+
+        setRodInsertion(55);
+        setBuildStep(1);
+        animate();
+    </script>
+</body>
+</html>

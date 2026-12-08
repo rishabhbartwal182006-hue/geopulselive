@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 8: Relative Motion & Frames of Reference Laboratory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #030814; color: #fff; min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; user-select: none; }
+
+  /* Top Navigation & HUD */
+  header {
+    width: 100%; max-width: 1300px; padding: 14px 20px 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 1.5px solid rgba(0, 212, 255, 0.25);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #00d4ff, #0066ff); color: #030814; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 14px rgba(0, 212, 255, 0.5);
+  }
+  h1 { font-size: 22px; color: #fff; text-shadow: 0 0 16px rgba(0,212,255,0.6); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #8faecf; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* Tab Navigation Bar */
+  .tabs-bar {
+    width: 100%; max-width: 1300px; display: flex; gap: 8px; padding: 10px 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .tab-btn {
+    background: #09182d; border: 1px solid #16375c; color: #9bb5d6; padding: 9px 16px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { background: #112a4a; color: #fff; border-color: #00d4ff; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #00d4ff, #0077ff); color: #030814;
+    border-color: #00d4ff; box-shadow: 0 0 18px rgba(0, 212, 255, 0.5);
+  }
+
+  .btn-clean {
+    margin-left: auto; background: rgba(255, 107, 53, 0.15); border: 1.5px solid #ff6b35; color: #ff8555;
+    font-weight: 800;
+  }
+  .btn-clean:hover { background: #ff6b35; color: #fff; }
+  .btn-clean.active { background: #ff6b35; color: #fff; box-shadow: 0 0 18px rgba(255,107,53,0.6); }
+
+  .btn-fullscreen { background: #0c233c; border: 1px solid #00ff88; color: #00ff88; font-weight: 700; }
+  .btn-fullscreen:hover { background: #00ff88; color: #030814; }
+
+  /* Main Interactive Stage Grid */
+  .lab-layout {
+    width: 100%; max-width: 1300px; padding: 0 20px 20px;
+    display: grid; grid-template-columns: 1fr 370px; gap: 18px;
+  }
+  @media (max-width: 1020px) { .lab-layout { grid-template-columns: 1fr; } }
+
+  /* Canvas Stage Container */
+  .stage-card {
+    background: #061122; border: 1.5px solid #143052; border-radius: 12px;
+    position: relative; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  }
+  canvas {
+    width: 100%; height: 530px; display: block;
+    background: radial-gradient(circle at center, #0a1930 0%, #030713 100%);
+  }
+
+  /* Overlay HUD on Top of Stage */
+  .stage-overlay {
+    position: absolute; top: 14px; left: 16px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 6px; z-index: 5;
+  }
+  .frame-pill {
+    background: rgba(3, 8, 20, 0.85); backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 212, 255, 0.4); border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; color: #e8f4fd; display: flex; align-items: center; gap: 8px;
+  }
+  .frame-badge {
+    background: #ff6b35; color: #fff; font-size: 10px; font-weight: 800;
+    padding: 2px 6px; border-radius: 3px; text-transform: uppercase;
+  }
+  .frame-badge.active-ground { background: #00ff88; color: #030814; }
+  .frame-badge.active-moving { background: #00d4ff; color: #030814; }
+
+  /* Vector Legend Overlay */
+  .vector-legend {
+    position: absolute; bottom: 14px; left: 16px; pointer-events: none;
+    background: rgba(3, 8, 20, 0.8); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px;
+    padding: 6px 12px; font-size: 11.5px; color: #cbdbee; display: flex; gap: 14px;
+    flex-wrap: wrap; z-index: 5;
+  }
+  .v-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; vertical-align: middle; margin-right: 4px; }
+
+  /* Right Control Panel */
+  .control-panel {
+    background: #061122; border: 1.5px solid #143052; border-radius: 12px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); max-height: 570px; overflow-y: auto;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00d4ff; border-radius: 3px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #ff6b35; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 12px; color: #9bb5d6; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12.5px; }
+  input[type="range"] { accent-color: #00d4ff; width: 100%; cursor: pointer; height: 5px; border-radius: 3px; }
+
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .btn {
+    padding: 8px 10px; border: 1px solid #1a3a60; border-radius: 6px;
+    background: #0c233c; color: #e8f4fd; cursor: pointer;
+    font-size: 12px; font-weight: 700; transition: all 0.2s ease; text-align: center;
+  }
+  .btn:hover { background: #00d4ff; color: #030814; border-color: #00d4ff; }
+  .btn.active { background: #ff6b35; color: #fff; border-color: #ff6b35; box-shadow: 0 0 12px rgba(255,107,53,0.5); }
+  .btn-accent { background: linear-gradient(135deg, #00d4ff, #0066ff); color: #030814; border: none; font-weight: 800; }
+  .btn-accent:hover { filter: brightness(1.2); box-shadow: 0 0 16px rgba(0,212,255,0.7); }
+
+  /* Live HUD Stat Cards */
+  .stat-card {
+    background: #030814; border: 1px solid #143052; border-radius: 8px; padding: 10px 12px;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; color: #8faecf; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-val { font-size: 17px; color: #00d4ff; font-weight: 800; font-family: monospace; margin-top: 2px; }
+  .stat-sub { font-size: 11.5px; color: #cbdbee; margin-top: 3px; line-height: 1.4; }
+
+  /* Bottom Explainer & Socratic Discussion Box */
+  .explanation-box {
+    width: 100%; max-width: 1300px; margin: 0 20px 20px;
+    background: #061122; border: 1.5px solid #ffaa00; border-radius: 10px;
+    padding: 14px 20px; color: #e8f4fd; font-size: 13px; line-height: 1.5;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .explanation-box strong { color: #ffaa00; }
+  .explanation-box em { color: #00d4ff; font-style: normal; font-weight: 600; }
+  .explainer-prompt {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    font-size: 12px; color: #ffd700; font-style: italic;
+  }
+
+  /* Clean View Mode: Hides Headers & Explanations */
+  body.hide-text-mode header,
+  body.hide-text-mode .explanation-box,
+  body.hide-text-mode .stat-sub,
+  body.hide-text-mode .hud-sub {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="hud-badge">Physics Foundation &bull; Classical Mechanics</div>
+    <h1>Relative Motion &amp; Reference Frames Laboratory</h1>
+    <div class="hud-sub">Train Ball Toss &bull; Highway Overtaking &bull; River-Boat Crossing &bull; Rain-Man Umbrella Angle</div>
+  </div>
+  <div class="header-actions">
+    <button class="tab-btn btn-clean" id="cleanViewBtn" onclick="toggleCleanView()">👁️ Hide All Text</button>
+    <button class="tab-btn btn-fullscreen" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+  </div>
+</header>
+
+<!-- Tabs Bar -->
+<div class="tabs-bar">
+  <button class="tab-btn active" id="tab-train" onclick="switchLab('train')">🚆 Train &amp; Ball Toss (1D Frames)</button>
+  <button class="tab-btn" id="tab-highway" onclick="switchLab('highway')">🚗 Highway Overtaking &amp; Radar</button>
+  <button class="tab-btn" id="tab-river" onclick="switchLab('river')">⛵ River-Boat Vector Crossing</button>
+  <button class="tab-btn" id="tab-rain" onclick="switchLab('rain')">🌧️ Rain-Man Umbrella Challenge</button>
+</div>
+
+<!-- Main Interactive Lab Layout -->
+<div class="lab-layout">
+  <!-- Interactive Visual Stage Card -->
+  <div class="stage-card">
+    <canvas id="stageCanvas" width="900" height="530"></canvas>
+
+    <!-- Overlay Frame Indicator -->
+    <div class="stage-overlay" id="stageOverlay">
+      <!-- Injected via JavaScript -->
+    </div>
+
+    <!-- Vector Legend -->
+    <div class="vector-legend" id="vectorLegend">
+      <!-- Injected via JavaScript -->
+    </div>
+  </div>
+
+  <!-- Real-Time Controls Panel -->
+  <div class="control-panel" id="ctrlPanel">
+    <!-- Injected dynamically via JavaScript -->
+  </div>
+</div>
+
+<!-- Bottom Pedagogical Explainer Card -->
+<div class="explanation-box" id="explainBox">
+  <!-- Dynamic Socratic text injected via JavaScript -->
+</div>
+
+<script>
+// ============================================================================
+// RELATIVE MOTION SIMULATION SUITE - PURE JAVASCRIPT & HIGH-DPI CANVAS
+// ============================================================================
+
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+
+let activeLab = 'train';
+let animId = null;
+let lastTimestamp = 0;
+let cleanViewMode = false;
+let isPaused = false;
+let audioCtx = null;
+
+// Audio Tone Synthesis
+function playChirp(freq, type = 'sine', duration = 0.15) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+// ============================================================================
+// LAB 1: TRAIN & BALL TOSS (1D FRAMES & PARABOLIC INERTIA)
+// ============================================================================
+let trainLab = {
+  frame: 'ground', // 'ground', 'train', or 'split'
+  trainX: 100,
+  trainSpeed: 60, // km/h (converted to px/s: speed * 1.5)
+  walkSpeed: 0,   // km/h inside train
+  passengerXRel: 80, // relative to train back
+  ballState: {
+    active: false,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    tossVy: 14, // m/s vertical toss
+    trail: []
+  },
+  trees: []
+};
+
+// Initialize background scenery trees
+for (let i = 0; i < 15; i++) {
+  trainLab.trees.push({ x: i * 80 + Math.random() * 20, h: 50 + Math.random() * 30 });
+}
+
+function tossBall() {
+  if (trainLab.ballState.active) return;
+  const trainPxSpeed = trainLab.trainSpeed * 1.6;
+  const walkPxSpeed = trainLab.walkSpeed * 1.6;
+
+  trainLab.ballState.active = true;
+  trainLab.ballState.y = 310; // floor height of passenger's hand
+  trainLab.ballState.vy = - (trainLab.ballState.tossVy * 18); // scale upward speed
+  trainLab.ballState.trail = [];
+
+  if (trainLab.frame === 'ground') {
+    trainLab.ballState.x = trainLab.trainX + trainLab.passengerXRel;
+    trainLab.ballState.vx = trainPxSpeed + walkPxSpeed;
+  } else { // train frame
+    trainLab.ballState.x = 450; // passenger locked at center
+    trainLab.ballState.vx = walkPxSpeed;
+  }
+  playChirp(580, 'triangle', 0.2);
+}
+
+// ============================================================================
+// LAB 2: HIGHWAY OVERTAKING & RELATIVE RADAR SPEED GUN
+// ============================================================================
+let highwayLab = {
+  frame: 'ground', // 'ground', 'carA', or 'carB'
+  direction: 'same', // 'same' or 'opposite'
+  carA: { x: 200, speed: 80, color: '#00d4ff', name: 'Car A (Cyan)' },
+  carB: { x: 420, speed: 105, color: '#ff7733', name: 'Car B (Orange)' },
+  roadStripeOffset: 0
+};
+
+// ============================================================================
+// LAB 3: RIVER-BOAT VECTOR CROSSING & DRIFT
+// ============================================================================
+let riverLab = {
+  width: 240, // river width in pixels
+  boatSpeed: 5.0, // m/s relative to river
+  riverSpeed: 3.5, // m/s river current
+  angleDeg: 90, // steering angle (90 = straight across, >90 = upstream, <90 = downstream)
+  boatX: 180,
+  boatY: 380, // starting bank
+  targetY: 140, // opposite bank
+  launched: false,
+  path: [],
+  timer: 0,
+  waterWaves: []
+};
+
+for (let i = 0; i < 35; i++) {
+  riverLab.waterWaves.push({ x: Math.random() * 900, y: 150 + Math.random() * 220, len: 15 + Math.random() * 25 });
+}
+
+function launchBoat() {
+  riverLab.boatX = 180;
+  riverLab.boatY = 380;
+  riverLab.launched = true;
+  riverLab.path = [{ x: riverLab.boatX, y: riverLab.boatY }];
+  riverLab.timer = 0;
+  playChirp(440, 'sine', 0.25);
+}
+
+function resetBoat() {
+  riverLab.launched = false;
+  riverLab.boatX = 180;
+  riverLab.boatY = 380;
+  riverLab.path = [];
+  riverLab.timer = 0;
+}
+
+function setRiverPreset(preset) {
+  if (preset === 'shortest_time') {
+    riverLab.angleDeg = 90; // Aim directly across!
+  } else if (preset === 'shortest_path') {
+    // Calculate exact upstream steering angle so Vx_net = 0!
+    // V_boat * cos(theta) + V_river = 0 => cos(theta) = - V_river / V_boat
+    if (riverLab.riverSpeed < riverLab.boatSpeed) {
+      const ratio = riverLab.riverSpeed / riverLab.boatSpeed;
+      const alphaRad = Math.asin(ratio); // angle from normal
+      riverLab.angleDeg = 90 + (alphaRad * 180 / Math.PI);
+    } else {
+      alert("Impossible! River current speed is faster than boat maximum engine speed! Boat cannot reach directly across.");
+    }
+  }
+  updateUI();
+  playChirp(660, 'sine', 0.15);
+}
+
+// ============================================================================
+// LAB 4: RAIN-MAN UMBRELLA CHALLENGE (WHY TILT UMBRELLA?)
+// ============================================================================
+let rainLab = {
+  frame: 'ground', // 'ground' or 'runner'
+  personSpeed: 10, // km/h (converted to px)
+  rainSpeedY: 14,  // vertical fall speed
+  umbrellaAngle: 0, // degrees from vertical
+  autoAlign: false,
+  raindrops: [],
+  wetDropsHit: 0,
+  splashes: []
+};
+
+for (let i = 0; i < 180; i++) {
+  rainLab.raindrops.push({
+    x: Math.random() * 900,
+    y: Math.random() * 500,
+    len: 10 + Math.random() * 10
+  });
+}
+
+// ============================================================================
+// MAIN RENDERING ENGINE
+// ============================================================================
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (activeLab === 'train') {
+    drawTrainLab();
+  } else if (activeLab === 'highway') {
+    drawHighwayLab();
+  } else if (activeLab === 'river') {
+    drawRiverLab();
+  } else if (activeLab === 'rain') {
+    drawRainLab();
+  }
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 1: TRAIN & BALL TOSS
+// ----------------------------------------------------------------------------
+function drawTrainLab() {
+  const dt = 0.016;
+  const trainPxSpeed = trainLab.trainSpeed * 1.6;
+
+  // Background Sky
+  ctx.fillStyle = '#061325';
+  ctx.fillRect(0, 0, 900, 360);
+
+  // Ground Platform & Tracks
+  ctx.fillStyle = '#0b2038';
+  ctx.fillRect(0, 360, 900, 170);
+
+  // Distant Scenery (Trees & Mountains)
+  ctx.fillStyle = '#0e2b4d';
+  trainLab.trees.forEach(t => {
+    let treeX = t.x;
+    if (trainLab.frame === 'train') {
+      // In train frame, scenery scrolls backwards!
+      treeX = (t.x - trainLab.trainX * 0.4) % 950;
+      if (treeX < -50) treeX += 950;
+    }
+    ctx.beginPath();
+    ctx.moveTo(treeX, 360);
+    ctx.lineTo(treeX + 18, 360 - t.h);
+    ctx.lineTo(treeX + 36, 360);
+    ctx.fill();
+  });
+
+  // Train Rails
+  ctx.strokeStyle = '#3a6186';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 362); ctx.lineTo(900, 362);
+  ctx.moveTo(0, 372); ctx.lineTo(900, 372);
+  ctx.stroke();
+
+  // Railroad Ties
+  ctx.strokeStyle = '#1d3e63';
+  ctx.lineWidth = 3;
+  let tieOffset = (trainLab.frame === 'train') ? (-trainLab.trainX % 30) : 0;
+  for (let x = tieOffset; x < 900; x += 30) {
+    ctx.beginPath();
+    ctx.moveTo(x, 358); ctx.lineTo(x, 376);
+    ctx.stroke();
+  }
+
+  // Calculate Train Screen Position based on active reference frame
+  let screenTrainX = trainLab.trainX;
+  if (trainLab.frame === 'train') {
+    screenTrainX = 350; // Locked in center of screen!
+  } else {
+    // Ground frame: train moves across screen
+    if (!isPaused) {
+      trainLab.trainX += trainPxSpeed * dt;
+      if (trainLab.trainX > 950) trainLab.trainX = -260;
+    }
+    screenTrainX = trainLab.trainX;
+  }
+
+  // Draw Futuristic Glass Train Carriage
+  const trainW = 280, trainH = 120, trainY = 240;
+
+  // Train Wheels
+  ctx.fillStyle = '#ffaa00';
+  for (let wx of [screenTrainX + 35, screenTrainX + 75, screenTrainX + 205, screenTrainX + 245]) {
+    ctx.beginPath();
+    ctx.arc(wx, trainY + trainH + 5, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#030814';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // Train Metal Body
+  ctx.fillStyle = 'rgba(14, 43, 77, 0.9)';
+  ctx.strokeStyle = '#00d4ff';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(screenTrainX, trainY, trainW, trainH, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  // Transparent Panoramic Glass Window
+  ctx.fillStyle = 'rgba(0, 212, 255, 0.15)';
+  ctx.fillRect(screenTrainX + 20, trainY + 18, trainW - 40, trainH - 45);
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.5)';
+  ctx.strokeRect(screenTrainX + 20, trainY + 18, trainW - 40, trainH - 45);
+
+  // Train Interior Floor Line
+  ctx.strokeStyle = '#00ff88';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(screenTrainX + 15, trainY + trainH - 15);
+  ctx.lineTo(screenTrainX + trainW - 15, trainY + trainH - 15);
+  ctx.stroke();
+
+  // Draw Passenger Inside Train
+  const passengerScreenX = screenTrainX + trainLab.passengerXRel;
+  const passengerFloorY = trainY + trainH - 15;
+
+  // Passenger Body
+  ctx.fillStyle = '#00d4ff';
+  ctx.beginPath();
+  ctx.arc(passengerScreenX, passengerFloorY - 50, 9, 0, Math.PI * 2); // Head
+  ctx.fill();
+  ctx.strokeStyle = '#00d4ff';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(passengerScreenX, passengerFloorY - 40); // Torso
+  ctx.lineTo(passengerScreenX, passengerFloorY - 18);
+  ctx.lineTo(passengerScreenX - 8, passengerFloorY);   // Left Leg
+  ctx.moveTo(passengerScreenX, passengerFloorY - 18);
+  ctx.lineTo(passengerScreenX + 8, passengerFloorY);   // Right Leg
+  ctx.moveTo(passengerScreenX - 12, passengerFloorY - 30); // Arm holding ball
+  ctx.lineTo(passengerScreenX + 12, passengerFloorY - 30);
+  ctx.stroke();
+
+  // Draw Ground Observer (Stationary on platform)
+  const obsX = 140, obsY = 410;
+  if (trainLab.frame === 'ground') {
+    ctx.fillStyle = '#ffaa00';
+    ctx.beginPath();
+    ctx.arc(obsX, obsY - 45, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffaa00';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(obsX, obsY - 36); ctx.lineTo(obsX, obsY - 16);
+    ctx.lineTo(obsX - 7, obsY); ctx.moveTo(obsX, obsY - 16); ctx.lineTo(obsX + 7, obsY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffaa00';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('Ground Observer', obsX - 35, obsY + 16);
+  }
+
+  // Draw & Update Tossed Ball Physics
+  const b = trainLab.ballState;
+  if (b.active) {
+    if (!isPaused) {
+      // Gravity downward
+      b.vy += 380 * dt;
+      b.y += b.vy * dt;
+
+      if (trainLab.frame === 'ground') {
+        b.x += b.vx * dt;
+      } else {
+        // In train frame, horizontal speed is just internal walk speed!
+        b.x += b.vx * dt;
+      }
+
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > 70) b.trail.shift();
+
+      // Check if ball returned to passenger's hand height
+      if (b.y >= 310 && b.vy > 0) {
+        b.active = false;
+        b.y = 310;
+        playChirp(700, 'sine', 0.1);
+      }
+    }
+
+    // Draw Parabolic or Vertical Trail
+    if (b.trail.length > 1) {
+      ctx.strokeStyle = (trainLab.frame === 'ground') ? '#ff4d00' : '#00ff88';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(b.trail[0].x, b.trail[0].y);
+      for (let i = 1; i < b.trail.length; i++) {
+        ctx.lineTo(b.trail[i].x, b.trail[i].y);
+      }
+      ctx.stroke();
+    }
+
+    // Glowing Neon Ball
+    ctx.fillStyle = '#ffff00';
+    ctx.shadowColor = '#ffff00';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  } else {
+    // Ball resting in passenger's hand
+    ctx.fillStyle = '#ffff00';
+    ctx.beginPath();
+    ctx.arc(passengerScreenX + 12, passengerFloorY - 32, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Live Velocity Vectors Overlay
+  if (b.active) {
+    drawVectorArrow(b.x, b.y, b.vx * 0.4, b.vy * 0.4, '#00ff88', 'v_net');
+  }
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 2: HIGHWAY OVERTAKING & RELATIVE RADAR SPEED GUN
+// ----------------------------------------------------------------------------
+function drawHighwayLab() {
+  const dt = 0.016;
+
+  // Asphalt Road
+  ctx.fillStyle = '#061122';
+  ctx.fillRect(0, 0, 900, 530);
+
+  // Highway Shoulders (Green Grass)
+  ctx.fillStyle = '#0a2218';
+  ctx.fillRect(0, 0, 900, 100);
+  ctx.fillRect(0, 430, 900, 100);
+
+  // Highway Main Pavement
+  ctx.fillStyle = '#101c2e';
+  ctx.fillRect(0, 100, 900, 330);
+
+  // Solid White Shoulder Lines
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 105); ctx.lineTo(900, 105);
+  ctx.moveTo(0, 425); ctx.lineTo(900, 425);
+  ctx.stroke();
+
+  // Dashed Yellow Center Divider
+  ctx.strokeStyle = '#ffcc00';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([25, 20]);
+
+  let dashScroll = 0;
+  if (highwayLab.frame === 'carA') {
+    dashScroll = - (highwayLab.carA.speed * 2.5 * Date.now() * 0.001) % 45;
+  } else if (highwayLab.frame === 'carB') {
+    dashScroll = - (highwayLab.carB.speed * 2.5 * Date.now() * 0.001) % 45;
+  }
+  ctx.lineDashOffset = dashScroll;
+
+  ctx.beginPath();
+  ctx.moveTo(0, 265); ctx.lineTo(900, 265);
+  ctx.stroke();
+  ctx.setLineDash([]); // Reset dash
+
+  // Calculate Positions based on Reference Frame
+  let vA = highwayLab.carA.speed * 1.5;
+  let vB = (highwayLab.direction === 'same' ? 1 : -1) * highwayLab.carB.speed * 1.5;
+
+  if (!isPaused) {
+    if (highwayLab.frame === 'ground') {
+      highwayLab.carA.x = (highwayLab.carA.x + vA * dt) % 1000;
+      if (highwayLab.carA.x < -100) highwayLab.carA.x += 1050;
+
+      highwayLab.carB.x = (highwayLab.carB.x + vB * dt) % 1000;
+      if (highwayLab.carB.x < -100) highwayLab.carB.x += 1050;
+    } else if (highwayLab.frame === 'carA') {
+      // Car A is locked at 320 px!
+      highwayLab.carA.x = 320;
+      // Car B moves at relative velocity (vB - vA)
+      let vRel = vB - vA;
+      highwayLab.carB.x = (highwayLab.carB.x + vRel * dt) % 1000;
+      if (highwayLab.carB.x < -100) highwayLab.carB.x += 1050;
+    } else if (highwayLab.frame === 'carB') {
+      // Car B is locked at 480 px!
+      highwayLab.carB.x = 480;
+      let vRel = vA - vB;
+      highwayLab.carA.x = (highwayLab.carA.x + vRel * dt) % 1000;
+      if (highwayLab.carA.x < -100) highwayLab.carA.x += 1050;
+    }
+  }
+
+  // Draw Car A (Cyan Sports Car, Lane 1)
+  drawCar(highwayLab.carA.x, 160, 110, 52, '#00d4ff', 'Car A', true);
+
+  // Draw Car B (Orange Muscle Car, Lane 2)
+  const isMovingRight = (highwayLab.direction === 'same');
+  drawCar(highwayLab.carB.x, 320, 110, 52, '#ff6b35', 'Car B', isMovingRight);
+
+  // Relative Velocity Vectors on Screen
+  const relSpeedBA = (highwayLab.direction === 'same')
+    ? (highwayLab.carB.speed - highwayLab.carA.speed)
+    : (-highwayLab.carB.speed - highwayLab.carA.speed);
+
+  drawVectorArrow(highwayLab.carA.x + 55, 140, highwayLab.carA.speed * 0.8, 0, '#00d4ff', `vA = ${highwayLab.carA.speed} km/h`);
+  drawVectorArrow(highwayLab.carB.x + 55, 300, (highwayLab.direction==='same'?1:-1)*highwayLab.carB.speed * 0.8, 0, '#ff6b35', `vB = ${highwayLab.carB.speed} km/h`);
+
+  // Radar Speed Gun Line Between Car A & Car B
+  ctx.strokeStyle = '#00ff88';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(highwayLab.carA.x + 55, 185);
+  ctx.lineTo(highwayLab.carB.x + 55, 345);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Radar Readout Inset Box
+  const midX = (highwayLab.carA.x + highwayLab.carB.x) / 2 + 55;
+  const midY = 265;
+  ctx.fillStyle = 'rgba(3, 8, 20, 0.9)';
+  ctx.strokeStyle = '#00ff88';
+  ctx.lineWidth = 1.5;
+  ctx.roundRect(midX - 75, midY - 20, 150, 40, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#00ff88';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`v(B/A) = ${relSpeedBA > 0 ? '+' : ''}${relSpeedBA} km/h`, midX, midY + 4);
+  ctx.textAlign = 'left';
+}
+
+function drawCar(x, y, w, h, color, label, facingRight = true) {
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  if (!facingRight) ctx.scale(-1, 1);
+
+  // Car Body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Windshield & Cabin
+  ctx.fillStyle = '#030814';
+  ctx.beginPath();
+  ctx.roundRect(-w / 4, -h / 2 + 6, w / 2, h - 12, 4);
+  ctx.fill();
+
+  // Headlights
+  ctx.fillStyle = '#ffff66';
+  ctx.fillRect(w / 2 - 4, -h / 2 + 4, 4, 10);
+  ctx.fillRect(w / 2 - 4, h / 2 - 14, 4, 10);
+
+  // Taillights
+  ctx.fillStyle = '#ff2200';
+  ctx.fillRect(-w / 2, -h / 2 + 4, 4, 10);
+  ctx.fillRect(-w / 2, h / 2 - 14, 4, 10);
+
+  // Car Label
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, 0, 4);
+
+  ctx.restore();
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 3: RIVER-BOAT VECTOR CROSSING & DRIFT
+// ----------------------------------------------------------------------------
+function drawRiverLab() {
+  const dt = 0.016;
+
+  // River Banks (Land)
+  ctx.fillStyle = '#0f2f1a';
+  ctx.fillRect(0, 0, 900, 130); // North Bank
+  ctx.fillRect(0, 390, 900, 140); // South Bank
+
+  // River Water
+  ctx.fillStyle = '#061d38';
+  ctx.fillRect(0, 130, 900, 260);
+
+  // Animated Water Wave Currents (Drifting to the right at riverSpeed)
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+  ctx.lineWidth = 2;
+  riverLab.waterWaves.forEach(w => {
+    if (!isPaused) {
+      w.x += riverLab.riverSpeed * 12 * dt;
+      if (w.x > 900) w.x = -w.len;
+    }
+    ctx.beginPath();
+    ctx.moveTo(w.x, w.y);
+    ctx.lineTo(w.x + w.len, w.y);
+    ctx.stroke();
+  });
+
+  // Current Direction Warning Arrows in River
+  for (let x = 80; x < 900; x += 180) {
+    drawVectorArrow(x, 260, riverLab.riverSpeed * 16, 0, 'rgba(0,212,255,0.4)', `v_river = ${riverLab.riverSpeed.toFixed(1)} m/s`);
+  }
+
+  // Target Flag on North Bank Directly Across Starting Point
+  const targetX = 180, targetY = 130;
+  ctx.fillStyle = '#ff2200';
+  ctx.beginPath();
+  ctx.moveTo(targetX, targetY);
+  ctx.lineTo(targetX + 22, targetY - 12);
+  ctx.lineTo(targetX, targetY - 24);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(targetX, targetY); ctx.lineTo(targetX, targetY - 30);
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('TARGET (Directly Across)', targetX - 50, targetY - 34);
+
+  // Start Dock on South Bank
+  ctx.fillStyle = '#3a200f';
+  ctx.fillRect(160, 380, 40, 20);
+
+  // Boat Physics Integration
+  const rad = riverLab.angleDeg * Math.PI / 180;
+  const vxBoatRel = riverLab.boatSpeed * Math.cos(rad);
+  const vyBoatRel = - riverLab.boatSpeed * Math.sin(rad); // Negative because Y points down
+
+  const vxGround = vxBoatRel + riverLab.riverSpeed;
+  const vyGround = vyBoatRel;
+
+  if (riverLab.launched && !isPaused) {
+    riverLab.boatX += vxGround * 14 * dt;
+    riverLab.boatY += vyGround * 14 * dt;
+    riverLab.timer += dt;
+
+    riverLab.path.push({ x: riverLab.boatX, y: riverLab.boatY });
+
+    // Check if reached North Bank
+    if (riverLab.boatY <= 140) {
+      riverLab.launched = false;
+      const drift = riverLab.boatX - targetX;
+      playChirp(drift === 0 ? 800 : 500, 'triangle', 0.3);
+    }
+  }
+
+  // Draw Boat Wake Path
+  if (riverLab.path.length > 1) {
+    ctx.strokeStyle = '#00ff88';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(riverLab.path[0].x, riverLab.path[0].y);
+    for (let i = 1; i < riverLab.path.length; i++) {
+      ctx.lineTo(riverLab.path[i].x, riverLab.path[i].y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Draw Motorboat
+  ctx.save();
+  ctx.translate(riverLab.boatX, riverLab.boatY);
+  ctx.rotate(-rad + Math.PI / 2); // Point rudder in steering direction
+
+  ctx.fillStyle = '#ffaa00';
+  ctx.beginPath();
+  ctx.moveTo(0, -18);
+  ctx.lineTo(10, 14);
+  ctx.lineTo(-10, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw Resultant Vector Triangle Inset at Top Right
+  drawVectorTriangle(700, 80, vxBoatRel * 12, vyBoatRel * 12, riverLab.riverSpeed * 12, 0, vxGround * 12, vyGround * 12);
+}
+
+function drawVectorTriangle(ox, oy, vxB, vyB, vxR, vyR, vxG, vyG) {
+  ctx.fillStyle = 'rgba(4, 10, 22, 0.85)';
+  ctx.strokeStyle = '#1a3a60';
+  ctx.lineWidth = 1.5;
+  ctx.roundRect(ox - 30, oy - 20, 210, 130, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#00d4ff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('VECTOR ADDITION (Ground)', ox - 20, oy - 4);
+
+  const startX = ox + 30;
+  const startY = oy + 85;
+
+  // v_boat/river (Cyan)
+  drawVectorArrow(startX, startY, vxB, vyB, '#00d4ff', 'v_b/r');
+  // v_river (Yellow) attached to end of v_boat
+  drawVectorArrow(startX + vxB, startY + vyB, vxR, vyR, '#ffcc00', 'v_r');
+  // Resultant v_ground (Green) from origin to tip
+  drawVectorArrow(startX, startY, vxG, vyG, '#00ff88', 'v_b/g');
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 4: RAIN-MAN UMBRELLA CHALLENGE
+// ----------------------------------------------------------------------------
+function drawRainLab() {
+  const dt = 0.016;
+
+  // Dark Stormy Sky
+  ctx.fillStyle = '#040b18';
+  ctx.fillRect(0, 0, 900, 420);
+
+  // Wet Street Pavement
+  ctx.fillStyle = '#081324';
+  ctx.fillRect(0, 420, 900, 110);
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.4)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 422); ctx.lineTo(900, 422);
+  ctx.stroke();
+
+  // Calculate Relative Rain Vector: v_rel = v_rain - v_man
+  // In Ground Frame: Rain falls vertically: (0, v_rainY)
+  // In Runner Frame: Person is stationary, rain has horizontal speed = -v_man!
+  const personPxSpeed = rainLab.personSpeed * 1.6;
+  const rainPxSpeedY = rainLab.rainSpeedY * 18;
+
+  const optimalAngleRad = Math.atan2(personPxSpeed, rainPxSpeedY);
+  const optimalAngleDeg = optimalAngleRad * 180 / Math.PI;
+
+  if (rainLab.autoAlign) {
+    rainLab.umbrellaAngle = optimalAngleDeg;
+  }
+
+  // Update & Draw Raindrops
+  ctx.strokeStyle = 'rgba(160, 215, 255, 0.65)';
+  ctx.lineWidth = 1.5;
+
+  rainLab.raindrops.forEach(drop => {
+    if (!isPaused) {
+      if (rainLab.frame === 'ground') {
+        drop.y += rainPxSpeedY * dt;
+        if (drop.y > 420) { drop.y = 0; drop.x = Math.random() * 900; }
+      } else {
+        // Runner frame: rain slants back at -v_man!
+        drop.x -= personPxSpeed * dt * 3;
+        drop.y += rainPxSpeedY * dt;
+        if (drop.y > 420) { drop.y = 0; drop.x = Math.random() * 900 + 200; }
+        if (drop.x < 0) drop.x += 900;
+      }
+    }
+
+    // Raindrop angle
+    ctx.beginPath();
+    if (rainLab.frame === 'ground') {
+      ctx.moveTo(drop.x, drop.y);
+      ctx.lineTo(drop.x, drop.y + drop.len);
+    } else {
+      const dropSlantX = - Math.sin(optimalAngleRad) * drop.len;
+      const dropSlantY = Math.cos(optimalAngleRad) * drop.len;
+      ctx.moveTo(drop.x, drop.y);
+      ctx.lineTo(drop.x + dropSlantX, drop.y + dropSlantY);
+    }
+    ctx.stroke();
+  });
+
+  // Runner Position
+  const runnerX = 450;
+  const runnerY = 420;
+
+  // Check Umbrella Wetness Shielding
+  const angleDiff = Math.abs(rainLab.umbrellaAngle - optimalAngleDeg);
+  const isProtected = (angleDiff < 14);
+
+  // Draw Runner Person
+  ctx.fillStyle = isProtected ? '#00d4ff' : '#ff4d00';
+  ctx.beginPath();
+  ctx.arc(runnerX, runnerY - 60, 10, 0, Math.PI * 2); // Head
+  ctx.fill();
+
+  ctx.strokeStyle = isProtected ? '#00d4ff' : '#ff4d00';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(runnerX, runnerY - 50); ctx.lineTo(runnerX, runnerY - 20); // Torso
+
+  // Animated Running Legs
+  const legSwing = Math.sin(Date.now() * 0.012 * Math.abs(rainLab.personSpeed) * 0.2) * 14;
+  ctx.lineTo(runnerX - legSwing, runnerY);
+  ctx.moveTo(runnerX, runnerY - 20);
+  ctx.lineTo(runnerX + legSwing, runnerY);
+
+  // Arm holding umbrella
+  ctx.moveTo(runnerX, runnerY - 38);
+  ctx.lineTo(runnerX + 12, runnerY - 55);
+  ctx.stroke();
+
+  // Draw Umbrella Canopy
+  const umbrellaAngleRad = rainLab.umbrellaAngle * Math.PI / 180;
+  ctx.save();
+  ctx.translate(runnerX + 12, runnerY - 60);
+  ctx.rotate(umbrellaAngleRad);
+
+  // Umbrella Shaft
+  ctx.strokeStyle = '#cbdbee';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 10); ctx.lineTo(0, -35);
+  ctx.stroke();
+
+  // Umbrella Canopy Arc
+  ctx.fillStyle = isProtected ? '#00ff88' : '#ff4400';
+  ctx.beginPath();
+  ctx.arc(0, -35, 34, Math.PI, 0); // Semicircle dome
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  // Live Wetness Meter HUD
+  ctx.fillStyle = 'rgba(3, 8, 20, 0.85)';
+  ctx.strokeStyle = isProtected ? '#00ff88' : '#ff4d00';
+  ctx.lineWidth = 2;
+  ctx.roundRect(50, 40, 240, 75, 8);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = isProtected ? '#00ff88' : '#ff4d00';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(isProtected ? '🛡️ PROTECTED & DRY!' : '🌧️ GETTING SOAKED WET!', 65, 65);
+  ctx.font = '11.5px sans-serif';
+  ctx.fillStyle = '#cbdbee';
+  ctx.fillText(`Optimal Tilt Angle: ${optimalAngleDeg.toFixed(1)}° forward`, 65, 85);
+  ctx.fillText(`Your Umbrella Tilt: ${rainLab.umbrellaAngle.toFixed(1)}°`, 65, 102);
+}
+
+// ----------------------------------------------------------------------------
+// VECTOR HELPER: DRAW ARROW WITH HEAD & LABEL
+// ----------------------------------------------------------------------------
+function drawVectorArrow(x, y, vx, vy, color, label) {
+  const mag = Math.sqrt(vx * vx + vy * vy);
+  if (mag < 1) return;
+
+  const endX = x + vx;
+  const endY = y + vy;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+
+  // Arrow Head
+  const headLen = 8;
+  const angle = Math.atan2(vy, vx);
+  ctx.beginPath();
+  ctx.moveTo(endX, endY);
+  ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+  ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+  ctx.closePath();
+  ctx.fill();
+
+  // Label
+  if (label) {
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(label, endX + 8, endY + 4);
+  }
+  ctx.restore();
+}
+
+// ============================================================================
+// LAB SWITCHING & UI GENERATION
+// ============================================================================
+function switchLab(labKey) {
+  activeLab = labKey;
+
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById(`tab-${labKey}`);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  renderStageOverlay();
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+function renderStageOverlay() {
+  const overlay = document.getElementById('stageOverlay');
+  const legend = document.getElementById('vectorLegend');
+
+  if (activeLab === 'train') {
+    overlay.innerHTML = `
+      <div class="frame-pill">
+        <span class="frame-badge ${trainLab.frame==='ground'?'active-ground':'active-moving'}">ACTIVE FRAME</span>
+        <strong>${trainLab.frame === 'ground' ? 'Stationary Ground Platform Observer' : 'Moving Train Passenger Frame'}</strong>
+      </div>
+    `;
+    legend.innerHTML = `
+      <span><span class="v-dot" style="background:#ff4d00;"></span> Parabolic Trajectory (Ground View)</span>
+      <span><span class="v-dot" style="background:#00ff88;"></span> Vertical Line (Passenger View)</span>
+      <span><span class="v-dot" style="background:#ffff00;"></span> Inertial Velocity</span>
+    `;
+  } else if (activeLab === 'highway') {
+    overlay.innerHTML = `
+      <div class="frame-pill">
+        <span class="frame-badge active-moving">REFERENCE FRAME</span>
+        <strong>${highwayLab.frame === 'ground' ? 'Highway Ground Observer' : (highwayLab.frame === 'carA' ? 'Car A Cockpit View' : 'Car B Cockpit View')}</strong>
+      </div>
+    `;
+    legend.innerHTML = `
+      <span><span class="v-dot" style="background:#00d4ff;"></span> Car A Velocity</span>
+      <span><span class="v-dot" style="background:#ff6b35;"></span> Car B Velocity</span>
+      <span><span class="v-dot" style="background:#00ff88;"></span> Relative Speed Radar Vector</span>
+    `;
+  } else if (activeLab === 'river') {
+    overlay.innerHTML = `
+      <div class="frame-pill">
+        <span class="frame-badge active-ground">2D VECTOR CROSSING</span>
+        <strong>Resultant Velocity: v&#8407;(ground) = v&#8407;(boat/river) + v&#8407;(river/ground)</strong>
+      </div>
+    `;
+    legend.innerHTML = `
+      <span><span class="v-dot" style="background:#00d4ff;"></span> v(boat/river) [Steering Thrust]</span>
+      <span><span class="v-dot" style="background:#ffcc00;"></span> v(river/ground) [Water Current]</span>
+      <span><span class="v-dot" style="background:#00ff88;"></span> v(boat/ground) [Actual Motion]</span>
+    `;
+  } else if (activeLab === 'rain') {
+    overlay.innerHTML = `
+      <div class="frame-pill">
+        <span class="frame-badge active-moving">RELATIVE RAIN VECTOR</span>
+        <strong>v&#8407;(rain/man) = v&#8407;(rain) - v&#8407;(man)</strong>
+      </div>
+    `;
+    legend.innerHTML = `
+      <span><span class="v-dot" style="background:#a0d7ff;"></span> Raindrop Velocity</span>
+      <span><span class="v-dot" style="background:#00ff88;"></span> Optimal Umbrella Shield Angle</span>
+    `;
+  }
+}
+
+function renderControlsPanel() {
+  const panel = document.getElementById('ctrlPanel');
+
+  if (activeLab === 'train') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🚆 Reference Frame Switcher</div>
+      <div class="btn-grid">
+        <button class="btn ${trainLab.frame==='ground'?'active':''}" onclick="setTrainFrame('ground')">🔭 Ground Observer</button>
+        <button class="btn ${trainLab.frame==='train'?'active':''}" onclick="setTrainFrame('train')">🧍 Train Passenger</button>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">Ball Toss Experiment</div>
+      <button class="btn btn-accent" onclick="tossBall()" style="padding:11px;">🚀 Toss Ball Straight Up</button>
+
+      <div class="ctrl-group">
+        <label>Train Speed <span class="val-badge" id="trainSpeedVal">${trainLab.trainSpeed} km/h</span></label>
+        <input type="range" min="0" max="120" step="5" value="${trainLab.trainSpeed}" oninput="trainLab.trainSpeed=parseFloat(this.value); document.getElementById('trainSpeedVal').innerText=this.value+' km/h';">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Toss Vertical Velocity <span class="val-badge" id="tossVyVal">${trainLab.ballState.tossVy} m/s</span></label>
+        <input type="range" min="8" max="22" step="1" value="${trainLab.ballState.tossVy}" oninput="trainLab.ballState.tossVy=parseFloat(this.value); document.getElementById('tossVyVal').innerText=this.value+' m/s';">
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Observed Trajectory Path</div>
+        <div class="stat-val" style="font-size:14px; color:${trainLab.frame==='ground'?'#ff4d00':'#00ff88'};">
+          ${trainLab.frame === 'ground' ? '📈 PARABOLIC ARC (x &amp; y motion)' : '↕️ STRAIGHT VERTICAL LINE (y only)'}
+        </div>
+        <div class="stat-sub">The ball carries the train\'s forward inertia. Both observer and ball have the same horizontal speed!</div>
+      </div>
+    `;
+  } else if (activeLab === 'highway') {
+    const relSpeed = (highwayLab.direction === 'same')
+      ? (highwayLab.carB.speed - highwayLab.carA.speed)
+      : (-highwayLab.carB.speed - highwayLab.carA.speed);
+
+    panel.innerHTML = `
+      <div class="ctrl-title">🚗 Reference Frame Switcher</div>
+      <div class="btn-grid-3">
+        <button class="btn ${highwayLab.frame==='ground'?'active':''}" onclick="setHighwayFrame('ground')">Ground</button>
+        <button class="btn ${highwayLab.frame==='carA'?'active':''}" onclick="setHighwayFrame('carA')">Car A View</button>
+        <button class="btn ${highwayLab.frame==='carB'?'active':''}" onclick="setHighwayFrame('carB')">Car B View</button>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">Traffic Scenario</div>
+      <div class="btn-grid">
+        <button class="btn ${highwayLab.direction==='same'?'active':''}" onclick="setHighwayDirection('same')">Same Direction</button>
+        <button class="btn ${highwayLab.direction==='opposite'?'active':''}" onclick="setHighwayDirection('opposite')">Head-On (Opposite)</button>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Car A Speed <span class="val-badge" id="carASpeedVal">${highwayLab.carA.speed} km/h</span></label>
+        <input type="range" min="30" max="140" step="5" value="${highwayLab.carA.speed}" oninput="highwayLab.carA.speed=parseFloat(this.value); updateUI();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Car B Speed <span class="val-badge" id="carBSpeedVal">${highwayLab.carB.speed} km/h</span></label>
+        <input type="range" min="30" max="140" step="5" value="${highwayLab.carB.speed}" oninput="highwayLab.carB.speed=parseFloat(this.value); updateUI();">
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Relative Speed of Car B wrt Car A</div>
+        <div class="stat-val" style="color:${Math.abs(relSpeed)>100?'#ff2200':'#00ff88'};">
+          ${relSpeed > 0 ? '+' : ''}${relSpeed} km/h
+        </div>
+        <div class="stat-sub">
+          ${highwayLab.direction === 'same'
+            ? 'Same direction: v_rel = |vB - vA|. Appears to slowly creep past!'
+            : 'Opposite direction: v_rel = vB + vA. Appears to rush past at extreme speed! Explains why head-on crashes are catastrophic.'}
+        </div>
+      </div>
+    `;
+  } else if (activeLab === 'river') {
+    panel.innerHTML = `
+      <div class="ctrl-title">⛵ Navigation Controls</div>
+      <div class="btn-grid">
+        <button class="btn btn-accent" onclick="launchBoat()">🚀 Launch Boat</button>
+        <button class="btn" onclick="resetBoat()">⏮️ Reset to Dock</button>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">Physics Challenge Presets</div>
+      <div class="btn-grid">
+        <button class="btn" onclick="setRiverPreset('shortest_time')">⏱️ Shortest Time (90°)</button>
+        <button class="btn" onclick="setRiverPreset('shortest_path')">🎯 Shortest Path (Upstream)</button>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Steering Angle (θ) <span class="val-badge" id="angleDegVal">${riverLab.angleDeg.toFixed(0)}°</span></label>
+        <input type="range" min="40" max="140" step="1" value="${riverLab.angleDeg}" oninput="riverLab.angleDeg=parseFloat(this.value); updateUI();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Boat Engine Speed (v_b) <span class="val-badge" id="boatSpeedVal">${riverLab.boatSpeed.toFixed(1)} m/s</span></label>
+        <input type="range" min="2.0" max="8.0" step="0.5" value="${riverLab.boatSpeed}" oninput="riverLab.boatSpeed=parseFloat(this.value); updateUI();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>River Current Speed (v_r) <span class="val-badge" id="riverSpeedVal">${riverLab.riverSpeed.toFixed(1)} m/s</span></label>
+        <input type="range" min="0.0" max="6.0" step="0.5" value="${riverLab.riverSpeed}" oninput="riverLab.riverSpeed=parseFloat(this.value); updateUI();">
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Crossing Status &amp; Time</div>
+        <div class="stat-val" id="crossingTimerVal">${riverLab.timer.toFixed(1)} s</div>
+        <div class="stat-sub">To reach directly across, boat must steer upstream by angle sin(α) = v_river / v_boat!</div>
+      </div>
+    `;
+  } else if (activeLab === 'rain') {
+    const personPxSpeed = rainLab.personSpeed * 1.6;
+    const rainPxSpeedY = rainLab.rainSpeedY * 18;
+    const optimalAngleDeg = Math.atan2(personPxSpeed, rainPxSpeedY) * 180 / Math.PI;
+
+    panel.innerHTML = `
+      <div class="ctrl-title">🌧️ Rain-Man Reference Frame</div>
+      <div class="btn-grid">
+        <button class="btn ${rainLab.frame==='ground'?'active':''}" onclick="setRainFrame('ground')">Ground View (Vertical Rain)</button>
+        <button class="btn ${rainLab.frame==='runner'?'active':''}" onclick="setRainFrame('runner')">Runner View (Slanted Rain)</button>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">Umbrella Alignment</div>
+      <button class="btn ${rainLab.autoAlign?'active':''}" onclick="toggleAutoAlign()" style="border-color:#00ff88; color:#00ff88;">
+        ${rainLab.autoAlign ? '✅ Auto-Align Shield: ON' : '⚙️ Manual Umbrella Tilt'}
+      </button>
+
+      <div class="ctrl-group">
+        <label>Your Umbrella Tilt Angle <span class="val-badge" id="umbrellaAngleVal">${rainLab.umbrellaAngle.toFixed(0)}°</span></label>
+        <input type="range" min="-10" max="65" step="1" value="${rainLab.umbrellaAngle}" oninput="rainLab.umbrellaAngle=parseFloat(this.value); rainLab.autoAlign=false; updateUI();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Runner Forward Speed <span class="val-badge" id="personSpeedVal">${rainLab.personSpeed} km/h</span></label>
+        <input type="range" min="0" max="30" step="2" value="${rainLab.personSpeed}" oninput="rainLab.personSpeed=parseFloat(this.value); updateUI();">
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Optimal Tilt Formula</div>
+        <div class="stat-val" style="font-size:14px; color:#00d4ff;">tan(θ) = v_man / v_rain</div>
+        <div class="stat-sub">Optimal forward tilt: <strong>${optimalAngleDeg.toFixed(1)}°</strong>. The faster you run, the more you must tilt forward!</div>
+      </div>
+    `;
+  }
+}
+
+function renderExplainerCard() {
+  const box = document.getElementById('explainBox');
+
+  if (activeLab === 'train') {
+    box.innerHTML = `
+      <strong>💡 Socratic Hook for Students:</strong> "If you are on a fast train moving at 100 km/h and toss an apple straight up, does it hit you in the chest or land back in your hand?"<br>
+      <em>Answer: It lands right back in your hand!</em> Because inside the train, both you and the apple share the same horizontal speed of 100 km/h!
+      <div class="explainer-prompt">
+        📢 <strong>Class Demonstration:</strong> Switch to <strong>'🔭 Ground Observer'</strong>. Notice how from the outside, the ball traces a wide glowing parabola through the air, yet lands perfectly back in the moving hand!
+      </div>
+    `;
+  } else if (activeLab === 'highway') {
+    box.innerHTML = `
+      <strong>💡 Relative Speed Rule:</strong> When two cars drive in the <em>same direction</em>, relative speed is |v_B - v_A|. When moving in <em>opposite directions</em>, relative speed is (v_B + v_A)!
+      <div class="explainer-prompt">
+        📢 <strong>Olympiad Question:</strong> "Why do head-on collisions cause 10x more damage than rear-end bumps?"<br>
+        <em>Answer: Two cars at 100 km/h crash with an impact velocity of 200 km/h (Kinetic Energy ∝ v² increases by 4×!).</em>
+      </div>
+    `;
+  } else if (activeLab === 'river') {
+    box.innerHTML = `
+      <strong>💡 The River-Boat Dilemma:</strong> To cross in the <em>shortest time</em>, steer straight across at 90°. To cross along the <em>shortest path</em> (straight to the target flag), you must steer upstream at an angle!
+      <div class="explainer-prompt">
+        📢 <strong>The Olympiad Trap:</strong> What happens if the river flows faster than the boat's top speed (v_river &gt; v_boat)?<br>
+        <em>Answer: It is physically impossible to reach directly across! The boat is inevitably swept downstream.</em>
+      </div>
+    `;
+  } else if (activeLab === 'rain') {
+    box.innerHTML = `
+      <strong>💡 The Rain-Man Vector Subtraction:</strong> To a runner, the rain feels like it comes from the front at angle <em>tan(θ) = v_man / v_rain</em>!
+      <div class="explainer-prompt">
+        📢 <strong>Why Do People Run in the Rain?:</strong> Running gets you out of the rain quicker (less time exposed), but you sweep up more raindrops per second from the front!
+      </div>
+    `;
+  }
+}
+
+function updateUI() {
+  renderStageOverlay();
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+// Frame Switchers
+function setTrainFrame(frame) {
+  trainLab.frame = frame;
+  trainLab.ballState.active = false;
+  updateUI();
+  playChirp(350, 'sine', 0.1);
+}
+
+function setHighwayFrame(frame) {
+  highwayLab.frame = frame;
+  updateUI();
+  playChirp(350, 'sine', 0.1);
+}
+
+function setHighwayDirection(dir) {
+  highwayLab.direction = dir;
+  updateUI();
+  playChirp(480, 'sine', 0.15);
+}
+
+function setRainFrame(frame) {
+  rainLab.frame = frame;
+  updateUI();
+  playChirp(350, 'sine', 0.1);
+}
+
+function toggleAutoAlign() {
+  rainLab.autoAlign = !rainLab.autoAlign;
+  updateUI();
+  playChirp(520, 'sine', 0.15);
+}
+
+// Clean View & Fullscreen
+function toggleCleanView() {
+  cleanViewMode = !cleanViewMode;
+  document.body.classList.toggle('hide-text-mode', cleanViewMode);
+  const btn = document.getElementById('cleanViewBtn');
+  if (btn) {
+    btn.classList.toggle('active', cleanViewMode);
+    btn.innerText = cleanViewMode ? '👁️ Show All Text' : '👁️ Hide All Text';
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+}
+
+// Animation Loop
+function loop() {
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Keybindings
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') toggleCleanView();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  if (e.key === ' ') isPaused = !isPaused;
+  if (e.key === 'r' || e.key === 'R') {
+    if (activeLab === 'river') resetBoat();
+  }
+});
+
+// Start Simulation on DOM Ready
+window.addEventListener('DOMContentLoaded', () => {
+  switchLab('train');
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

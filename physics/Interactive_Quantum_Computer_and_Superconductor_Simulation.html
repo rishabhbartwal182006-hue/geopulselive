@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Quantum Computers &amp; Superconductors - Interactive Future Tech Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>
+        if (typeof THREE.OrbitControls === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease, transform 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(-10px); }
+        #top-bar {
+            top: 16px; left: 20px; right: 20px;
+            display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+        }
+        .title-block {
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(192, 132, 252, 0.35);
+            border-radius: 12px;
+            padding: 10px 18px;
+            pointer-events: auto;
+            display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+        }
+        .title-badge {
+            background: linear-gradient(135deg, #9333ea, #c084fc);
+            color: #fff; font-weight: 800; font-size: 11px;
+            padding: 4px 8px; border-radius: 6px; letter-spacing: 0.8px;
+        }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .module-nav {
+            display: flex; gap: 8px;
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 6px; border-radius: 12px; pointer-events: auto;
+        }
+        .nav-btn {
+            background: transparent; border: 1px solid transparent; color: #94a3b8;
+            padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .nav-btn:hover { color: #c084fc; background: rgba(192, 132, 252, 0.1); }
+        .nav-btn.active {
+            background: rgba(147, 51, 234, 0.25);
+            color: #e9d5ff; border-color: rgba(192, 132, 252, 0.5);
+        }
+        #telemetry-panel {
+            top: 86px; left: 20px; width: 270px;
+            background: rgba(10, 15, 30, 0.78); backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 16px;
+        }
+        .panel-header {
+            font-size: 11px; font-weight: 700; letter-spacing: 1px;
+            color: #c084fc; text-transform: uppercase; margin-bottom: 12px;
+        }
+        .stat-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 13px; color: #f8fafc; }
+        .val-purple { color: #c084fc; }
+        .val-cyan { color: #38bdf8; }
+        .val-gold { color: #fbbf24; }
+        .val-good { color: #4ade80; }
+
+        #control-panel {
+            bottom: 20px; left: 20px; width: 325px;
+            background: rgba(10, 15, 30, 0.82); backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; padding: 16px;
+        }
+        .slider-group { margin-bottom: 14px; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: #cbd5e1; }
+        input[type=range] { width: 100%; accent-color: #a855f7; cursor: pointer; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+        .action-btn {
+            flex: 1; padding: 9px 10px; border-radius: 8px; border: none;
+            font-weight: 700; font-size: 12px; cursor: pointer;
+            background: linear-gradient(135deg, #7e22ce, #a855f7); color: #fff;
+        }
+        .sub-btn {
+            padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        #hint-badge {
+            bottom: 20px; right: 20px;
+            background: rgba(10, 15, 30, 0.72); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8;
+        }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">QUANTUM TECH</span>
+            <span class="title-text">Quantum Computers &amp; Superconductors</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchMode(0)">❄️ Quantum Chandelier (15 mK)</button>
+            <button class="nav-btn" onclick="switchMode(1)">⚛️ Bloch Sphere Qubit</button>
+            <button class="nav-btn" onclick="switchMode(2)">🧲 Quantum Levitation</button>
+        </div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header" id="tel-title">QUANTUM HARDWARE</div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header" id="ctrl-title">SYSTEM CONTROLS</div>
+        <div id="ctrl-body"></div>
+        <div class="btn-row" style="margin-top:10px;">
+            <button class="sub-btn" style="width:100%;" onclick="toggleAudio()" id="audio-btn">🔊 SFX Enabled</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        let audioCtx = null, muted = false;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playTone(freq, dur, type = 'sine', vol = 0.08) {
+            if (muted) return;
+            initAudio();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() {
+            muted = !muted;
+            document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX Enabled';
+        }
+
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(4.8, 3.2, 7.2);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+
+        // --- FREE 3D MOVEMENT (WASD / ARROWS / Q-E / PAN-ORBIT TOGGLE) ---
+        controls.enablePan = true;
+        controls.screenSpacePanning = true;
+        controls.enableRotate = true;
+        controls.enableZoom = true;
+        controls.minDistance = 1.5;
+        controls.maxDistance = 60;
+
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            keysPressed[k] = true;
+            if (k === 'r') resetCameraView();
+        });
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.key.toLowerCase()] = false;
+        });
+
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            const btn = document.getElementById('pan-mode-btn');
+            if (btn) btn.textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+
+        function resetCameraView() {
+            controls.target.set(0, 0, 0);
+            camera.position.set(0, 3.2, 9.5);
+            updateFreeMovement();
+            controls.update();
+        }
+
+        function updateFreeMovement() {
+            const moveSpeed = 0.14;
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+            const up = camera.up.clone().normalize();
+
+            const delta = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) delta.addScaledVector(forward, moveSpeed);
+            if (keysPressed['s'] || keysPressed['arrowdown']) delta.addScaledVector(forward, -moveSpeed);
+            if (keysPressed['a'] || keysPressed['arrowleft']) delta.addScaledVector(right, -moveSpeed);
+            if (keysPressed['d'] || keysPressed['arrowright']) delta.addScaledVector(right, moveSpeed);
+            if (keysPressed['e'] || keysPressed[' ']) delta.addScaledVector(up, moveSpeed);
+            if (keysPressed['q'] || keysPressed['shift']) delta.addScaledVector(up, -moveSpeed);
+
+            if (delta.lengthSq() > 0) {
+                camera.position.add(delta);
+                controls.target.add(delta);
+            }
+        }
+
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.0));
+        const pLight1 = new THREE.PointLight(0xffffff, 2.2, 40);
+        pLight1.position.set(5, 8, 6);
+        scene.add(pLight1);
+        const pLight2 = new THREE.PointLight(0x38bdf8, 1.5, 30);
+        pLight2.position.set(-5, -4, 4);
+        scene.add(pLight2);
+
+        const modeGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        modeGroups.forEach((g, idx) => { g.visible = idx === 0; scene.add(g); });
+
+        let currentMode = 0;
+        let cryoTemp = 15; // milliKelvin
+        let qubitTheta = 0; // 0 = |0>, Math.PI = |1>, Math.PI/2 = superposition
+        let qubitPhi = 0;
+        let magSpeed = 1.5;
+
+        // ==========================================
+        // MODE 0: QUANTUM CHANDELIER (DILUTION FRIDGE)
+        // ==========================================
+        const gFridge = modeGroups[0];
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.92, roughness: 0.18 });
+        const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+
+        const plateY = [2.4, 1.4, 0.4, -0.6, -1.6];
+        const plateR = [2.1, 1.75, 1.4, 1.05, 0.72];
+        for (let i = 0; i < 5; i++) {
+            const plate = new THREE.Mesh(new THREE.CylinderGeometry(plateR[i], plateR[i], 0.12, 48), goldMat);
+            plate.position.y = plateY[i];
+            gFridge.add(plate);
+        }
+
+        // Structural Rods & Microwave Coax Lines
+        for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2;
+            const r = 0.55 + (i % 3) * 0.32;
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.0, 8), copperMat);
+            rod.position.set(Math.cos(ang) * r, 0.4, Math.sin(ang) * r);
+            gFridge.add(rod);
+        }
+
+        // Glowing Quantum Processor Chip at bottom (15 mK stage)
+        const qpuChip = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 0.12, 0.75),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 1.5 })
+        );
+        qpuChip.position.y = -2.0;
+        gFridge.add(qpuChip);
+
+        // ==========================================
+        // MODE 1: BLOCH SPHERE QUBIT
+        // ==========================================
+        const gBloch = modeGroups[1];
+        const sphereWire = new THREE.Mesh(
+            new THREE.SphereGeometry(2.2, 24, 18),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.18 })
+        );
+        gBloch.add(sphereWire);
+
+        // Equator Ring
+        const eqRing = new THREE.Mesh(
+            new THREE.TorusGeometry(2.2, 0.025, 12, 64),
+            new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.7 })
+        );
+        eqRing.rotation.x = Math.PI / 2;
+        gBloch.add(eqRing);
+
+        // |0> and |1> Pole Markers
+        const pole0 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+        pole0.position.y = 2.2;
+        const pole1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+        pole1.position.y = -2.2;
+        gBloch.add(pole0, pole1);
+
+        // State Vector Arrow |psi>
+        const vectorGroup = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 12), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        shaft.position.y = 1.0;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 16), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        tip.position.y = 2.0;
+        vectorGroup.add(shaft, tip);
+        gBloch.add(vectorGroup);
+
+        // ==========================================
+        // MODE 2: QUANTUM LEVITATION (MEISSNER EFFECT)
+        // ==========================================
+        const gMag = modeGroups[2];
+        const track = new THREE.Mesh(
+            new THREE.TorusGeometry(2.8, 0.25, 16, 80),
+            new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.2 })
+        );
+        track.rotation.x = Math.PI / 2;
+        gMag.add(track);
+
+        // Magnetic Field Ring Glow
+        const magGlow = new THREE.Mesh(
+            new THREE.TorusGeometry(2.8, 0.32, 12, 80),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, wireframe: true })
+        );
+        magGlow.rotation.x = Math.PI / 2;
+        gMag.add(magGlow);
+
+        // Floating YBCO Superconductor Puck
+        const puckGroup = new THREE.Group();
+        const puck = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.65, 0.65, 0.22, 32),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.3, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+        );
+        puckGroup.add(puck);
+        gMag.add(puckGroup);
+
+        // --- UI & CONTROLS ---
+        function switchMode(idx) {
+            currentMode = idx;
+            modeGroups.forEach((g, i) => g.visible = (i === idx));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            buildControls();
+            updateTelemetry();
+            playTone(380 + idx * 140, 0.14, 'sine', 0.07);
+        }
+
+        function buildControls() {
+            const title = document.getElementById('ctrl-title');
+            const body = document.getElementById('ctrl-body');
+
+            if (currentMode === 0) {
+                title.textContent = 'CRYOSTAT COOLING CONTROLS';
+                body.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Mixing Chamber Temp</span><span id="lbl-c">${cryoTemp} mK</span></div>
+                        <input type="range" min="10" max="300" step="5" value="${cryoTemp}" oninput="cryoTemp=+this.value; document.getElementById('lbl-c').textContent=cryoTemp+' mK'; updateTelemetry();">
+                    </div>
+                    <div class="btn-row">
+                        <button class="action-btn" onclick="cryoTemp=15; buildControls(); updateTelemetry(); playTone(660,0.2);">❄️ Cool to 15 mK</button>
+                    </div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'QUANTUM LOGIC GATES';
+                body.innerHTML = `
+                    <div class="btn-row">
+                        <button class="action-btn" onclick="applyGate('H')">H (Superposition)</button>
+                        <button class="action-btn" onclick="applyGate('X')">X (Bit Flip)</button>
+                        <button class="action-btn" onclick="applyGate('Z')">Z (Phase)</button>
+                    </div>
+                    <div class="btn-row">
+                        <button class="sub-btn" style="flex:1;" onclick="measureQubit()">🎲 Measure Qubit</button>
+                        <button class="sub-btn" onclick="qubitTheta=0; qubitPhi=0; updateTelemetry();">Reset |0⟩</button>
+                    </div>
+                `;
+            } else {
+                title.textContent = 'MAGLEV TRACK CONTROLS';
+                body.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Orbital Glide Speed</span><span id="lbl-m">${magSpeed.toFixed(1)}×</span></div>
+                        <input type="range" min="0" max="4" step="0.2" value="${magSpeed}" oninput="magSpeed=+this.value; document.getElementById('lbl-m').textContent=magSpeed.toFixed(1)+'×'; updateTelemetry();">
+                    </div>
+                `;
+            }
+        }
+
+        function applyGate(gate) {
+            if (gate === 'H') {
+                qubitTheta = Math.abs(qubitTheta - Math.PI / 2) < 0.1 ? 0 : Math.PI / 2;
+                playTone(520, 0.15, 'triangle', 0.08);
+            } else if (gate === 'X') {
+                qubitTheta = Math.PI - qubitTheta;
+                playTone(440, 0.15, 'sawtooth', 0.06);
+            } else if (gate === 'Z') {
+                qubitPhi += Math.PI / 2;
+                playTone(620, 0.15, 'sine', 0.08);
+            }
+            updateTelemetry();
+        }
+
+        function measureQubit() {
+            const prob1 = Math.pow(Math.sin(qubitTheta / 2), 2);
+            const result = Math.random() < prob1 ? 1 : 0;
+            qubitTheta = result === 1 ? Math.PI : 0;
+            playTone(result === 1 ? 780 : 320, 0.25, 'square', 0.07);
+            updateTelemetry(result);
+        }
+
+        function updateTelemetry(measured = null) {
+            const title = document.getElementById('tel-title');
+            const body = document.getElementById('tel-body');
+
+            if (currentMode === 0) {
+                title.textContent = 'CRYOSTAT TELEMETRY';
+                const state = cryoTemp <= 20 ? 'SUPERCONDUCTING' : 'THERMAL NOISE';
+                const sClass = cryoTemp <= 20 ? 'val-good' : 'val-gold';
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Processor Stage</span><span class="stat-val val-cyan">${(cryoTemp/1000).toFixed(3)} Kelvin</span></div>
+                    <div class="stat-row"><span class="stat-label">Outer Space Temp</span><span class="stat-val val-purple">2.700 Kelvin</span></div>
+                    <div class="stat-row"><span class="stat-label">Qubit Coherence</span><span class="stat-val ${sClass}">${state}</span></div>
+                    <div class="stat-row"><span class="stat-label">Processor Type</span><span class="stat-val val-gold">127-Qubit Transmon</span></div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'QUBIT STATE TELEMETRY';
+                const p0 = (Math.pow(Math.cos(qubitTheta / 2), 2) * 100).toFixed(0);
+                const p1 = (100 - p0);
+                const isSup = p0 > 5 && p1 > 5;
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Prob |0⟩</span><span class="stat-val val-good">${p0}%</span></div>
+                    <div class="stat-row"><span class="stat-label">Prob |1⟩</span><span class="stat-val val-purple">${p1}%</span></div>
+                    <div class="stat-row"><span class="stat-label">Superposition</span><span class="stat-val val-cyan">${isSup ? 'ACTIVE' : 'COLLAPSED'}</span></div>
+                    <div class="stat-row"><span class="stat-label">Last Measure</span><span class="stat-val val-gold">${measured !== null ? '|' + measured + '⟩' : '--'}</span></div>
+                `;
+            } else {
+                title.textContent = 'MEISSNER MAGLEV TELEMETRY';
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Material</span><span class="stat-val val-cyan">YBCO Ceramic</span></div>
+                    <div class="stat-row"><span class="stat-label">Electrical Resistance</span><span class="stat-val val-good">0.0000 Ω (Zero)</span></div>
+                    <div class="stat-row"><span class="stat-label">Phenomenon</span><span class="stat-val val-purple">Quantum Flux Pinning</span></div>
+                    <div class="stat-row"><span class="stat-label">Friction Loss</span><span class="stat-val val-good">0% (Levitated)</span></div>
+                `;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+        });
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let t = 0, trackAngle = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            t += 0.016;
+
+            if (currentMode === 0) {
+                gFridge.rotation.y += 0.003;
+                qpuChip.material.emissiveIntensity = cryoTemp <= 20 ? 1.5 + Math.sin(t * 5) * 0.4 : 0.3;
+            } else if (currentMode === 1) {
+                vectorGroup.rotation.z = -qubitTheta;
+                vectorGroup.rotation.y = qubitPhi + t * 0.4;
+            } else {
+                trackAngle += 0.02 * magSpeed;
+                puckGroup.position.set(Math.cos(trackAngle) * 2.8, 0.6 + Math.sin(t * 6) * 0.04, Math.sin(trackAngle) * 2.8);
+                puckGroup.rotation.y = -trackAngle;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        buildControls();
+        updateTelemetry();
+        animate();
+    </script>
+</body>
+</html>

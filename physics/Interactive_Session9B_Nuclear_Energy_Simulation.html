@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Nuclear Energy (Session 9B): Fission, Fusion & E=mc² - Interactive Lab</title>
+    <!-- Three.js and OrbitControls with local file and CDN fallback -->
+    <script src="assets/lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>
+        if (typeof THREE.OrbitControls === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Glassmorphic UI HUD */
+        .hud {
+            position: absolute;
+            z-index: 10;
+            pointer-events: auto;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .hud.hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: translateY(-10px);
+        }
+
+        /* Top Header */
+        #top-bar {
+            top: 16px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+        .title-block {
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 12px;
+            padding: 10px 20px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        .title-badge {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #000;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.8px;
+        }
+        .title-text {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #f8fafc;
+        }
+
+        /* Navigation Modules */
+        .module-nav {
+            display: flex;
+            gap: 8px;
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 6px;
+            border-radius: 12px;
+            pointer-events: auto;
+        }
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #94a3b8;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn:hover {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.1);
+        }
+        .nav-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: rgba(56, 189, 248, 0.6);
+            color: #38bdf8;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
+        }
+
+        /* Bottom Controls */
+        #bottom-bar {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: rgba(10, 15, 30, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 16px;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+        }
+        .action-btn {
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
+        }
+        .action-btn:hover {
+            background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.6);
+        }
+        .sub-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #cbd5e1;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sub-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: #ffffff;
+        }
+        .sub-btn.active-sub {
+            border-color: #38bdf8;
+            color: #38bdf8;
+            background: rgba(56,189,248,0.12);
+        }
+
+        /* Right Floating Telemetry */
+        #telemetry-panel {
+            top: 80px;
+            right: 20px;
+            width: 260px;
+            background: rgba(10, 15, 30, 0.8);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+        }
+        .tele-header {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .tele-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        .tele-label { color: #94a3b8; }
+        .tele-value {
+            font-family: monospace;
+            font-weight: 700;
+            color: #38bdf8;
+        }
+        .badge-verdict {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .badge-stable {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.5);
+            color: #4ade80;
+        }
+        .badge-fission {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #f87171;
+        }
+        .badge-fusion {
+            background: rgba(234, 179, 8, 0.2);
+            border: 1px solid rgba(234, 179, 8, 0.5);
+            color: #facc15;
+        }
+
+        /* Slider Control */
+        .slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 6px;
+        }
+        .slider-wrap label {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .slider-wrap input {
+            accent-color: #38bdf8;
+            cursor: pointer;
+            width: 100px;
+        }
+
+        #hint-badge {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10;
+            font-size: 11px;
+            color: #475569;
+            background: rgba(0,0,0,0.5);
+            padding: 4px 8px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">PHYS 3D</span>
+            <span class="title-text">INSIDE THE ATOM & NUCLEAR ENERGY</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchLab(0)">① Atom & Quarks</button>
+            <button class="nav-btn" onclick="switchLab(1)">② Fission Chain Reaction</button>
+            <button class="nav-btn" onclick="switchLab(2)">③ Stellar Fusion Core</button>
+        </div>
+    </div>
+
+    <!-- Telemetry Readout -->
+    <div id="telemetry-panel" class="hud">
+        <div class="tele-header">
+            <span>Nuclear Telemetry</span>
+            <span id="tele-status" style="color: #4ade80;">SUBATOMIC STABLE</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Active Nucleus:</span>
+            <span class="tele-value" id="tele-nucleus">Carbon-12 (6p + 6n)</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Strong Force:</span>
+            <span class="tele-value" id="tele-force" style="color:#4ade80;">10,000 N (Dominant)</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Coulomb Repulsion:</span>
+            <span class="tele-value" id="tele-coulomb">100 N (Subordinate)</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Energy Output:</span>
+            <span class="tele-value" id="tele-energy">0.0 MeV (Ground)</span>
+        </div>
+        <div class="tele-row" style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <span class="tele-label">State:</span>
+            <span id="tele-badge" class="badge-verdict badge-stable">STABLE NUCLEUS</span>
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div id="bottom-bar" class="hud">
+        <button id="main-action-btn" class="action-btn" onclick="triggerAction()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span id="action-label">Zoom into Proton (Quarks)</span>
+        </button>
+        <button class="sub-btn" onclick="resetCurrentLab()">Reset</button>
+        
+        <!-- Control Rod Slider for Fission -->
+        <div class="slider-wrap" id="control-rod-slider" style="display:none;">
+            <label>Control Rods:</label>
+            <input type="range" id="rod-range" min="0" max="100" value="50" oninput="adjustControlRods(this.value)">
+            <span id="rod-val" style="font-family:monospace; font-size:11px; color:#38bdf8;">50%</span>
+        </div>
+
+        <button class="sub-btn" onclick="toggleCameraPreset()">Camera View</button>
+    </div>
+
+    <div id="hint-badge">Drag: Orbit | Scroll: Zoom | [H]: Toggle HUD</div>
+
+    <script>
+        // Web Audio Synthesizer
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'beep') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'fission') {
+                // Low explosive boom + shockwave
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + 0.6);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            } else if (type === 'geiger') {
+                // Sharp radioactive click
+                const bufferSize = audioCtx.sampleRate * 0.02;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                noise.connect(gain);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+                noise.start(now);
+            } else if (type === 'fusion') {
+                // Rising high-pitch resonance pulse
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(1400, now + 0.4);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                osc.start(now);
+                osc.stop(now + 0.45);
+            }
+        }
+
+        // Toggle HUD shortcut
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'h' || e.key === 'H') {
+                document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+            }
+        });
+
+        // 3D Scene Setup
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020408);
+        scene.fog = new THREE.FogExp2(0x020408, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 3.5, 8.5);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+        controls.minDistance = 2;
+        controls.maxDistance = 18;
+        controls.target.set(0, 1.2, 0);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.2);
+        dirLight.position.set(6, 8, 6);
+        scene.add(dirLight);
+
+        const rimLight = new THREE.DirectionalLight(0x0284c7, 0.8);
+        rimLight.position.set(-6, 4, -6);
+        scene.add(rimLight);
+
+        // Flash Core PointLight (For Nuclear reactions)
+        const corePoint = new THREE.PointLight(0x38bdf8, 0, 15);
+        corePoint.position.set(0, 1.5, 0);
+        scene.add(corePoint);
+
+        // Floor / Cyber Table
+        const floorGeo = new THREE.PlaneGeometry(30, 30);
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0x070b14,
+            roughness: 0.35,
+            metalness: 0.7
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = 0;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(24, 48, 0x0284c7, 0x1e293b);
+        grid.position.y = 0.01;
+        scene.add(grid);
+
+        // Root Lab Groups
+        const labGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        labGroups.forEach(g => scene.add(g));
+
+        let currentLabIndex = 0;
+        let labState = {
+            active: false,
+            quarkZoom: false,
+            fissionTriggered: false,
+            fissionProgress: 0,
+            controlRodRatio: 0.5,
+            fusionActive: false
+        };
+
+        // ==========================================
+        // 1. EXPERIMENT 1: ATOM & QUARKS (RUTHERFORD-BOHR)
+        // ==========================================
+        const exp1 = labGroups[0];
+
+        // Central Nucleus Assembly (Protons = Red, Neutrons = Blue)
+        const nucleusGroup = new THREE.Group();
+        nucleusGroup.position.set(0, 1.5, 0);
+        exp1.add(nucleusGroup);
+
+        const protonMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, metalness: 0.2 });
+        const neutronMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3, metalness: 0.2 });
+
+        // 6 Protons + 6 Neutrons for Carbon-12
+        const nucleoids = [];
+        for (let i = 0; i < 12; i++) {
+            const isProton = (i % 2 === 0);
+            const mesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.22, 24, 24),
+                isProton ? protonMat : neutronMat
+            );
+            const phi = Math.acos(-1 + (2 * i) / 12);
+            const theta = Math.sqrt(12 * Math.PI) * phi;
+            const r = 0.42;
+            mesh.position.set(
+                r * Math.cos(theta) * Math.sin(phi),
+                r * Math.sin(theta) * Math.sin(phi),
+                r * Math.cos(phi)
+            );
+            mesh.userData = { isProton, basePos: mesh.position.clone() };
+            nucleusGroup.add(mesh);
+            nucleoids.push(mesh);
+        }
+
+        // Electron Shells (Bohr Rings)
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+        const shell1 = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.42, 64), ringMat);
+        shell1.rotation.x = Math.PI / 2;
+        const shell2 = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.42, 64), ringMat);
+        shell2.rotation.x = Math.PI / 2.3;
+        const shell3 = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.42, 64), ringMat);
+        shell3.rotation.y = Math.PI / 2.4;
+        nucleusGroup.add(shell1, shell2, shell3);
+
+        // Orbiting Electrons (Glowing Cyan Points)
+        const electronMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+        const electrons = [];
+        for (let i = 0; i < 6; i++) {
+            const el = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), electronMat);
+            const radius = (i < 2) ? 1.41 : 2.41;
+            const speed = (i < 2) ? 2.5 : 1.6;
+            const plane = (i < 2) ? 1 : (i % 2 === 0 ? 2 : 3);
+            el.userData = { radius, speed, plane, angle: (i / 6) * Math.PI * 2 };
+            nucleusGroup.add(el);
+            electrons.push(el);
+        }
+
+        // Quarks Inside Proton Group (Shown on Zoom)
+        const quarkGroup = new THREE.Group();
+        quarkGroup.position.set(0, 1.5, 0);
+        quarkGroup.visible = false;
+        exp1.add(quarkGroup);
+
+        // Proton boundary sphere
+        const protonBagMat = new THREE.MeshPhysicalMaterial({
+            color: 0xef4444,
+            transparent: true,
+            opacity: 0.2,
+            roughness: 0.3,
+            transmission: 0.8
+        });
+        const protonBag = new THREE.Mesh(new THREE.SphereGeometry(1.6, 32, 32), protonBagMat);
+        quarkGroup.add(protonBag);
+
+        // 3 Quarks: 2 Up Quarks (+2/3 e, Cyan) + 1 Down Quark (-1/3 e, Magenta)
+        const upQuarkMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, roughness: 0.2 });
+        const downQuarkMat = new THREE.MeshStandardMaterial({ color: 0xd946ef, emissive: 0xc026d3, roughness: 0.2 });
+
+        const q1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), upQuarkMat);
+        const q2 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), upQuarkMat);
+        const q3 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), downQuarkMat);
+        q1.position.set(-0.6, 0.4, 0);
+        q2.position.set(0.6, 0.4, 0);
+        q3.position.set(0, -0.6, 0);
+        quarkGroup.add(q1, q2, q3);
+
+        // Gluon Flux Tubes (Springs/Cylinders connecting quarks)
+        const gluonMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true });
+        const gluon1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 12), gluonMat);
+        gluon1.position.set(0, 0.4, 0);
+        gluon1.rotation.z = Math.PI / 2;
+        const gluon2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 12), gluonMat);
+        gluon2.position.set(-0.3, -0.1, 0);
+        gluon2.rotation.z = -Math.PI / 3;
+        const gluon3 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 12), gluonMat);
+        gluon3.position.set(0.3, -0.1, 0);
+        gluon3.rotation.z = Math.PI / 3;
+        quarkGroup.add(gluon1, gluon2, gluon3);
+
+
+        // ==========================================
+        // 2. EXPERIMENT 2: NUCLEAR FISSION CHAIN REACTION
+        // ==========================================
+        const exp2 = labGroups[1];
+        exp2.visible = false;
+
+        // Reactor Core Base Vessel
+        const coreBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.6, 2.8, 0.3, 32),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.2 })
+        );
+        coreBase.position.y = 0.15;
+        exp2.add(coreBase);
+
+        // Control Rods Assembly (Boron / Cadmium)
+        const controlRodsGroup = new THREE.Group();
+        const rodMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.1 });
+        for (let i = 0; i < 4; i++) {
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.5, 16), rodMat);
+            const ang = (i / 4) * Math.PI * 2;
+            rod.position.set(Math.cos(ang) * 1.5, 2.2, Math.sin(ang) * 1.5);
+            controlRodsGroup.add(rod);
+        }
+        exp2.add(controlRodsGroup);
+
+        // Main Heavy Uranium-235 Nucleus Group
+        const u235Group = new THREE.Group();
+        u235Group.position.set(0, 1.6, 0);
+        exp2.add(u235Group);
+
+        // Nucleus composed of cluster of 40 visible nucleons
+        const uNucleons = [];
+        for (let i = 0; i < 40; i++) {
+            const isP = (i % 3 === 0);
+            const m = new THREE.Mesh(
+                new THREE.SphereGeometry(0.18, 16, 16),
+                isP ? protonMat : neutronMat
+            );
+            const phi = Math.acos(-1 + (2 * i) / 40);
+            const theta = Math.sqrt(40 * Math.PI) * phi;
+            const r = 0.65;
+            m.position.set(
+                r * Math.cos(theta) * Math.sin(phi),
+                r * Math.sin(theta) * Math.sin(phi),
+                r * Math.cos(phi)
+            );
+            m.userData = { basePos: m.position.clone(), dir: m.position.clone().normalize() };
+            u235Group.add(m);
+            uNucleons.push(m);
+        }
+
+        // Incoming Slow Thermal Neutron
+        const bulletNeutron = new THREE.Mesh(
+            new THREE.SphereGeometry(0.15, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        bulletNeutron.position.set(-4.5, 1.6, 0);
+        exp2.add(bulletNeutron);
+
+        // Released Fission Neutrons (3 Fast Neutrons)
+        const fastNeutrons = [];
+        for (let i = 0; i < 3; i++) {
+            const fn = new THREE.Mesh(
+                new THREE.SphereGeometry(0.12, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+            );
+            fn.position.set(0, 1.6, 0);
+            fn.visible = false;
+            exp2.add(fn);
+            fastNeutrons.push(fn);
+        }
+
+
+        // ==========================================
+        // 3. EXPERIMENT 3: STELLAR FUSION CORE (DEUTERIUM-TRITIUM)
+        // ==========================================
+        const exp3 = labGroups[2];
+        exp3.visible = false;
+
+        // Tokamak / Magnetic Confinement Torus ring
+        const torusGeo = new THREE.TorusGeometry(2.4, 0.25, 16, 64);
+        const torusMat = new THREE.MeshStandardMaterial({
+            color: 0x1e293b,
+            metalness: 0.9,
+            roughness: 0.2,
+            wireframe: false
+        });
+        const torus = new THREE.Mesh(torusGeo, torusMat);
+        torus.rotation.x = Math.PI / 2;
+        torus.position.y = 1.6;
+        exp3.add(torus);
+
+        // Fusion Plasma Ring (Glowing Cyan Energy)
+        const plasmaGeo = new THREE.TorusGeometry(2.4, 0.08, 16, 64);
+        const plasmaMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 });
+        const plasmaMesh = new THREE.Mesh(plasmaGeo, plasmaMat);
+        plasmaMesh.rotation.x = Math.PI / 2;
+        plasmaMesh.position.y = 1.6;
+        exp3.add(plasmaMesh);
+
+        // Deuterium (1p + 1n) incoming left
+        const deuteriumGroup = new THREE.Group();
+        const dP = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), protonMat);
+        const dN = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), neutronMat);
+        dP.position.set(-0.15, 0, 0);
+        dN.position.set(0.15, 0, 0);
+        deuteriumGroup.add(dP, dN);
+        deuteriumGroup.position.set(-2.8, 1.6, 0);
+        exp3.add(deuteriumGroup);
+
+        // Tritium (1p + 2n) incoming right
+        const tritiumGroup = new THREE.Group();
+        const tP = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), protonMat);
+        const tN1 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), neutronMat);
+        const tN2 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), neutronMat);
+        tP.position.set(0, 0.15, 0);
+        tN1.position.set(-0.15, -0.15, 0);
+        tN2.position.set(0.15, -0.15, 0);
+        tritiumGroup.add(tP, tN1, tN2);
+        tritiumGroup.position.set(2.8, 1.6, 0);
+        exp3.add(tritiumGroup);
+
+
+        // ==========================================
+        // UI & INTERACTION CONTROLLER
+        // ==========================================
+        const teleStatus = document.getElementById('tele-status');
+        const teleNucleus = document.getElementById('tele-nucleus');
+        const teleForce = document.getElementById('tele-force');
+        const teleCoulomb = document.getElementById('tele-coulomb');
+        const teleEnergy = document.getElementById('tele-energy');
+        const teleBadge = document.getElementById('tele-badge');
+        const actionLabel = document.getElementById('action-label');
+        const controlRodSlider = document.getElementById('control-rod-slider');
+        const rodRange = document.getElementById('rod-range');
+        const rodVal = document.getElementById('rod-val');
+
+        function switchLab(index) {
+            currentLabIndex = index;
+            labGroups.forEach((g, i) => g.visible = (i === index));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => {
+                b.classList.toggle('active', i === index);
+            });
+            resetCurrentLab();
+
+            if (index === 0) {
+                actionLabel.innerText = "Zoom into Proton (Quarks)";
+                controlRodSlider.style.display = 'none';
+                teleNucleus.innerText = "Carbon-12 (6p + 6n)";
+                teleForce.innerText = "10,000 N (Strong Force)";
+                teleCoulomb.innerText = "100 N (Repulsion)";
+                teleEnergy.innerText = "0.0 MeV (Ground)";
+                teleBadge.className = "badge-verdict badge-stable";
+                teleBadge.innerText = "STABLE NUCLEUS";
+            } else if (index === 1) {
+                actionLabel.innerText = "Fire Thermal Neutron (Fission)";
+                controlRodSlider.style.display = 'flex';
+                teleNucleus.innerText = "Uranium-235 (92p + 143n)";
+                teleForce.innerText = "Critical Equilibrium";
+                teleCoulomb.innerText = "Massive Repulsion";
+                teleEnergy.innerText = "0.0 MeV (Ready)";
+                teleBadge.className = "badge-verdict badge-fission";
+                teleBadge.innerText = "FISSION READY";
+            } else if (index === 2) {
+                actionLabel.innerText = "Ignite Tokamak Fusion";
+                controlRodSlider.style.display = 'none';
+                teleNucleus.innerText = "Deuterium + Tritium (²H + ³H)";
+                teleForce.innerText = "Overcoming Coulomb";
+                teleCoulomb.innerText = "High Barrier (15M °C)";
+                teleEnergy.innerText = "0.0 MeV (Plasma)";
+                teleBadge.className = "badge-verdict badge-fusion";
+                teleBadge.innerText = "THERMONUCLEAR";
+            }
+        }
+
+        function triggerAction() {
+            labState.active = true;
+
+            if (currentLabIndex === 0) {
+                // Toggle Quark Zoom
+                labState.quarkZoom = !labState.quarkZoom;
+                if (labState.quarkZoom) {
+                    nucleusGroup.visible = false;
+                    quarkGroup.visible = true;
+                    actionLabel.innerText = "Zoom Out to Atom";
+                    teleNucleus.innerText = "Proton (2 Up + 1 Down Quark)";
+                    teleForce.innerText = "Color Charge (Gluons)";
+                    teleCoulomb.innerText = "+1e Net Charge (+2/3, +2/3, -1/3)";
+                    playSfx('beep');
+                } else {
+                    nucleusGroup.visible = true;
+                    quarkGroup.visible = false;
+                    actionLabel.innerText = "Zoom into Proton (Quarks)";
+                    teleNucleus.innerText = "Carbon-12 (6p + 6n)";
+                    teleForce.innerText = "10,000 N (Strong Force)";
+                    teleCoulomb.innerText = "100 N (Repulsion)";
+                    playSfx('beep');
+                }
+            } else if (currentLabIndex === 1) {
+                // Fire Neutron & Trigger Fission
+                labState.fissionTriggered = true;
+                playSfx('geiger');
+                teleStatus.innerText = "NEUTRON INBOUND";
+                teleStatus.style.color = "#38bdf8";
+            } else if (currentLabIndex === 2) {
+                // Ignite Fusion
+                labState.fusionActive = true;
+                playSfx('fusion');
+                teleStatus.innerText = "FUSION IGNITED";
+                teleStatus.style.color = "#facc15";
+            }
+        }
+
+        function adjustControlRods(val) {
+            labState.controlRodRatio = val / 100;
+            rodVal.innerText = val + "%";
+            // Lower rods into reactor core
+            controlRodsGroup.position.y = - (val / 100) * 1.2;
+            if (val > 80) {
+                teleStatus.innerText = "REACTOR SCRAM (SHUTDOWN)";
+                teleStatus.style.color = "#4ade80";
+            } else if (val < 20) {
+                teleStatus.innerText = "SUPERCRITICAL RISK!";
+                teleStatus.style.color = "#f87171";
+            } else {
+                teleStatus.innerText = "CRITICAL EQUILIBRIUM";
+                teleStatus.style.color = "#38bdf8";
+            }
+        }
+
+        function resetCurrentLab() {
+            labState.active = false;
+            labState.quarkZoom = false;
+            labState.fissionTriggered = false;
+            labState.fissionProgress = 0;
+            labState.fusionActive = false;
+            corePoint.intensity = 0;
+            teleStatus.innerText = "SUBATOMIC STABLE";
+            teleStatus.style.color = "#4ade80";
+
+            // Reset Exp 1
+            nucleusGroup.visible = true;
+            quarkGroup.visible = false;
+
+            // Reset Exp 2
+            bulletNeutron.position.set(-4.5, 1.6, 0);
+            bulletNeutron.visible = true;
+            fastNeutrons.forEach(fn => fn.visible = false);
+            uNucleons.forEach(m => m.position.copy(m.userData.basePos));
+
+            // Reset Exp 3
+            deuteriumGroup.position.set(-2.8, 1.6, 0);
+            tritiumGroup.position.set(2.8, 1.6, 0);
+            deuteriumGroup.visible = true;
+            tritiumGroup.visible = true;
+        }
+
+        let camAngleIndex = 0;
+        function toggleCameraPreset() {
+            camAngleIndex = (camAngleIndex + 1) % 3;
+            if (camAngleIndex === 0) {
+                camera.position.set(0, 3.5, 8.5);
+                controls.target.set(0, 1.2, 0);
+            } else if (camAngleIndex === 1) {
+                camera.position.set(0, 1.8, 4.0);
+                controls.target.set(0, 1.5, 0);
+            } else {
+                camera.position.set(3.5, 6.0, 5.0);
+                controls.target.set(0, 1.2, 0);
+            }
+        }
+
+        // ==========================================
+        // ANIMATION LOOP
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const time = clock.getElapsedTime();
+
+            // Exp 1: Electrons orbiting on shells
+            if (currentLabIndex === 0 && !labState.quarkZoom) {
+                nucleusGroup.rotation.y = time * 0.2;
+                electrons.forEach(el => {
+                    el.userData.angle += dt * el.userData.speed;
+                    const r = el.userData.radius;
+                    const ang = el.userData.angle;
+                    if (el.userData.plane === 1) {
+                        el.position.set(r * Math.cos(ang), 0, r * Math.sin(ang));
+                    } else if (el.userData.plane === 2) {
+                        el.position.set(r * Math.cos(ang), r * Math.sin(ang) * 0.5, r * Math.sin(ang));
+                    } else {
+                        el.position.set(r * Math.sin(ang) * 0.5, r * Math.cos(ang), r * Math.sin(ang));
+                    }
+                });
+            }
+
+            // Exp 1: Quarks oscillating inside proton
+            if (currentLabIndex === 0 && labState.quarkZoom) {
+                q1.position.y = 0.4 + Math.sin(time * 6) * 0.08;
+                q2.position.y = 0.4 + Math.cos(time * 6) * 0.08;
+                q3.position.x = Math.sin(time * 5) * 0.08;
+                protonBag.rotation.y = time * 0.3;
+            }
+
+            // Exp 2: Fission Neutron Flight & Nucleus Split
+            if (currentLabIndex === 1 && labState.fissionTriggered) {
+                if (bulletNeutron.position.x < -0.2) {
+                    bulletNeutron.position.x += dt * 7.0;
+                } else if (labState.fissionProgress < 1.0) {
+                    labState.fissionProgress += dt * 1.5;
+                    bulletNeutron.visible = false;
+                    playSfx('fission');
+                    corePoint.intensity = (1.0 - labState.fissionProgress) * 4.0;
+
+                    // Nucleons split into two fragments (Barium & Krypton)
+                    uNucleons.forEach((m, idx) => {
+                        const dir = idx < 20 ? 1 : -1;
+                        m.position.x += dir * dt * 3.5;
+                        m.position.y += Math.sin(time * 10 + idx) * 0.05;
+                    });
+
+                    // 3 Fast neutrons shoot out
+                    fastNeutrons.forEach((fn, idx) => {
+                        fn.visible = true;
+                        const ang = (idx / 3) * Math.PI * 2;
+                        fn.position.x += Math.cos(ang) * dt * 8.0;
+                        fn.position.z += Math.sin(ang) * dt * 8.0;
+                        fn.position.y += Math.sin(time * 8 + idx) * 0.05;
+                    });
+
+                    teleEnergy.innerText = (labState.fissionProgress * 200.0).toFixed(1) + " MeV (Fission)";
+                    teleNucleus.innerText = "Ba-141 + Kr-92 + 3 Neutrons";
+                    teleStatus.innerText = "CHAIN REACTION ACTIVE";
+                    teleStatus.style.color = "#f87171";
+                }
+            }
+
+            // Exp 3: Fusion Plasma Compression & Ignition
+            if (currentLabIndex === 2) {
+                plasmaMesh.rotation.z = time * 2.0;
+                if (labState.fusionActive) {
+                    if (deuteriumGroup.position.x < -0.1) {
+                        deuteriumGroup.position.x += dt * 4.0;
+                        tritiumGroup.position.x -= dt * 4.0;
+                    } else {
+                        // Merged into Helium-4 + Neutron
+                        deuteriumGroup.visible = false;
+                        tritiumGroup.visible = false;
+                        corePoint.intensity = 5.0;
+                        teleEnergy.innerText = "17.6 MeV (Per Reaction)";
+                        teleNucleus.innerText = "Helium-4 (⁴He) + 1 High-Energy Neutron";
+                        teleStatus.innerText = "STELLAR FUSION BURNING (15M °C)";
+                        teleStatus.style.color = "#facc15";
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Initialize Lab 0
+        switchLab(0);
+        animate();
+    </script>
+</body>
+</html>

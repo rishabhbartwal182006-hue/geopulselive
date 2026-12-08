@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 7 | Functions & Recursion Interactive Laboratory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #000000; color: #fff; min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; user-select: none; }
+
+  header {
+    width: 100%; max-width: 1340px; padding: 14px 20px 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 1.5px solid rgba(0, 242, 254, 0.25);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #00f2fe, #4facfe); color: #030814; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 14px rgba(0, 242, 254, 0.5);
+  }
+  h1 { font-size: 22px; color: #fff; text-shadow: 0 0 16px rgba(0, 242, 254, 0.6); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #8faecf; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .tabs-bar {
+    width: 100%; max-width: 1340px; display: flex; gap: 8px; padding: 10px 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .tab-btn {
+    background: rgba(10, 16, 28, 0.6); backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 242, 254, 0.25); color: #9bb5d6; padding: 9px 16px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { background: #112a4a; color: #fff; border-color: #00f2fe; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #00f2fe, #4facfe); color: #030814;
+    border-color: #00f2fe; box-shadow: 0 0 18px rgba(0, 242, 254, 0.5);
+  }
+
+  .btn-clean {
+    margin-left: auto; background: rgba(255, 107, 53, 0.15); border: 1.5px solid #ff6b35; color: #ff8555;
+    font-weight: 800; padding: 8px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-clean:hover { background: #ff6b35; color: #fff; box-shadow: 0 0 16px rgba(255, 107, 53, 0.6); }
+  .btn-clean.active { background: #ff6b35; color: #fff; box-shadow: 0 0 20px rgba(255, 107, 53, 0.8); }
+
+  .lab-layout {
+    width: 100%; max-width: 1340px; padding: 0 20px 20px;
+    display: grid; grid-template-columns: 1fr 390px; gap: 18px;
+  }
+  @media (max-width: 1040px) { .lab-layout { grid-template-columns: 1fr; } }
+
+  .stage-card {
+    background: #000000; border: 1.5px solid rgba(0, 242, 254, 0.3); border-radius: 12px;
+    position: relative; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85); min-height: 560px;
+  }
+  canvas {
+    width: 100%; height: 560px; display: block; background: #000000;
+  }
+
+  /* Transparent Glassmorphism Control Panel */
+  .control-panel {
+    background: rgba(8, 14, 24, 0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(0, 242, 254, 0.35); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85); max-height: 600px; overflow-y: auto;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00f2fe; border-radius: 4px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #ff6b35; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12px; color: #9bb5d6; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12.5px; }
+
+  .action-btn {
+    background: linear-gradient(135deg, #10243d, #1a3c61); border: 1.5px solid #00f2fe; color: #fff;
+    padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .action-btn:hover { background: #00f2fe; color: #030814; box-shadow: 0 0 16px rgba(0, 242, 254, 0.6); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: #555; background: #222; }
+
+  .action-btn.danger {
+    border-color: #ff3366; background: rgba(255, 51, 102, 0.15); color: #ff6688;
+  }
+  .action-btn.danger:hover {
+    background: #ff3366; color: #fff; box-shadow: 0 0 16px rgba(255, 51, 102, 0.6);
+  }
+  .action-btn.success {
+    border-color: #00ff88; background: rgba(0, 255, 136, 0.15); color: #55ffaa;
+  }
+  .action-btn.success:hover {
+    background: #00ff88; color: #000; box-shadow: 0 0 16px rgba(0, 255, 136, 0.6);
+  }
+
+  .code-box {
+    background: rgba(3, 7, 18, 0.85); border: 1px solid rgba(0, 242, 254, 0.2);
+    border-radius: 8px; padding: 12px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12px; line-height: 1.5; color: #a5f3fc; overflow-x: auto;
+  }
+  .code-box .kw { color: #f43f5e; font-weight: bold; }
+  .code-box .fn { color: #38bdf8; font-weight: bold; }
+  .code-box .num { color: #fbbf24; }
+  .code-box .str { color: #34d399; }
+  .code-box .cmt { color: #64748b; font-style: italic; }
+  .code-box .highlight { background: rgba(0, 242, 254, 0.25); border-left: 3px solid #00f2fe; padding-left: 4px; display: block; }
+
+  .terminal-box {
+    background: #030712; border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px; padding: 10px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11.5px; height: 130px; overflow-y: auto; color: #00ff88;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .terminal-box::-webkit-scrollbar { width: 4px; }
+  .terminal-box::-webkit-scrollbar-thumb { background: #334155; }
+  .term-err { color: #ff4d6d; }
+  .term-warn { color: #fbbf24; }
+  .term-dim { color: #94a3b8; }
+  .term-gold { color: #ffd700; font-weight: bold; }
+
+  /* Stack Tower CSS */
+  .stack-visual {
+    display: flex; flex-direction: column-reverse; gap: 6px;
+    min-height: 240px; padding: 10px; border: 2px dashed rgba(0, 242, 254, 0.3);
+    border-radius: 8px; background: rgba(0,0,0,0.5); justify-content: flex-start;
+  }
+  .stack-frame {
+    background: linear-gradient(90deg, rgba(16, 36, 61, 0.9), rgba(6, 18, 38, 0.9));
+    border: 1.5px solid #00f2fe; border-radius: 6px; padding: 8px 12px;
+    font-family: monospace; font-size: 12px; display: flex; justify-content: space-between;
+    align-items: center; color: #fff; animation: slideUp 0.3s ease; box-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+  }
+  .stack-frame.base-case {
+    border-color: #ffd700; background: linear-gradient(90deg, rgba(80, 60, 10, 0.9), rgba(40, 30, 5, 0.9));
+    box-shadow: 0 0 16px rgba(255, 215, 0, 0.6);
+  }
+  .stack-frame.popping {
+    animation: popOut 0.4s ease forwards;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes popOut {
+    to { opacity: 0; transform: translateX(40px) scale(0.9); }
+  }
+
+  .clean-mode-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header id="mainHeader">
+  <div>
+    <span class="hud-badge">Phase 2 • Core Python & Algorithms</span>
+    <h1 id="labTitle">⚡ Functions & Recursion Mastery Lab</h1>
+    <p class="hud-sub" id="labSub">Interactive visualizer for Call Stacks, Divide-and-Conquer, and Capstone Projects</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-clean" id="btnCleanMode" title="Toggle Clean Stage View (Press 'H')">👁️ Clean Screen [H]</button>
+  </div>
+</header>
+
+<div class="tabs-bar" id="tabsBar">
+  <button class="tab-btn active" onclick="switchLab(0)">🪜 1. Call Stack Visualizer</button>
+  <button class="tab-btn" onclick="switchLab(1)">🏰 2. Recursive Dungeon Explorer</button>
+  <button class="tab-btn" onclick="switchLab(2)">🏛️ 3. Tower of Hanoi</button>
+  <button class="tab-btn" onclick="switchLab(3)">🚚 4. print() vs return</button>
+</div>
+
+<div class="lab-layout">
+  <!-- Interactive Stage Canvas / DOM Container -->
+  <div class="stage-card">
+    <canvas id="stageCanvas" width="900" height="560"></canvas>
+  </div>
+
+  <!-- Glassmorphic Control Panel -->
+  <div class="control-panel" id="controlPanel">
+    <!-- Dynamic controls injected by JS -->
+  </div>
+</div>
+
+<script>
+// Web Audio SFX Engine
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playBeep(freq = 440, type = 'sine', duration = 0.08) {
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e){}
+}
+function playChime() {
+  playBeep(523.25, 'triangle', 0.1);
+  setTimeout(() => playBeep(659.25, 'triangle', 0.1), 80);
+  setTimeout(() => playBeep(783.99, 'sine', 0.2), 160);
+}
+function playError() {
+  playBeep(180, 'sawtooth', 0.25);
+  setTimeout(() => playBeep(140, 'sawtooth', 0.3), 150);
+}
+
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+const ctrlPanel = document.getElementById('controlPanel');
+let activeLab = 0;
+let cleanMode = false;
+
+// Auto-resize canvas for sharp HiDPI
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+window.addEventListener('resize', () => { resizeCanvas(); render(); });
+
+// Key shortcut for Clean Projection Mode
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') toggleCleanMode();
+});
+document.getElementById('btnCleanMode').addEventListener('click', toggleCleanMode);
+
+function toggleCleanMode() {
+  cleanMode = !cleanMode;
+  document.getElementById('btnCleanMode').classList.toggle('active', cleanMode);
+  document.getElementById('mainHeader').classList.toggle('clean-mode-hidden', cleanMode);
+  document.getElementById('tabsBar').classList.toggle('clean-mode-hidden', cleanMode);
+  render();
+}
+
+// -------------------------------------------------------------
+// LAB 1: CALL STACK VISUALIZER (Winding & Unwinding)
+// -------------------------------------------------------------
+const lab1 = {
+  mode: 'factorial', // 'factorial' or 'countdown'
+  n: 4,
+  state: 'idle', // 'winding', 'base_case', 'unwinding', 'complete', 'overflow'
+  frames: [],
+  currentStep: 0,
+  speed: 900,
+  timer: null,
+  logs: [],
+
+  init() {
+    this.reset();
+  },
+  reset() {
+    if (this.timer) clearTimeout(this.timer);
+    this.frames = [];
+    this.state = 'idle';
+    this.currentStep = 0;
+    this.logs = ['[System Ready] Select a function and click "Start Recursion".'];
+    this.updateUI();
+  },
+  start() {
+    this.reset();
+    this.state = 'winding';
+    this.windStep(this.n);
+  },
+  windStep(currentN) {
+    if (this.state !== 'winding') return;
+    playBeep(350 + (this.n - currentN) * 90, 'sine', 0.09);
+    
+    // Push new frame
+    this.frames.push({
+      n: currentN,
+      returnValue: null,
+      status: currentN === 1 ? 'base_case' : 'waiting'
+    });
+    this.logs.push(`PUSH: Frame ${this.mode}(${currentN}) added to Call Stack.`);
+
+    if (currentN === 1) {
+      this.state = 'base_case';
+      this.logs.push(`★ BASE CASE TRIGGERED: ${this.mode}(1) reached! Recursion stops diving.`);
+      playChime();
+      this.updateUI();
+      this.timer = setTimeout(() => this.startUnwinding(), this.speed * 1.5);
+    } else {
+      this.updateUI();
+      this.timer = setTimeout(() => this.windStep(currentN - 1), this.speed);
+    }
+  },
+  startUnwinding() {
+    this.state = 'unwinding';
+    this.logs.push(`--- UNWINDING PHASE BEGINS (Frames return values up) ---`);
+    this.unwindStep();
+  },
+  unwindStep() {
+    if (this.frames.length === 0) {
+      this.state = 'complete';
+      this.logs.push(`✔ ALL FRAMES RESOLVED! Final Return Value Computed.`);
+      playChime();
+      this.updateUI();
+      return;
+    }
+    const topFrame = this.frames[this.frames.length - 1];
+    let retVal;
+    if (this.mode === 'factorial') {
+      retVal = this.calcFactorial(topFrame.n);
+      topFrame.returnValue = retVal;
+      this.logs.push(`POP: factorial(${topFrame.n}) returns ${retVal}. Stack pops frame!`);
+    } else {
+      retVal = 'Done!';
+      topFrame.returnValue = retVal;
+      this.logs.push(`POP: countdown(${topFrame.n}) finished printing. Stack pops frame!`);
+    }
+    playBeep(650 - this.frames.length * 60, 'triangle', 0.12);
+    this.updateUI();
+    this.timer = setTimeout(() => {
+      this.frames.pop();
+      this.unwindStep();
+    }, this.speed);
+  },
+  calcFactorial(x) {
+    if (x <= 1) return 1;
+    let r = 1; for (let i = 2; i <= x; i++) r *= i; return r;
+  },
+  triggerOverflow() {
+    this.reset();
+    this.state = 'overflow';
+    this.logs.push(`[CRITICAL] Running recursion without a Base Case!`);
+    let count = 0;
+    const addFrame = () => {
+      count++;
+      this.frames.push({ n: 999 - count, returnValue: null, status: 'waiting' });
+      playBeep(200 + count * 20, 'sawtooth', 0.04);
+      if (this.frames.length > 9) {
+        playError();
+        this.logs.push(`❌ RecursionError: maximum recursion depth exceeded in comparison!`);
+        this.logs.push(`[Python Crash] The Stack memory overflowed.`);
+        this.updateUI();
+        return;
+      }
+      this.updateUI();
+      setTimeout(addFrame, 120);
+    };
+    addFrame();
+  },
+  updateUI() {
+    render();
+    renderLab1Controls();
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 2: RECURSIVE DUNGEON EXPLORER (Project 1)
+// -------------------------------------------------------------
+const lab2 = {
+  // Nested dungeon structure mirroring Project 1
+  dungeon: [
+    { name: "Entrance Hall", loot: "100 Gold Coins", type: "gold", val: 100 },
+    { name: "Armory Vault", loot: "Greater Health Potion", type: "potion", val: 50 },
+    [
+      { name: "Sunken Crypt", loot: "350 Gold Doubloons", type: "gold", val: 350 },
+      [
+        { name: "Dragon Sanctum", loot: "1000 Gold + Dragon Scale", type: "gold", val: 1000 }
+      ]
+    ],
+    { name: "Escape Hatch", loot: "Ancient Key", type: "key", val: 0 }
+  ],
+  traversalSteps: [],
+  stepIndex: -1,
+  totalGold: 0,
+  potions: 0,
+  activeDepth: 0,
+  logs: [],
+
+  init() {
+    this.buildTraversalPlan();
+    this.reset();
+  },
+  buildTraversalPlan() {
+    this.traversalSteps = [];
+    const traverse = (items, depth, path) => {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (Array.isArray(item)) {
+          this.traversalSteps.push({
+            type: 'enter_sub',
+            depth: depth + 1,
+            label: `Entering Sub-Dungeon (Depth ${depth + 1})`,
+            path: `${path} -> Chamber [${i}]`
+          });
+          traverse(item, depth + 1, `${path} -> Sub`);
+          this.traversalSteps.push({
+            type: 'exit_sub',
+            depth: depth,
+            label: `Exiting Sub-Dungeon -> Unwinding to Depth ${depth}`,
+            path: path
+          });
+        } else {
+          this.traversalSteps.push({
+            type: 'loot_room',
+            depth: depth,
+            room: item,
+            label: `Looting ${item.name}: ${item.loot}`,
+            path: `${path} -> ${item.name}`
+          });
+        }
+      }
+    };
+    traverse(this.dungeon, 1, "Level 1");
+  },
+  reset() {
+    this.stepIndex = -1;
+    this.totalGold = 0;
+    this.potions = 0;
+    this.activeDepth = 1;
+    this.logs = ['[Dungeon Loaded] Click "Step Next Chamber" or "Auto Loot Dungeon".'];
+    render();
+    renderLab2Controls();
+  },
+  stepNext() {
+    if (this.stepIndex >= this.traversalSteps.length - 1) {
+      this.logs.push(`★ DUNGEON COMPLETELY CLEARED! Total Gold: ${this.totalGold}g.`);
+      playChime();
+      render();
+      renderLab2Controls();
+      return;
+    }
+    this.stepIndex++;
+    const step = this.traversalSteps[this.stepIndex];
+    this.activeDepth = step.depth;
+
+    if (step.type === 'enter_sub') {
+      playBeep(520, 'sine', 0.1);
+      this.logs.push(`▼ [DEPTH ${step.depth}] RECURSIVE CALL: explore_dungeon(sub_chamber, depth=${step.depth})`);
+    } else if (step.type === 'exit_sub') {
+      playBeep(400, 'triangle', 0.1);
+      this.logs.push(`▲ [RETURN] Sub-chamber cleared. Returning loot up to caller!`);
+    } else if (step.type === 'loot_room') {
+      playBeep(880, 'sine', 0.12);
+      if (step.room.type === 'gold') this.totalGold += step.room.val;
+      if (step.room.type === 'potion') this.potions += 1;
+      this.logs.push(`[Loot Collected] Found ${step.room.loot} in ${step.room.name}!`);
+    }
+    render();
+    renderLab2Controls();
+  },
+  autoRun() {
+    const run = () => {
+      if (this.stepIndex < this.traversalSteps.length - 1) {
+        this.stepNext();
+        setTimeout(run, 600);
+      }
+    };
+    run();
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 3: TOWER OF HANOI (Project 2)
+// -------------------------------------------------------------
+const lab3 = {
+  numDisks: 3,
+  pegs: { A: [], B: [], C: [] },
+  moves: [],
+  moveIdx: 0,
+  isPlaying: false,
+  timer: null,
+  speed: 700,
+  selectedPeg: null,
+  logs: [],
+
+  init() {
+    this.reset();
+  },
+  reset() {
+    if (this.timer) clearTimeout(this.timer);
+    this.isPlaying = false;
+    this.selectedPeg = null;
+    this.pegs = {
+      A: Array.from({ length: this.numDisks }, (_, i) => this.numDisks - i),
+      B: [],
+      C: []
+    };
+    this.moves = [];
+    this.moveIdx = 0;
+    this.generateSolution();
+    const minMoves = Math.pow(2, this.numDisks) - 1;
+    this.logs = [
+      `[Tower Ready] Minimum moves required = 2^${this.numDisks} - 1 = ${minMoves} moves.`,
+      `Click "Next Move" or "Auto Solve" to watch the recursive algorithm!`
+    ];
+    render();
+    renderLab3Controls();
+  },
+  generateSolution() {
+    this.moves = [];
+    const solve = (n, src, aux, tgt) => {
+      if (n === 1) {
+        this.moves.push({ disk: 1, from: src, to: tgt, desc: `hanoi(1, ${src}, ${tgt}): Move Disk 1 directly` });
+        return;
+      }
+      solve(n - 1, src, tgt, aux);
+      this.moves.push({ disk: n, from: src, to: tgt, desc: `Move Disk ${n} from ${src} -> ${tgt}` });
+      solve(n - 1, aux, src, tgt);
+    };
+    solve(this.numDisks, 'A', 'B', 'C');
+  },
+  stepMove() {
+    if (this.moveIdx >= this.moves.length) {
+      this.logs.push(`🎉 TOWER SOLVED IN OPTIMAL ${this.moves.length} MOVES!`);
+      playChime();
+      render();
+      renderLab3Controls();
+      return;
+    }
+    const move = this.moves[this.moveIdx];
+    const disk = this.pegs[move.from].pop();
+    this.pegs[move.to].push(disk);
+    this.moveIdx++;
+    playBeep(440 + disk * 70, 'sine', 0.08);
+    this.logs.push(`Step ${this.moveIdx}/${this.moves.length}: ${move.desc}`);
+    render();
+    renderLab3Controls();
+  },
+  autoSolve() {
+    this.isPlaying = true;
+    renderLab3Controls();
+    const tick = () => {
+      if (!this.isPlaying) return;
+      if (this.moveIdx < this.moves.length) {
+        this.stepMove();
+        this.timer = setTimeout(tick, this.speed);
+      } else {
+        this.isPlaying = false;
+        renderLab3Controls();
+      }
+    };
+    tick();
+  },
+  stopSolve() {
+    this.isPlaying = false;
+    if (this.timer) clearTimeout(this.timer);
+    renderLab3Controls();
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 4: PRINT VS RETURN CHAMBER
+// -------------------------------------------------------------
+const lab4 = {
+  leftState: 'idle', // 'running', 'done_none'
+  rightState: 'idle', // 'running', 'done_returned'
+  bonusAppliedLeft: false,
+  bonusAppliedRight: false,
+  logs: ['Compare print() vs return side-by-side! Click Run on both functions.'],
+
+  runLeft() {
+    this.leftState = 'running';
+    playBeep(450, 'sawtooth', 0.1);
+    this.logs.push(`[Left Function: print] def calc_damage(100): prints "100" to screen.`);
+    setTimeout(() => {
+      this.leftState = 'done_none';
+      playBeep(300, 'sine', 0.1);
+      this.logs.push(`[Left Result] total_dmg = None (Function returned nothing!)`);
+      render();
+      renderLab4Controls();
+    }, 600);
+    render();
+    renderLab4Controls();
+  },
+  applyBonusLeft() {
+    playError();
+    this.bonusAppliedLeft = true;
+    this.logs.push(`❌ CRASH: TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'`);
+    this.logs.push(`Explanation: You tried to add 50 bonus to None! None has no math value.`);
+    render();
+    renderLab4Controls();
+  },
+  runRight() {
+    this.rightState = 'running';
+    playBeep(520, 'sine', 0.1);
+    this.logs.push(`[Right Function: return] def calc_damage(100): packs 100 into return delivery.`);
+    setTimeout(() => {
+      this.rightState = 'done_returned';
+      playChime();
+      this.logs.push(`[Right Result] total_dmg = 100 (Handed back cleanly to caller!)`);
+      render();
+      renderLab4Controls();
+    }, 600);
+    render();
+    renderLab4Controls();
+  },
+  applyBonusRight() {
+    playChime();
+    this.bonusAppliedRight = true;
+    this.logs.push(`✔ SUCCESS: total_dmg + 50 = 150! The value was saved and reused.`);
+    render();
+    renderLab4Controls();
+  },
+  reset() {
+    this.leftState = 'idle';
+    this.rightState = 'idle';
+    this.bonusAppliedLeft = false;
+    this.bonusAppliedRight = false;
+    this.logs = ['Reset complete. Ready to compare again.'];
+    render();
+    renderLab4Controls();
+  }
+};
+
+// -------------------------------------------------------------
+// SWITCH LABS & CONTROL RENDERERS
+// -------------------------------------------------------------
+function switchLab(index) {
+  activeLab = index;
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === index);
+  });
+  const titles = [
+    ["🪜 Call Stack Visualizer", "Watch Python push and pop memory stack frames in real-time"],
+    ["🏰 Recursive Dungeon Explorer (Project 1)", "Visual arbitrary-depth nested list exploration with loot extraction"],
+    ["🏛️ Tower of Hanoi (Project 2)", "Optimal recursive divide-and-conquer algorithm with 2^N - 1 mathematical proof"],
+    ["🚚 print() vs return Chamber", "The #1 student trap visualized: Megaphone broadcast vs Delivery truck return"]
+  ];
+  document.getElementById('labTitle').innerText = titles[index][0];
+  document.getElementById('labSub').innerText = titles[index][1];
+
+  if (index === 0) lab1.init();
+  if (index === 1) lab2.init();
+  if (index === 2) lab3.init();
+  if (index === 3) lab4.reset();
+  render();
+}
+
+function renderLab1Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Recursion Controls</div>
+    <div class="ctrl-group">
+      <label>Target Function: <span class="val-badge">${lab1.mode}(${lab1.n})</span></label>
+      <div style="display: flex; gap: 6px;">
+        <button class="action-btn" style="flex:1; ${lab1.mode==='factorial'?'background:#00f2fe;color:#000;':''}" onclick="lab1.mode='factorial'; lab1.reset();">factorial(n)</button>
+        <button class="action-btn" style="flex:1; ${lab1.mode==='countdown'?'background:#00f2fe;color:#000;':''}" onclick="lab1.mode='countdown'; lab1.reset();">countdown(n)</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <label>Starting Number (N): <span class="val-badge">${lab1.n}</span></label>
+      <input type="range" min="2" max="5" value="${lab1.n}" oninput="lab1.n = parseInt(this.value); lab1.reset();">
+    </div>
+
+    <div class="ctrl-group" style="display:flex; flex-direction:row; gap:8px;">
+      <button class="action-btn success" style="flex:1;" onclick="lab1.start()" ${lab1.state==='winding'||lab1.state==='unwinding'?'disabled':''}>▶ Start Recursion</button>
+      <button class="action-btn" style="flex:1;" onclick="lab1.reset()">↺ Reset</button>
+    </div>
+
+    <button class="action-btn danger" onclick="lab1.triggerOverflow()">⚠️ Simulate Stack Overflow (No Base Case)</button>
+
+    <div class="ctrl-title" style="margin-top:6px;">Live Python Code</div>
+    <div class="code-box">
+${lab1.mode === 'factorial' ? 
+`<span class="kw">def</span> <span class="fn">factorial</span>(n):
+    <span class="cmt"># 1. Base Case</span>
+    <span class="kw">if</span> n == <span class="num">1</span>:
+        <span class="kw">return</span> <span class="num">1</span>
+    <span class="cmt"># 2. Recursive Case</span>
+    <span class="kw">return</span> n * <span class="fn">factorial</span>(n - <span class="num">1</span>)` :
+`<span class="kw">def</span> <span class="fn">countdown</span>(n):
+    <span class="cmt"># 1. Base Case</span>
+    <span class="kw">if</span> n == <span class="num">0</span>:
+        <span class="fn">print</span>(<span class="str">"Blastoff!"</span>)
+        <span class="kw">return</span>
+    <span class="cmt"># 2. Recursive Case</span>
+    <span class="fn">print</span>(n)
+    <span class="fn">countdown</span>(n - <span class="num">1</span>)`}
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Terminal Output</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab1.logs.map(l => `<div class="${l.includes('❌')?'term-err':l.includes('★')||l.includes('✔')?'term-gold':l.includes('PUSH')?'val-badge':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+  scrollTerm();
+}
+
+function renderLab2Controls() {
+  const currentStep = lab2.traversalSteps[lab2.stepIndex] || { label: 'Ready at Entrance', depth: 1 };
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Dungeon Explorer Controls</div>
+    <div class="ctrl-group" style="display:flex; justify-content:space-between; background:rgba(0,0,0,0.4); padding:8px; border-radius:6px; border:1px solid #1e293b;">
+      <div><span style="color:#94a3b8; font-size:11px;">RECURSION DEPTH:</span> <b style="color:#00f2fe; font-size:16px;">Level ${lab2.activeDepth}</b></div>
+      <div><span style="color:#94a3b8; font-size:11px;">GOLD LOOTED:</span> <b style="color:#ffd700; font-size:16px;">${lab2.totalGold}g</b></div>
+    </div>
+
+    <div class="ctrl-group" style="display:flex; flex-direction:row; gap:8px;">
+      <button class="action-btn success" style="flex:1;" onclick="lab2.stepNext()">👟 Step Next Room</button>
+      <button class="action-btn" style="flex:1;" onclick="lab2.autoRun()">⚡ Auto Loot</button>
+      <button class="action-btn" style="width:50px;" onclick="lab2.reset()" title="Reset">↺</button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Recursive Project Architecture</div>
+    <div class="code-box">
+<span class="kw">def</span> <span class="fn">explore_dungeon</span>(chamber, depth=<span class="num">1</span>):
+    total_loot = <span class="num">0</span>
+    <span class="kw">for</span> item <span class="kw">in</span> chamber:
+        <span class="kw">if</span> <span class="fn">isinstance</span>(item, <span class="fn">list</span>):
+            <span class="cmt"># RECURSION into inner chamber!</span>
+            total_loot += <span class="fn">explore_dungeon</span>(item, depth + <span class="num">1</span>)
+        <span class="kw">else</span>:
+            total_loot += item[<span class="str">'val'</span>]
+    <span class="kw">return</span> total_loot
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Active Exploration Feed</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab2.logs.map(l => `<div class="${l.includes('▼')?'val-badge':l.includes('▲')?'term-warn':l.includes('★')?'term-gold':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+  scrollTerm();
+}
+
+function renderLab3Controls() {
+  const minMoves = Math.pow(2, lab3.numDisks) - 1;
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Hanoi Controls</div>
+    <div class="ctrl-group">
+      <label>Number of Disks (N): <span class="val-badge">${lab3.numDisks}</span></label>
+      <input type="range" min="3" max="5" value="${lab3.numDisks}" oninput="lab3.numDisks = parseInt(this.value); lab3.reset();">
+    </div>
+
+    <div class="ctrl-group" style="display:flex; justify-content:space-between; background:rgba(0,0,0,0.4); padding:8px; border-radius:6px; border:1px solid #1e293b;">
+      <div><span style="color:#94a3b8; font-size:11px;">CURRENT MOVES:</span> <b style="color:#00f2fe; font-size:16px;">${lab3.moveIdx}</b></div>
+      <div><span style="color:#94a3b8; font-size:11px;">THEORETICAL MIN:</span> <b style="color:#ffd700; font-size:16px;">2^${lab3.numDisks}-1 = ${minMoves}</b></div>
+    </div>
+
+    <div class="ctrl-group" style="display:flex; flex-direction:row; gap:8px;">
+      <button class="action-btn success" style="flex:1;" onclick="lab3.stepMove()" ${lab3.isPlaying?'disabled':''}>▶ Next Step</button>
+      ${!lab3.isPlaying ? 
+        `<button class="action-btn" style="flex:1;" onclick="lab3.autoSolve()">⚡ Auto Solve</button>` :
+        `<button class="action-btn danger" style="flex:1;" onclick="lab3.stopSolve()">⏸ Pause</button>`
+      }
+      <button class="action-btn" style="width:50px;" onclick="lab3.reset()">↺</button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Recursive Decomposition Formula</div>
+    <div class="code-box">
+<span class="kw">def</span> <span class="fn">hanoi</span>(n, src, aux, tgt):
+    <span class="kw">if</span> n == <span class="num">1</span>:
+        <span class="fn">move</span>(<span class="num">1</span>, src, tgt); <span class="kw">return</span>
+    <span class="cmt"># 1. Clear top n-1 disks to AUX</span>
+    <span class="fn">hanoi</span>(n - <span class="num">1</span>, src, tgt, aux)
+    <span class="cmt"># 2. Move largest disk to TARGET</span>
+    <span class="fn">move</span>(n, src, tgt)
+    <span class="cmt"># 3. Move n-1 disks from AUX to TARGET</span>
+    <span class="fn">hanoi</span>(n - <span class="num">1</span>, aux, src, tgt)
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Step Walkthrough</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab3.logs.map(l => `<div class="${l.includes('Step')?'val-badge':l.includes('🎉')?'term-gold':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+  scrollTerm();
+}
+
+function renderLab4Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Interactive Comparison</div>
+    
+    <!-- LEFT: print() function -->
+    <div style="background:rgba(255, 51, 102, 0.08); border:1px solid #ff3366; padding:10px; border-radius:8px;">
+      <div style="font-size:12px; font-weight:bold; color:#ff6688; margin-bottom:4px;">❌ Trap: Using print()</div>
+      <div class="code-box" style="margin-bottom:6px; font-size:11px;">
+<span class="kw">def</span> <span class="fn">calc_dmg</span>(b):
+    <span class="fn">print</span>(b + <span class="num">10</span>) <span class="cmt"># returns None!</span>
+dmg = <span class="fn">calc_dmg</span>(<span class="num">90</span>)
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="action-btn" style="flex:1; font-size:11px;" onclick="lab4.runLeft()">1. Run Function</button>
+        <button class="action-btn danger" style="flex:1; font-size:11px;" onclick="lab4.applyBonusLeft()" ${lab4.leftState!=='done_none'?'disabled':''}>2. dmg + 50</button>
+      </div>
+      <div style="font-size:11px; margin-top:4px; color:${lab4.leftState==='done_none'?'#ff4d6d':'#888'}">
+        Variable 'dmg' = ${lab4.leftState==='done_none'?'<b>None</b>':'<i>(not run)</i>'}
+      </div>
+    </div>
+
+    <!-- RIGHT: return function -->
+    <div style="background:rgba(0, 255, 136, 0.08); border:1px solid #00ff88; padding:10px; border-radius:8px; margin-top:8px;">
+      <div style="font-size:12px; font-weight:bold; color:#00ff88; margin-bottom:4px;">✔ Correct: Using return</div>
+      <div class="code-box" style="margin-bottom:6px; font-size:11px;">
+<span class="kw">def</span> <span class="fn">calc_dmg</span>(b):
+    <span class="kw">return</span> b + <span class="num">10</span> <span class="cmt"># hands value back!</span>
+dmg = <span class="fn">calc_dmg</span>(<span class="num">90</span>)
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="action-btn" style="flex:1; font-size:11px;" onclick="lab4.runRight()">1. Run Function</button>
+        <button class="action-btn success" style="flex:1; font-size:11px;" onclick="lab4.applyBonusRight()" ${lab4.rightState!=='done_returned'?'disabled':''}>2. dmg + 50</button>
+      </div>
+      <div style="font-size:11px; margin-top:4px; color:${lab4.rightState==='done_returned'?'#00ff88':'#888'}">
+        Variable 'dmg' = ${lab4.rightState==='done_returned'?'<b>100</b>':'<i>(not run)</i>'} ${lab4.bonusAppliedRight?'<b>(+50 = 150!)</b>':''}
+      </div>
+    </div>
+
+    <button class="action-btn" style="margin-top:6px;" onclick="lab4.reset()">↺ Reset Comparison</button>
+
+    <div class="ctrl-title" style="margin-top:6px;">Execution Log</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab4.logs.map(l => `<div class="${l.includes('❌')?'term-err':l.includes('✔')?'term-gold':l.includes('[Left')?'term-warn':'val-badge'}">${l}</div>`).join('')}
+    </div>
+  `;
+  scrollTerm();
+}
+
+function scrollTerm() {
+  const b = document.getElementById('termLogs');
+  if (b) b.scrollTop = b.scrollHeight;
+}
+
+// -------------------------------------------------------------
+// MAIN CANVAS RENDERING LOOP
+// -------------------------------------------------------------
+function render() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+
+  // Pitch-Black Background with fine grid
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle coordinate grid
+  ctx.strokeStyle = "rgba(0, 242, 254, 0.05)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = 0; y < h; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  if (activeLab === 0) drawLab1(w, h);
+  else if (activeLab === 1) drawLab2(w, h);
+  else if (activeLab === 2) drawLab3(w, h);
+  else if (activeLab === 3) drawLab4(w, h);
+}
+
+// --- LAB 1 DRAWING: STACK VISUALIZER ---
+function drawLab1(w, h) {
+  // Stack boundary on left half
+  const stackX = 120;
+  const stackW = 340;
+  const stackBottom = h - 60;
+  const maxStackHeight = 400;
+
+  // Stack memory base and walls
+  ctx.strokeStyle = "rgba(0, 242, 254, 0.4)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(stackX - 10, stackBottom - maxStackHeight);
+  ctx.lineTo(stackX - 10, stackBottom);
+  ctx.lineTo(stackX + stackW + 10, stackBottom);
+  ctx.lineTo(stackX + stackW + 10, stackBottom - maxStackHeight);
+  ctx.stroke();
+
+  // Stack Label
+  ctx.fillStyle = "#00f2fe";
+  ctx.font = "bold 13px monospace";
+  ctx.fillText("PYTHON CALL STACK MEMORY (LIFO: Last-In, First-Out)", stackX, stackBottom + 30);
+
+  // Draw frames
+  const frameH = 55;
+  lab1.frames.forEach((frame, idx) => {
+    const frameY = stackBottom - (idx + 1) * (frameH + 8);
+    const isBase = frame.status === 'base_case';
+    const hasReturn = frame.returnValue !== null;
+
+    // Frame Card
+    ctx.fillStyle = isBase ? "rgba(255, 215, 0, 0.15)" : "rgba(10, 24, 46, 0.85)";
+    ctx.strokeStyle = isBase ? "#ffd700" : hasReturn ? "#00ff88" : "#00f2fe";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(stackX, frameY, stackW, frameH, [8]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glow effect
+    if (isBase) {
+      ctx.shadowColor = "#ffd700";
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // Frame Text
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText(`Frame #${idx + 1}: ${lab1.mode}(n = ${frame.n})`, stackX + 16, frameY + 24);
+
+    ctx.font = "11px monospace";
+    if (hasReturn) {
+      ctx.fillStyle = "#00ff88";
+      ctx.fillText(`RETURNED: ${frame.returnValue} ➜ Unwinding!`, stackX + 16, frameY + 44);
+    } else if (isBase) {
+      ctx.fillStyle = "#ffd700";
+      ctx.fillText(`★ BASE CASE (Stop Condition Hit)`, stackX + 16, frameY + 44);
+    } else {
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(`Status: Paused, waiting for child to return...`, stackX + 16, frameY + 44);
+    }
+  });
+
+  // Right side: Russian Nesting Doll / Execution Flow explanation
+  const rightX = stackX + stackW + 60;
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 16px sans-serif";
+  ctx.fillText("Recursion Lifecycle Visualization", rightX, 100);
+
+  // Phase badges
+  drawPhaseBadge(rightX, 130, "1. WINDING PHASE", "Each recursive call pauses the current function and pushes a new frame onto the stack.", lab1.state === 'winding');
+  drawPhaseBadge(rightX, 220, "2. BASE CASE HIT", "The terminating condition stops further calls and returns a concrete value.", lab1.state === 'base_case');
+  drawPhaseBadge(rightX, 310, "3. UNWINDING PHASE", "Values flow back down the stack. Each waiting frame completes and pops off.", lab1.state === 'unwinding');
+
+  if (lab1.state === 'overflow') {
+    ctx.fillStyle = "rgba(255, 51, 102, 0.2)";
+    ctx.fillRect(stackX, 80, stackW, maxStackHeight);
+    ctx.strokeStyle = "#ff3366";
+    ctx.strokeRect(stackX, 80, stackW, maxStackHeight);
+
+    ctx.fillStyle = "#ff4d6d";
+    ctx.font = "bold 20px monospace";
+    ctx.fillText("💥 STACK OVERFLOW!", stackX + 40, stackBottom - 200);
+    ctx.font = "12px monospace";
+    ctx.fillText("No base case = Infinite calls = Crash", stackX + 35, stackBottom - 170);
+  }
+}
+
+function drawPhaseBadge(x, y, title, desc, active) {
+  ctx.fillStyle = active ? "rgba(0, 242, 254, 0.2)" : "rgba(255, 255, 255, 0.04)";
+  ctx.strokeStyle = active ? "#00f2fe" : "rgba(255, 255, 255, 0.1)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, 380, 70, [8]);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = active ? "#00f2fe" : "#94a3b8";
+  ctx.font = "bold 13px monospace";
+  ctx.fillText(title, x + 14, y + 26);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "11px sans-serif";
+  wrapText(ctx, desc, x + 14, y + 44, 350, 15);
+}
+
+// --- LAB 2 DRAWING: RECURSIVE DUNGEON ---
+function drawLab2(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 16px sans-serif";
+  ctx.fillText("Nested Dungeon Chambers (Multi-Level List Traversal)", 40, 40);
+
+  // Visual nested chambers
+  const startX = 50;
+  const startY = 70;
+  
+  // Outer Chamber (Level 1)
+  drawChamber(startX, startY, 780, 440, "Level 1: Outer Dungeon [List Root]", "#00f2fe", 1);
+  
+  // Room 1 & 2
+  drawRoomBox(startX + 30, startY + 50, 180, 70, "Chamber 1", "Entrance Hall", "100 Gold", lab2.stepIndex >= 0);
+  drawRoomBox(startX + 230, startY + 50, 180, 70, "Chamber 2", "Armory Vault", "Potion", lab2.stepIndex >= 1);
+
+  // Nested Chamber (Level 2)
+  drawChamber(startX + 30, startY + 150, 720, 240, "Level 2: Sunken Catacombs (Sub-List [ ])", "#a855f7", 2);
+  drawRoomBox(startX + 50, startY + 190, 200, 70, "Chamber 3", "Sunken Crypt", "350 Gold", lab2.stepIndex >= 3);
+
+  // Deeply Nested Chamber (Level 3)
+  drawChamber(startX + 280, startY + 190, 440, 170, "Level 3: Dragon Sanctum (Deep Sub-List [[ ]])", "#f59e0b", 3);
+  drawRoomBox(startX + 300, startY + 230, 390, 80, "Chamber 4", "Dragon Sanctum", "1000 Gold + Dragon Scale", lab2.stepIndex >= 5);
+
+  // Escape Hatch
+  drawRoomBox(startX + 450, startY + 50, 180, 70, "Chamber 5", "Escape Hatch", "Ancient Key", lab2.stepIndex >= 7);
+
+  // Active depth badge in top right
+  ctx.fillStyle = "rgba(0, 242, 254, 0.15)";
+  ctx.strokeStyle = "#00f2fe";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(w - 240, 20, 200, 40, [6]);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#00f2fe";
+  ctx.font = "bold 12px monospace";
+  ctx.fillText(`CURRENT DEPTH: ${lab2.activeDepth}`, w - 220, 44);
+}
+
+function drawChamber(x, y, bw, bh, title, color, depth) {
+  ctx.fillStyle = "rgba(10, 15, 30, 0.4)";
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, bw, bh, [10]);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.font = "bold 12px monospace";
+  ctx.fillText(title, x + 14, y + 24);
+}
+
+function drawRoomBox(x, y, bw, bh, cid, name, loot, looted) {
+  ctx.fillStyle = looted ? "rgba(0, 255, 136, 0.12)" : "rgba(30, 41, 59, 0.7)";
+  ctx.strokeStyle = looted ? "#00ff88" : "rgba(255, 255, 255, 0.2)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, bw, bh, [6]);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = looted ? "#00ff88" : "#94a3b8";
+  ctx.font = "bold 11px monospace";
+  ctx.fillText(`${cid} ${looted ? '✔ CLEARED' : ''}`, x + 10, y + 20);
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 12px sans-serif";
+  ctx.fillText(name, x + 10, y + 38);
+
+  ctx.fillStyle = looted ? "#ffd700" : "#64748b";
+  ctx.font = "11px monospace";
+  ctx.fillText(`Loot: ${loot}`, x + 10, y + 56);
+}
+
+// --- LAB 3 DRAWING: TOWER OF HANOI ---
+function drawLab3(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 16px sans-serif";
+  ctx.fillText("Tower of Hanoi (Visual Recursive Peg Solver)", 40, 40);
+
+  const pegPositions = {
+    A: { x: w * 0.22, name: "Peg A (Source)" },
+    B: { x: w * 0.50, name: "Peg B (Auxiliary)" },
+    C: { x: w * 0.78, name: "Peg C (Target)" }
+  };
+  const pegBaseY = h - 120;
+  const pegHeight = 260;
+  const baseW = 180;
+
+  // Draw Baseboard
+  ctx.fillStyle = "#1e293b";
+  ctx.strokeStyle = "rgba(0, 242, 254, 0.4)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(w * 0.08, pegBaseY, w * 0.84, 18, [6]);
+  ctx.fill(); ctx.stroke();
+
+  // Draw Pegs & Disks
+  const diskColors = ["#00f2fe", "#38bdf8", "#818cf8", "#a855f7", "#ec4899", "#f43f5e"];
+  const maxDiskWidth = 150;
+  const diskHeight = 24;
+
+  ['A', 'B', 'C'].forEach(pegKey => {
+    const peg = pegPositions[pegKey];
+    // Vertical spindle
+    ctx.fillStyle = "#475569";
+    ctx.beginPath();
+    ctx.roundRect(peg.x - 5, pegBaseY - pegHeight, 10, pegHeight, [4]);
+    ctx.fill();
+
+    // Peg Label
+    ctx.fillStyle = "#00f2fe";
+    ctx.font = "bold 13px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(peg.name, peg.x, pegBaseY + 40);
+
+    // Disks on this peg
+    const diskList = lab3.pegs[pegKey];
+    diskList.forEach((dNum, idx) => {
+      const dw = 50 + (dNum / lab3.numDisks) * (maxDiskWidth - 50);
+      const dy = pegBaseY - (idx + 1) * (diskHeight + 4);
+      const col = diskColors[(dNum - 1) % diskColors.length];
+
+      ctx.fillStyle = col;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(peg.x - dw / 2, dy, dw, diskHeight, [6]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Disk number label
+      ctx.fillStyle = "#000";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(`Disk ${dNum}`, peg.x, dy + 16);
+    });
+  });
+  ctx.textAlign = "left"; // reset
+
+  // Hanoi Rule Callout
+  ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
+  ctx.strokeStyle = "rgba(0, 242, 254, 0.3)";
+  ctx.beginPath();
+  ctx.roundRect(40, 70, 480, 50, [8]);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px sans-serif";
+  ctx.fillText("Golden Rule: Only 1 disk can move at a time. Never place a larger disk on a smaller disk!", 52, 98);
+}
+
+// --- LAB 4 DRAWING: PRINT VS RETURN ---
+function drawLab4(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 16px sans-serif";
+  ctx.fillText("The Big Visual Difference: print() vs return", 40, 40);
+
+  const colW = (w - 100) / 2;
+  const leftX = 40;
+  const rightX = leftX + colW + 20;
+
+  // LEFT COLUMN: print()
+  ctx.fillStyle = "rgba(255, 51, 102, 0.05)";
+  ctx.strokeStyle = "rgba(255, 51, 102, 0.3)";
+  ctx.beginPath();
+  ctx.roundRect(leftX, 70, colW, 440, [10]);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#ff6688";
+  ctx.font = "bold 14px monospace";
+  ctx.fillText("1. Megaphone (print): Shouts to Screen Only", leftX + 20, 100);
+
+  // Megaphone icon / visual
+  ctx.font = "40px sans-serif";
+  ctx.fillText("📢", leftX + 40, 170);
+  ctx.fillStyle = "#fff";
+  ctx.font = "12px monospace";
+  ctx.fillText('Screen Terminal: "100"', leftX + 110, 155);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px sans-serif";
+  ctx.fillText('The user sees it with their eyes on screen,', leftX + 110, 175);
+  ctx.fillText('but NO value is sent back into Python memory!', leftX + 110, 192);
+
+  // Variable Box Left
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.strokeStyle = lab4.leftState === 'done_none' ? "#ff3366" : "rgba(255,255,255,0.2)";
+  ctx.beginPath();
+  ctx.roundRect(leftX + 30, 230, colW - 60, 90, [8]);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "12px monospace";
+  ctx.fillText("Variable: total_dmg", leftX + 45, 255);
+  ctx.fillStyle = lab4.leftState === 'done_none' ? "#ff4d6d" : "#555";
+  ctx.font = "bold 20px monospace";
+  ctx.fillText(lab4.leftState === 'done_none' ? "= None (EMPTY BOX!)" : "= ???", leftX + 45, 290);
+
+  if (lab4.bonusAppliedLeft) {
+    ctx.fillStyle = "#ff4d6d";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("💥 CRASH: None + 50 = TypeError!", leftX + 30, 360);
+  }
+
+  // RIGHT COLUMN: return
+  ctx.fillStyle = "rgba(0, 255, 136, 0.05)";
+  ctx.strokeStyle = "rgba(0, 255, 136, 0.3)";
+  ctx.beginPath();
+  ctx.roundRect(rightX, 70, colW, 440, [10]);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#00ff88";
+  ctx.font = "bold 14px monospace";
+  ctx.fillText("2. Delivery Box (return): Hands Value to Caller", rightX + 20, 100);
+
+  // Delivery truck icon / visual
+  ctx.font = "40px sans-serif";
+  ctx.fillText("🚚", rightX + 40, 170);
+  ctx.fillStyle = "#fff";
+  ctx.font = "12px monospace";
+  ctx.fillText('Delivery Truck: Value [100]', rightX + 110, 155);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px sans-serif";
+  ctx.fillText('The function packages the result into a box', rightX + 110, 175);
+  ctx.fillText('and drives it directly into your variable!', rightX + 110, 192);
+
+  // Variable Box Right
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.strokeStyle = lab4.rightState === 'done_returned' ? "#00ff88" : "rgba(255,255,255,0.2)";
+  ctx.beginPath();
+  ctx.roundRect(rightX + 30, 230, colW - 60, 90, [8]);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "12px monospace";
+  ctx.fillText("Variable: total_dmg", rightX + 45, 255);
+  ctx.fillStyle = lab4.rightState === 'done_returned' ? "#00ff88" : "#555";
+  ctx.font = "bold 20px monospace";
+  ctx.fillText(lab4.rightState === 'done_returned' ? "= 100 (STORED IN RAM!)" : "= ???", rightX + 45, 290);
+
+  if (lab4.bonusAppliedRight) {
+    ctx.fillStyle = "#00ff88";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("✔ SUCCESS: 100 + 50 = 150!", rightX + 30, 360);
+  }
+}
+
+// Utility text wrapper
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+  for(let n = 0; n < words.length; n++) {
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine);
+    if (metrics.width > maxWidth && n > 0) {
+      ctx.fillText(line, x, y);
+      line = words[n] + ' ';
+      y += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line, x, y);
+}
+
+// Initialize on page load
+window.addEventListener('DOMContentLoaded', () => {
+  resizeCanvas();
+  switchLab(0);
+});
+</script>
+</body>
+</html>

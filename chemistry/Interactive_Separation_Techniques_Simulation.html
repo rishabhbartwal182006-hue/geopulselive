@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 5B | Chemical Separation & Purification Laboratory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #000000; color: #fff; min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; user-select: none; }
+
+  header {
+    width: 100%; max-width: 1340px; padding: 14px 20px 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 1.5px solid rgba(0, 242, 254, 0.25);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #00f2fe, #4facfe); color: #030814; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 14px rgba(0, 242, 254, 0.5);
+  }
+  h1 { font-size: 22px; color: #fff; text-shadow: 0 0 16px rgba(0, 242, 254, 0.6); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #8faecf; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .tabs-bar {
+    width: 100%; max-width: 1340px; display: flex; gap: 8px; padding: 10px 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .tab-btn {
+    background: rgba(10, 16, 28, 0.6); backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 242, 254, 0.25); color: #9bb5d6; padding: 9px 16px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { background: #112a4a; color: #fff; border-color: #00f2fe; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #00f2fe, #4facfe); color: #030814;
+    border-color: #00f2fe; box-shadow: 0 0 18px rgba(0, 242, 254, 0.5);
+  }
+
+  .btn-clean {
+    margin-left: auto; background: rgba(255, 107, 53, 0.15); border: 1.5px solid #ff6b35; color: #ff8555;
+    font-weight: 800; padding: 8px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-clean:hover { background: #ff6b35; color: #fff; box-shadow: 0 0 16px rgba(255, 107, 53, 0.6); }
+  .btn-clean.active { background: #ff6b35; color: #fff; box-shadow: 0 0 20px rgba(255, 107, 53, 0.8); }
+
+  .lab-layout {
+    width: 100%; max-width: 1340px; padding: 0 20px 20px;
+    display: grid; grid-template-columns: 1fr 390px; gap: 18px;
+  }
+  @media (max-width: 1040px) { .lab-layout { grid-template-columns: 1fr; } }
+
+  .stage-card {
+    background: #000000; border: 1.5px solid rgba(0, 242, 254, 0.3); border-radius: 12px;
+    position: relative; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85); min-height: 570px;
+  }
+  canvas {
+    width: 100%; height: 570px; display: block; background: #000000;
+  }
+
+  .control-panel {
+    background: rgba(8, 14, 24, 0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(0, 242, 254, 0.35); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85); max-height: 600px; overflow-y: auto;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00f2fe; border-radius: 4px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #ff6b35; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12px; color: #9bb5d6; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12.5px; }
+
+  .action-btn {
+    background: linear-gradient(135deg, #10243d, #1a3c61); border: 1.5px solid #00f2fe; color: #fff;
+    padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .action-btn:hover { background: #00f2fe; color: #030814; box-shadow: 0 0 16px rgba(0, 242, 254, 0.6); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: #555; background: #222; }
+
+  .action-btn.success {
+    border-color: #00ff88; background: rgba(0, 255, 136, 0.15); color: #55ffaa;
+  }
+  .action-btn.success:hover {
+    background: #00ff88; color: #000; box-shadow: 0 0 16px rgba(0, 255, 136, 0.6);
+  }
+
+  .code-box {
+    background: rgba(3, 7, 18, 0.85); border: 1px solid rgba(0, 242, 254, 0.2);
+    border-radius: 8px; padding: 12px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12px; line-height: 1.5; color: #a5f3fc; overflow-x: auto;
+  }
+
+  .terminal-box {
+    background: #030712; border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px; padding: 10px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11.5px; height: 130px; overflow-y: auto; color: #00ff88;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .terminal-box::-webkit-scrollbar { width: 4px; }
+  .terminal-box::-webkit-scrollbar-thumb { background: #334155; }
+  .term-warn { color: #fbbf24; }
+  .term-dim { color: #94a3b8; }
+  .term-gold { color: #ffd700; font-weight: bold; }
+
+  .clean-mode-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header id="mainHeader">
+  <div>
+    <span class="hud-badge">Unit 5 • Chemistry of Mixtures</span>
+    <h1 id="labTitle">🔬 Chemical Separation & Purification Lab</h1>
+    <p class="hud-sub" id="labSub">Mastering Distillation, Paper Chromatography, Gravity Filtration & Physical Extraction</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-clean" id="btnCleanMode" title="Toggle Clean Stage View (Press 'H')">👁️ Clean Screen [H]</button>
+  </div>
+</header>
+
+<div class="tabs-bar" id="tabsBar">
+  <button class="tab-btn active" onclick="switchLab(0)">⚗️ 1. Distillation & Condenser</button>
+  <button class="tab-btn" onclick="switchLab(1)">🎨 2. Forensic Chromatography</button>
+  <button class="tab-btn" onclick="switchLab(2)">🧪 3. Filtration & Particle Size</button>
+  <button class="tab-btn" onclick="switchLab(3)">🏆 4. The 4-Component Mystery</button>
+</div>
+
+<div class="lab-layout">
+  <div class="stage-card">
+    <canvas id="stageCanvas" width="900" height="570"></canvas>
+  </div>
+  <div class="control-panel" id="controlPanel"></div>
+</div>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq = 440, type = 'sine', dur = 0.08) {
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch(e){}
+}
+function playChime() {
+  playTone(523.25, 'triangle', 0.1);
+  setTimeout(() => playTone(659.25, 'triangle', 0.1), 80);
+  setTimeout(() => playTone(783.99, 'sine', 0.2), 160);
+}
+
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+const ctrlPanel = document.getElementById('controlPanel');
+let activeLab = 0;
+let cleanMode = false;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+window.addEventListener('resize', () => { resizeCanvas(); render(); });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') toggleCleanMode();
+});
+document.getElementById('btnCleanMode').addEventListener('click', toggleCleanMode);
+
+function toggleCleanMode() {
+  cleanMode = !cleanMode;
+  document.getElementById('btnCleanMode').classList.toggle('active', cleanMode);
+  document.getElementById('mainHeader').classList.toggle('clean-mode-hidden', cleanMode);
+  document.getElementById('tabsBar').classList.toggle('clean-mode-hidden', cleanMode);
+  render();
+}
+
+// -------------------------------------------------------------
+// LAB 1: DISTILLATION & CONDENSER
+// -------------------------------------------------------------
+const lab1 = {
+  temp: 25, // 20 - 110 C
+  heaterOn: false,
+  distillateVol: 0,
+  salinityBoiling: 35, // g/L
+  salinityDistillate: 0.0,
+  steamParticles: [],
+  drops: [],
+  logs: ['[System Ready] Turn on Bunsen Burner to heat saltwater to 100°C.'],
+
+  toggleHeater() {
+    this.heaterOn = !this.heaterOn;
+    if (this.heaterOn) {
+      playTone(320, 'triangle', 0.2);
+      this.logs.push('[Heater Ignited] Supplying thermal kinetic energy to boiling flask.');
+    } else {
+      this.logs.push('[Heater Extinguished] Cooling down.');
+    }
+    renderLab1Controls();
+  },
+  reset() {
+    this.temp = 25;
+    this.heaterOn = false;
+    this.distillateVol = 0;
+    this.salinityBoiling = 35;
+    this.steamParticles = [];
+    this.drops = [];
+    this.logs = ['Distillation apparatus reset. Ready for next trial.'];
+    renderLab1Controls();
+  },
+  update() {
+    if (this.heaterOn) {
+      if (this.temp < 105) this.temp += 0.4;
+    } else {
+      if (this.temp > 25) this.temp -= 0.3;
+    }
+    // Steam generation at >= 98C
+    if (this.temp >= 98) {
+      if (Math.random() < 0.6) {
+        this.steamParticles.push({ x: 220 + (Math.random()-0.5)*50, y: 380, progress: 0 });
+      }
+      this.salinityBoiling = Math.min(120, 35 + (this.distillateVol * 0.8));
+    }
+    // Move steam particles through Liebig tube
+    for (let i = this.steamParticles.length - 1; i >= 0; i--) {
+      const p = this.steamParticles[i];
+      p.progress += 0.015;
+      if (p.progress >= 1.0) {
+        this.steamParticles.splice(i, 1);
+        this.distillateVol += 0.2;
+        this.drops.push({ x: 670, y: 380, vy: 2 });
+        if (Math.floor(this.distillateVol) % 5 === 0 && Math.random() < 0.1) {
+          playTone(600 + Math.random()*200, 'sine', 0.04);
+        }
+      }
+    }
+    // Move liquid distillate drops
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i];
+      d.y += d.vy;
+      if (d.y > 450) this.drops.splice(i, 1);
+    }
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 2: FORENSIC PAPER CHROMATOGRAPHY
+// -------------------------------------------------------------
+const lab2 = {
+  selectedSample: 'ransom', // 'suspectA', 'suspectB', 'suspectC', 'ransom'
+  running: false,
+  progress: 0.0,
+  logs: ['[Forensic Crime Lab] Select a pen and click "Run Capillary Flow".'],
+
+  samples: {
+    suspectA: { name: "Suspect A (Sharpie)", dyes: [{ name: "Cyan", color: "#00f2fe", rf: 0.82 }, { name: "Pink", color: "#f43f5e", rf: 0.45 }] },
+    suspectB: { name: "Suspect B (Gel Pen)", dyes: [{ name: "Yellow", color: "#fbbf24", rf: 0.70 }, { name: "Purple", color: "#a855f7", rf: 0.30 }] },
+    suspectC: { name: "Suspect C (Bic Pen)", dyes: [{ name: "Green", color: "#10b981", rf: 0.65 }, { name: "Orange", color: "#ff8555", rf: 0.22 }] },
+    ransom:   { name: "Ransom Note Ink", dyes: [{ name: "Cyan", color: "#00f2fe", rf: 0.82 }, { name: "Pink", color: "#f43f5e", rf: 0.45 }] }
+  },
+
+  start() {
+    this.running = true;
+    this.progress = 0;
+    playTone(400, 'sine', 0.15);
+    this.logs.push(`[Running] Capillary solvent creeping up paper fibers with ${this.samples[this.selectedSample].name}.`);
+    renderLab2Controls();
+  },
+  reset() {
+    this.running = false;
+    this.progress = 0;
+    this.logs = ['Chromatography strip reset. Clean paper loaded.'];
+    renderLab2Controls();
+  },
+  update() {
+    if (this.running) {
+      this.progress += 0.005;
+      if (this.progress >= 1.0) {
+        this.progress = 1.0;
+        this.running = false;
+        playChime();
+        this.logs.push(`✔ [Separation Complete] Rf values calculated. Compare pigment bands!`);
+        renderLab2Controls();
+      }
+    }
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 3: GRAVITY FILTRATION & PARTICLE SIZING
+// -------------------------------------------------------------
+const lab3 = {
+  poured: false,
+  sandTrapped: 0,
+  filtrateVolume: 0,
+  logs: ['[Funnel Ready] Click "Pour Mixture" (Sand + Saltwater) into filter paper cone.'],
+
+  pour() {
+    this.poured = true;
+    playTone(350, 'sawtooth', 0.1);
+    this.logs.push('Pouring heterogeneous mixture onto folded filter paper.');
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      this.sandTrapped = Math.min(100, step * 10);
+      this.filtrateVolume = Math.min(100, step * 10);
+      playTone(500 + step * 20, 'sine', 0.03);
+      if (step >= 10) {
+        clearInterval(interval);
+        playChime();
+        this.logs.push('✔ Insoluble sand trapped on paper as RESIDUE. Clear saltwater collected as FILTRATE.');
+        this.logs.push('⚠️ Notice: Salt is STILL inside the filtrate because dissolved ions < 0.5 nm pass through!');
+        renderLab3Controls();
+      }
+      render();
+    }, 200);
+    renderLab3Controls();
+  },
+  reset() {
+    this.poured = false;
+    this.sandTrapped = 0;
+    this.filtrateVolume = 0;
+    this.logs = ['Filtration cone reset with fresh filter paper.'];
+    renderLab3Controls();
+  }
+};
+
+// -------------------------------------------------------------
+// LAB 4: 4-COMPONENT OLYMPIAD CHALLENGE
+// -------------------------------------------------------------
+const lab4 = {
+  step: 0, // 0: Start, 1: Iron separated, 2: Sand separated, 3: Salt & Water separated
+  isolated: [],
+  logs: ['[Olympiad Mission] You have: Iron Filings + Sand + Table Salt + Water. Choose the correct next tool!'],
+
+  useTool(tool) {
+    if (this.step === 0) {
+      if (tool === 'magnet') {
+        this.step = 1;
+        this.isolated.push('Pure Iron Filings');
+        playChime();
+        this.logs.push('✔ STEP 1 SUCCESS: Electromagnet lifted 100% of Iron Filings! Non-magnetic sand, salt, and water remain.');
+      } else {
+        playTone(180, 'sawtooth', 0.2);
+        this.logs.push('❌ WRONG MOVE: If you filter or boil now, iron filings will rust or jam the filter! Use Magnetism first.');
+      }
+    } else if (this.step === 1) {
+      if (tool === 'filter') {
+        this.step = 2;
+        this.isolated.push('Pure Dry Sand');
+        playChime();
+        this.logs.push('✔ STEP 2 SUCCESS: Gravity Filtration trapped insoluble Sand on filter paper! Clean saltwater filtrate in flask.');
+      } else {
+        playTone(180, 'sawtooth', 0.2);
+        this.logs.push('❌ WRONG MOVE: Boiling now would bake sand and salt together into a rock hard brick! Filter the sand out first.');
+      }
+    } else if (this.step === 2) {
+      if (tool === 'distill') {
+        this.step = 3;
+        this.isolated.push('Pure Table Salt');
+        this.isolated.push('Pure Distilled Water');
+        playChime();
+        this.logs.push('🎉 STEP 3 SUCCESS: Distillation separated steam into Pure Drinking Water and left Pure Salt Crystals behind!');
+        this.logs.push('🏆 OLYMPIAD PROTOCOL COMPLETED! All 4 substances 100% isolated.');
+      } else {
+        playTone(180, 'sawtooth', 0.2);
+        this.logs.push('❌ WRONG MOVE: Magnetism and simple filtering cannot separate dissolved salt ions! Use Distillation.');
+      }
+    }
+    renderLab4Controls();
+    render();
+  },
+  reset() {
+    this.step = 0;
+    this.isolated = [];
+    this.logs = ['Olympiad challenge reset. Analyze the mixture and select Step 1.'];
+    renderLab4Controls();
+    render();
+  }
+};
+
+// -------------------------------------------------------------
+// SWITCH LABS & CONTROL RENDERING
+// -------------------------------------------------------------
+function switchLab(index) {
+  activeLab = index;
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i === index);
+  });
+  const titles = [
+    ["⚗️ Distillation & Liebig Condenser", "Boiling, condensation, and closed-loop liquid recovery"],
+    ["🎨 Forensic Paper Chromatography", "Calculating Rf values and cracking ransom notes with ink separation"],
+    ["🧪 Gravity Filtration & Particle Sizing", "Why filter paper traps sand residue but lets dissolved salt filtrate pass"],
+    ["🏆 4-Component Olympiad Challenge", "Master separation protocol: Iron + Sand + Salt + Water"]
+  ];
+  document.getElementById('labTitle').innerText = titles[index][0];
+  document.getElementById('labSub').innerText = titles[index][1];
+
+  if (index === 0) renderLab1Controls();
+  if (index === 1) renderLab2Controls();
+  if (index === 2) renderLab3Controls();
+  if (index === 3) renderLab4Controls();
+  render();
+}
+
+function renderLab1Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Distillation Controls</div>
+    <div class="ctrl-group" style="display:flex; justify-content:space-between; background:rgba(0,0,0,0.4); padding:8px; border-radius:6px; border:1px solid #1e293b;">
+      <div><span style="color:#94a3b8; font-size:11px;">FLASK TEMPERATURE:</span> <b style="color:${lab1.temp>=98?'#ff4d6d':'#00f2fe'}; font-size:16px;">${lab1.temp.toFixed(1)}°C</b></div>
+      <div><span style="color:#94a3b8; font-size:11px;">DISTILLATE:</span> <b style="color:#00ff88; font-size:16px;">${lab1.distillateVol.toFixed(1)} mL</b></div>
+    </div>
+
+    <div class="ctrl-group" style="display:flex; gap:8px;">
+      <button class="action-btn ${lab1.heaterOn?'danger':'success'}" style="flex:1;" onclick="lab1.toggleHeater()">
+        ${lab1.heaterOn ? '🔥 Turn Off Burner' : '🔥 Ignite Bunsen Burner'}
+      </button>
+      <button class="action-btn" style="width:50px;" onclick="lab1.reset()">↺</button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Salinity & Purity Telemetry</div>
+    <div style="background:rgba(0,0,0,0.5); padding:10px; border-radius:8px; border:1px solid rgba(0,242,254,0.2); font-size:12px;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+        <span>Boiling Flask Salinity:</span>
+        <b style="color:#ff8555;">${lab1.salinityBoiling.toFixed(1)} g/L (Concentrating)</b>
+      </div>
+      <div style="display:flex; justify-content:space-between;">
+        <span>Collected Distillate:</span>
+        <b style="color:#00ff88;">0.00 g/L (100% Pure Sweet Water)</b>
+      </div>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">NASA Space Station Fact</div>
+    <div class="code-box">
+NASA ISS Water Recovery System:
+- Collects astronaut sweat, breath humidity & urine
+- Vacuum Distillation at 38°C (low pressure)
+- 98% water reclamation efficiency
+- Result: Cleaner than tap water in New York or London!
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Lab Feed</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab1.logs.map(l => `<div>${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+function renderLab2Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Chromatography Controls</div>
+    <div class="ctrl-group">
+      <label>Select Sample: <span class="val-badge">${lab2.samples[lab2.selectedSample].name}</span></label>
+      <select onchange="lab2.selectedSample=this.value; lab2.reset();" style="background:#09121d; color:#00f2fe; padding:8px; border:1px solid #00f2fe; border-radius:6px; font-weight:bold;">
+        <option value="ransom" ${lab2.selectedSample==='ransom'?'selected':''}>📄 Ransom Note (Crime Evidence)</option>
+        <option value="suspectA" ${lab2.selectedSample==='suspectA'?'selected':''}>🖋️ Suspect A (Sharpie Marker)</option>
+        <option value="suspectB" ${lab2.selectedSample==='suspectB'?'selected':''}>🖊️ Suspect B (Gel Pen)</option>
+        <option value="suspectC" ${lab2.selectedSample==='suspectC'?'selected':''}>✏️ Suspect C (Bic Pen)</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group" style="display:flex; gap:8px;">
+      <button class="action-btn success" style="flex:1;" onclick="lab2.start()" ${lab2.running?'disabled':''}>▶ Run Capillary Flow</button>
+      <button class="action-btn" style="width:50px;" onclick="lab2.reset()">↺</button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Retention Factor (Rf) Equation</div>
+    <div class="code-box">
+Rf = (Distance Traveled by Dye) ÷ (Distance Traveled by Solvent Front)
+- High Rf (~0.85): High affinity for liquid solvent
+- Low Rf (~0.25): High affinity for paper cellulose fibers
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Crime Lab Detective Notes</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab2.logs.map(l => `<div class="${l.includes('✔')?'term-gold':l.includes('Ransom')?'val-badge':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+function renderLab3Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Filtration Controls</div>
+    <div class="ctrl-group" style="display:flex; gap:8px;">
+      <button class="action-btn success" style="flex:1;" onclick="lab3.pour()" ${lab3.poured?'disabled':''}>🧪 Pour Sand + Saltwater</button>
+      <button class="action-btn" style="width:50px;" onclick="lab3.reset()">↺</button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Particle Size vs Filter Pores</div>
+    <div class="code-box">
+- Filter Paper Pores: ~2,000 to 10,000 nm
+- Sand Grains: ~100,000 nm (TRAPPED AS RESIDUE)
+- Hydrated Salt Ions (Na+, Cl-): ~0.4 nm (PASSES THROUGH!)
+- Conclusion: Filtration ONLY separates insoluble particles!
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Filtration Terminal</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab3.logs.map(l => `<div class="${l.includes('✔')?'term-gold':l.includes('⚠️')?'term-warn':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+function renderLab4Controls() {
+  ctrlPanel.innerHTML = `
+    <div class="ctrl-title">Olympiad Separation Tools</div>
+    <div style="font-size:12px; color:#9bb5d6; margin-bottom:8px;">
+      Active Mixture: <b>${lab4.step===0?'Iron + Sand + Salt + Water':lab4.step===1?'Sand + Salt + Water':lab4.step===2?'Salt + Water':'All Isolated!'}</b>
+    </div>
+
+    <div class="ctrl-group" style="display:flex; flex-direction:column; gap:8px;">
+      <button class="action-btn" onclick="lab4.useTool('magnet')" ${lab4.step>=1?'disabled':''}>🧲 Tool A: Neodymium Electromagnet</button>
+      <button class="action-btn" onclick="lab4.useTool('filter')" ${lab4.step===0||lab4.step>=2?'disabled':''}>🧪 Tool B: Gravity Filter Paper</button>
+      <button class="action-btn" onclick="lab4.useTool('distill')" ${lab4.step<=1||lab4.step>=3?'disabled':''}>⚗️ Tool C: Distillation Apparatus</button>
+      <button class="action-btn" style="margin-top:4px;" onclick="lab4.reset()">↺ Reset Olympiad Trial</button>
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Isolated Containers</div>
+    <div style="background:rgba(0,0,0,0.5); padding:10px; border-radius:8px; border:1px solid #1e293b; font-size:12px;">
+      ${lab4.isolated.length === 0 ? '<span style="color:#64748b;">No substances isolated yet.</span>' : 
+        lab4.isolated.map(s => `<div style="color:#00ff88; font-weight:bold; margin-bottom:3px;">✔ ${s}</div>`).join('')
+      }
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Protocol History</div>
+    <div class="terminal-box" id="termLogs">
+      ${lab4.logs.map(l => `<div class="${l.includes('✔')||l.includes('🎉')?'term-gold':l.includes('❌')?'term-warn':'term-dim'}">${l}</div>`).join('')}
+    </div>
+  `;
+}
+
+// -------------------------------------------------------------
+// CANVAS DRAWING LOOP
+// -------------------------------------------------------------
+function render() {
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = "rgba(0, 242, 254, 0.05)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = 0; y < h; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  if (activeLab === 0) { lab1.update(); drawLab1(w, h); }
+  else if (activeLab === 1) { lab2.update(); drawLab2(w, h); }
+  else if (activeLab === 2) { drawLab3(w, h); }
+  else if (activeLab === 3) { drawLab4(w, h); }
+
+  requestAnimationFrame(render);
+}
+
+// --- LAB 1: DISTILLATION DRAWING ---
+function drawLab1(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("Laboratory Distillation Apparatus with Liebig Condenser", 30, 35);
+
+  // 1. Boiling Flask (Left)
+  const flaskX = 220;
+  const flaskY = 400;
+
+  // Bunsen Burner Flame
+  if (lab1.heaterOn) {
+    ctx.fillStyle = "#ff4d6d";
+    ctx.beginPath();
+    ctx.moveTo(flaskX - 25, flaskY + 80);
+    ctx.quadraticCurveTo(flaskX, flaskY + 20 + Math.random()*10, flaskX + 25, flaskY + 80);
+    ctx.fill();
+    ctx.fillStyle = "#ffd700";
+    ctx.beginPath();
+    ctx.moveTo(flaskX - 15, flaskY + 80);
+    ctx.quadraticCurveTo(flaskX, flaskY + 35 + Math.random()*8, flaskX + 15, flaskY + 80);
+    ctx.fill();
+  }
+  // Burner Base
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(flaskX - 20, flaskY + 80, 40, 30);
+  ctx.fillRect(flaskX - 35, flaskY + 110, 70, 8);
+
+  // Glass Boiling Flask
+  ctx.strokeStyle = "#00f2fe";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(flaskX, flaskY, 65, 0.4, Math.PI - 0.4); // round bottom
+  ctx.lineTo(flaskX - 16, flaskY - 120);
+  ctx.lineTo(flaskX + 16, flaskY - 120);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Saltwater inside boiling flask
+  ctx.fillStyle = "rgba(0, 242, 254, 0.25)";
+  ctx.beginPath();
+  ctx.arc(flaskX, flaskY, 62, 0.5, Math.PI - 0.5);
+  ctx.fill();
+
+  // Salt crystals at bottom
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < 20; i++) {
+    ctx.fillRect(flaskX - 40 + i * 4, flaskY + 45 + Math.sin(i)*5, 3, 3);
+  }
+
+  // 2. Sloping Liebig Condenser Tube
+  ctx.strokeStyle = "#00f2fe";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(flaskX + 16, flaskY - 90);
+  ctx.lineTo(flaskX + 80, flaskY - 90);
+  ctx.lineTo(650, 350);
+  ctx.stroke();
+
+  // Cooling Water Jacket around condenser
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
+  ctx.fillStyle = "rgba(56, 189, 248, 0.15)";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(flaskX + 110, flaskY - 70);
+  ctx.lineTo(610, 325);
+  ctx.stroke();
+
+  // Condenser Labels
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 11px monospace";
+  ctx.fillText("Liebig Condenser (Chilled Water Jacket)", 340, 230);
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillText("Cold Water IN ➔ [Cooling Coil] ➔ Water OUT", 340, 248);
+
+  // Steam particles
+  ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+  lab1.steamParticles.forEach(p => {
+    // Interpolate path from flask neck to condenser exit
+    const sx = (flaskX + 16) + p.progress * (650 - (flaskX + 16));
+    const sy = (flaskY - 90) + p.progress * (350 - (flaskY - 90));
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 3. Receiving Beaker (Right)
+  const recvX = 670;
+  const recvY = 400;
+  ctx.strokeStyle = "#00ff88";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(recvX - 45, recvY - 20, 90, 80);
+
+  // Distillate water inside receiving beaker
+  const waterH = Math.min(60, lab1.distillateVol * 2);
+  ctx.fillStyle = "rgba(0, 255, 136, 0.35)";
+  ctx.fillRect(recvX - 43, recvY + 60 - waterH, 86, waterH);
+
+  // Falling Distillate Drops
+  ctx.fillStyle = "#00ff88";
+  lab1.drops.forEach(d => {
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Labels
+  ctx.fillStyle = "#ff8555";
+  ctx.font = "bold 12px monospace";
+  ctx.fillText("Boiling Flask (Salt + Water)", flaskX - 80, flaskY + 140);
+
+  ctx.fillStyle = "#00ff88";
+  ctx.fillText("Receiving Flask (Pure Distillate)", recvX - 90, recvY + 90);
+}
+
+// --- LAB 2: CHROMATOGRAPHY DRAWING ---
+function drawLab2(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("Forensic Paper Chromatography Chamber (Rf Analysis)", 40, 35);
+
+  const stripX = w * 0.45;
+  const stripY = 80;
+  const stripW = 120;
+  const stripH = 430;
+
+  // Chromatography Tank / Beaker
+  ctx.strokeStyle = "rgba(0, 242, 254, 0.4)";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(stripX - 40, stripY - 10, stripW + 80, stripH + 40);
+
+  // Solvent Liquid Pool at bottom
+  ctx.fillStyle = "rgba(0, 242, 254, 0.2)";
+  ctx.fillRect(stripX - 38, stripY + stripH - 10, stripW + 76, 38);
+  ctx.fillStyle = "#00f2fe";
+  ctx.font = "bold 11px monospace";
+  ctx.fillText("Liquid Solvent Pool (Water / Alcohol)", stripX - 20, stripY + stripH + 20);
+
+  // Chromatography Filter Paper Strip
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(stripX, stripY, stripW, stripH);
+
+  // Baseline Pencil Mark
+  const baseY = stripY + stripH - 40;
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(stripX, baseY);
+  ctx.lineTo(stripX + stripW, baseY);
+  ctx.stroke();
+
+  ctx.fillStyle = "#475569";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText("Origin Line", stripX + 10, baseY + 14);
+
+  // Solvent Front Line
+  const currentSolventY = baseY - (lab2.progress * 300);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(stripX, currentSolventY);
+  ctx.lineTo(stripX + stripW, currentSolventY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#0284c7";
+  ctx.fillText(`Solvent Front (${Math.round(lab2.progress * 100)}%)`, stripX + 10, currentSolventY - 6);
+
+  // Separated Dyes
+  const sample = lab2.samples[lab2.selectedSample];
+  sample.dyes.forEach(dye => {
+    const dyeY = baseY - (lab2.progress * 300 * dye.rf);
+    ctx.fillStyle = dye.color;
+    ctx.beginPath();
+    ctx.ellipse(stripX + stripW/2, dyeY, 35, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dye Label & Rf Tag
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 10px monospace";
+    ctx.fillText(`${dye.name} (Rf = ${dye.rf.toFixed(2)})`, stripX + 12, dyeY + 3);
+  });
+
+  // Left explanation card
+  ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
+  ctx.strokeStyle = "rgba(0, 242, 254, 0.3)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(40, 100, 230, 260, [10]);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#00f2fe";
+  ctx.font = "bold 13px monospace";
+  ctx.fillText("ACTIVE SAMPLE:", 55, 130);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 14px sans-serif";
+  ctx.fillText(sample.name, 55, 155);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px sans-serif";
+  ctx.fillText("• Fast dye: high solubility in liquid.", 55, 195);
+  ctx.fillText("• Slow dye: high stickiness to paper.", 55, 215);
+  ctx.fillText("• Both dyes separate cleanly!", 55, 235);
+}
+
+// --- LAB 3: FILTRATION DRAWING ---
+function drawLab3(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("Gravity Filtration & Nanometer Scale Pores", 40, 35);
+
+  const funX = w * 0.38;
+  const funY = 160;
+
+  // Funnel Cone
+  ctx.strokeStyle = "#00f2fe";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(funX - 90, funY);
+  ctx.lineTo(funX + 90, funY);
+  ctx.lineTo(funX + 12, funY + 140);
+  ctx.lineTo(funX + 12, funY + 220);
+  ctx.lineTo(funX - 12, funY + 220);
+  ctx.lineTo(funX - 12, funY + 140);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Filter paper inside cone
+  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+  ctx.beginPath();
+  ctx.moveTo(funX - 80, funY + 10);
+  ctx.lineTo(funX + 80, funY + 10);
+  ctx.lineTo(funX, funY + 130);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sand Residue trapped on paper
+  if (lab3.poured) {
+    ctx.fillStyle = "#d97706";
+    for (let i = 0; i < 40; i++) {
+      ctx.beginPath();
+      ctx.arc(funX - 40 + Math.random()*80, funY + 30 + Math.random()*70, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("SAND RESIDUE (Trapped)", funX - 70, funY - 15);
+  }
+
+  // Receiving Erlenmeyer Flask Below
+  const flaskY = 400;
+  ctx.strokeStyle = "#00ff88";
+  ctx.beginPath();
+  ctx.moveTo(funX - 25, flaskY - 60);
+  ctx.lineTo(funX + 25, flaskY - 60);
+  ctx.lineTo(funX + 80, flaskY + 70);
+  ctx.lineTo(funX - 80, flaskY + 70);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Filtrate Liquid inside Flask
+  if (lab3.poured) {
+    ctx.fillStyle = "rgba(0, 255, 136, 0.3)";
+    ctx.beginPath();
+    ctx.moveTo(funX - 60, flaskY + 20);
+    ctx.lineTo(funX + 60, flaskY + 20);
+    ctx.lineTo(funX + 78, flaskY + 68);
+    ctx.lineTo(funX - 78, flaskY + 68);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#00ff88";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText("FILTRATE: Clear Saltwater", funX - 80, flaskY + 100);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "11px monospace";
+    ctx.fillText("(Salt ions are still in here!)", funX - 75, flaskY + 118);
+  }
+
+  // Right Side: Microscopic Zoom Inset Box
+  const zoomX = w * 0.65;
+  const zoomY = 120;
+  ctx.fillStyle = "rgba(10, 16, 28, 0.9)";
+  ctx.strokeStyle = "#00f2fe";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(zoomX, zoomY, 260, 320, [10]);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = "#00f2fe";
+  ctx.font = "bold 12px monospace";
+  ctx.fillText("MICROSCOPIC PORE ZOOM", zoomX + 16, zoomY + 30);
+
+  // Mesh lines
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(zoomX + 20, zoomY + 50, 220, 160);
+  ctx.beginPath();
+  ctx.moveTo(zoomX + 130, zoomY + 50); ctx.lineTo(zoomX + 130, zoomY + 210);
+  ctx.moveTo(zoomX + 20, zoomY + 130); ctx.lineTo(zoomX + 240, zoomY + 130);
+  ctx.stroke();
+
+  // Giant Sand grain
+  ctx.fillStyle = "#f59e0b";
+  ctx.beginPath();
+  ctx.arc(zoomX + 75, zoomY + 90, 35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#000";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText("SAND (100 µm)", zoomX + 40, zoomY + 94);
+
+  // Tiny salt ion passing through
+  ctx.fillStyle = "#00ff88";
+  ctx.beginPath();
+  ctx.arc(zoomX + 175, zoomY + 165, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#00ff88";
+  ctx.font = "bold 10px monospace";
+  ctx.fillText("Na+ Ion (<0.5 nm)", zoomX + 140, zoomY + 190);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "11px sans-serif";
+  ctx.fillText("Pore is 10,000x larger than salt ion!", zoomX + 20, zoomY + 240);
+  ctx.fillText("That is why salt cannot be filtered.", zoomX + 20, zoomY + 260);
+}
+
+// --- LAB 4: 4-COMPONENT OLYMPIAD DRAWING ---
+function drawLab4(w, h) {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 15px sans-serif";
+  ctx.fillText("Olympiad Challenge: The 4-Component Separation Relay", 40, 35);
+
+  const boxW = 160;
+  const boxH = 110;
+  const startX = 60;
+  const stepGap = 200;
+
+  const stages = [
+    { title: "Stage 1: Magnet", sub: "Pull Iron Filings", done: lab4.step >= 1, color: "#00f2fe" },
+    { title: "Stage 2: Filter", sub: "Trap Sand Residue", done: lab4.step >= 2, color: "#a855f7" },
+    { title: "Stage 3: Distill", sub: "Boil & Condense Water", done: lab4.step >= 3, color: "#00ff88" }
+  ];
+
+  stages.forEach((st, i) => {
+    const x = startX + i * stepGap;
+    const y = 140;
+
+    ctx.fillStyle = st.done ? "rgba(0, 255, 136, 0.15)" : "rgba(15, 23, 42, 0.6)";
+    ctx.strokeStyle = st.done ? "#00ff88" : st.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, boxW, boxH, [10]);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = st.done ? "#00ff88" : st.color;
+    ctx.font = "bold 13px monospace";
+    ctx.fillText(st.title, x + 12, y + 30);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "11px sans-serif";
+    ctx.fillText(st.sub, x + 12, y + 55);
+
+    ctx.fillStyle = st.done ? "#ffd700" : "#64748b";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText(st.done ? "✔ COMPLETED" : "WAITING", x + 12, y + 85);
+
+    if (i < 2) {
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + boxW + 10, y + boxH / 2);
+      ctx.lineTo(x + boxW + 30, y + boxH / 2);
+      ctx.stroke();
+    }
+  });
+
+  // Trophy Banner on Completion
+  if (lab4.step === 3) {
+    ctx.fillStyle = "rgba(255, 215, 0, 0.15)";
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(startX, 300, 560, 120, [12]);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#ffd700";
+    ctx.font = "bold 20px monospace";
+    ctx.fillText("🏆 ALL 4 SUBSTANCES 100% ISOLATED!", startX + 50, 350);
+    ctx.fillStyle = "#fff";
+    ctx.font = "13px sans-serif";
+    ctx.fillText("Iron Filings (Magnet) • Dry Sand (Filter) • Salt Crystals & Sweet Water (Distill)", startX + 45, 385);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  resizeCanvas();
+  switchLab(0);
+});
+</script>
+</body>
+</html>

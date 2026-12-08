@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics Lab: Gravity, Kepler's Laws & Planetary Orbits Simulation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #050a1a; color: #fff; min-height: 100vh; padding: 18px; display: flex; flex-direction: column; align-items: center; }
+  header { width: 100%; max-width: 1240px; margin-bottom: 14px; border-bottom: 2px solid #ff6b35; padding-bottom: 12px; }
+  .badge { color: #ff6b35; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  h1 { font-size: 26px; color: #fff; margin-top: 4px; }
+  .subtitle { color: #00d4ff; font-size: 14px; font-weight: 600; }
+
+  .tabs { display: flex; gap: 10px; margin-bottom: 16px; width: 100%; max-width: 1240px; flex-wrap: wrap; }
+  .tab-btn { background: #0b1e35; border: 1.5px solid #1a3a60; color: #a0b4d2; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 700; transition: all 0.2s; }
+  .tab-btn:hover { background: #132d4e; color: #fff; }
+  .tab-btn.active { background: #00d4ff; color: #050a1a; border-color: #00d4ff; box-shadow: 0 0 16px rgba(0,212,255,0.45); }
+
+  .lab-container { width: 100%; max-width: 1240px; display: grid; grid-template-columns: 1fr 370px; gap: 18px; }
+  @media(max-width: 950px) { .lab-container { grid-template-columns: 1fr; } }
+
+  .canvas-card { background: #0b1e35; border: 1.5px solid #1a3a60; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; align-items: center; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  canvas { background: radial-gradient(circle at center, #0a1b38 0%, #030611 100%); border-radius: 8px; width: 100%; max-width: 820px; height: 520px; }
+
+  .canvas-overlay-info { position: absolute; top: 22px; left: 24px; pointer-events: none; background: rgba(5, 10, 26, 0.75); border: 1px solid rgba(0,212,255,0.3); border-radius: 8px; padding: 8px 14px; font-size: 12.5px; color: #e8f4fd; }
+
+  .controls-card { background: #0b1e35; border: 1.5px solid #1a3a60; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); max-height: 550px; overflow-y: auto; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12.5px; color: #a0b4d2; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; }
+  input[type="range"] { accent-color: #00d4ff; width: 100%; cursor: pointer; height: 6px; border-radius: 3px; }
+
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn { flex: 1; min-width: 70px; padding: 8px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 700; transition: all 0.2s; }
+  .btn-fire { background: #ff6b35; color: #fff; }
+  .btn-fire:hover { background: #ff8555; }
+  .btn-orbit { background: #00ff88; color: #050a1a; }
+  .btn-orbit:hover { background: #33ff9f; }
+  .btn-preset { background: #143052; color: #00d4ff; border: 1px solid #1a3a60; font-size: 11.5px; padding: 6px 8px; }
+  .btn-preset:hover { background: #1a4270; color: #fff; }
+  .btn-reset { background: #1a3a60; color: #fff; }
+  .btn-reset:hover { background: #255085; }
+
+  .stat-card { background: #071324; border: 1px solid #143052; border-radius: 8px; padding: 10px 12px; }
+  .stat-title { font-size: 11px; text-transform: uppercase; color: #a0b4d2; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-val { font-size: 18px; color: #00d4ff; font-weight: 700; margin-top: 3px; }
+  .stat-sub { font-size: 11.5px; color: #e8f4fd; margin-top: 2px; }
+
+  .explanation-box { margin-top: 14px; width: 100%; max-width: 1240px; background: #0a1628; border: 1px solid #ffd700; border-radius: 10px; padding: 14px 20px; color: #e8f4fd; font-size: 13.5px; line-height: 1.5; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+  .explanation-box strong { color: #ffd700; }
+  .explanation-box em { color: #00d4ff; font-style: normal; font-weight: 600; }
+
+  .legend-badge { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; font-size: 11.5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  /* Clean View Mode: Hides Headers & Explanations */
+  body.hide-text-mode header,
+  body.hide-text-mode .explanation-box,
+  body.hide-text-mode .stat-sub {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Session 8B | Interactive Physics Simulation Lab</div>
+  <h1>Kepler's Orbital Rules & Satellite Motion Simulator</h1>
+  <div class="subtitle">Change Satellite Radius &bull; Live Velocity Recalculation &bull; Kepler's 3 Laws &bull; Ocean Tides</div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchLab('kepler')">🛰️ Kepler's Orbit Lab (Variable Radius & Speed)</button>
+  <button class="tab-btn" onclick="switchLab('equal_area')">🌌 Kepler's 2nd Law (Equal Area Sweep)</button>
+  <button class="tab-btn" onclick="switchLab('cannon')">💣 Newton's Cannonball (Freefall Orbit)</button>
+  <button class="tab-btn" onclick="switchLab('tides')">🌊 Ocean Tides (Moon Gravitational Bulge)</button>
+  <button class="tab-btn" id="hideTextBtnGrav" onclick="toggleHideText()" style="margin-left:auto; background:#ff6b35; color:#fff; border-color:#ff6b35; font-weight:800;">👁️ Hide Text (Clean View)</button>
+</div>
+
+<div class="lab-container">
+  <!-- Interactive Visual Stage -->
+  <div class="canvas-card">
+    <canvas id="stage" width="820" height="520"></canvas>
+    <div class="canvas-overlay-info" id="canvasOverlay">
+      <span class="legend-badge"><span class="dot" style="background:#00ff88;"></span> Velocity Vector v&#8407;</span>
+      <span class="legend-badge"><span class="dot" style="background:#ff6b35;"></span> Gravity Pull F&#8407;g</span>
+    </div>
+  </div>
+
+  <!-- Real-Time Controls -->
+  <div class="controls-card" id="ctrlPanel">
+    <!-- Inserted dynamically via JavaScript -->
+  </div>
+</div>
+
+<div class="explanation-box" id="explainBox">
+  <!-- Dynamic explanations -->
+</div>
+
+<script>
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+let currentLab = 'kepler';
+let animId = null;
+
+// Real Physics Constants
+const G = 6.67430e-11;       // m^3 kg^-1 s^-2
+const M_earth = 5.972e24;    // kg
+const R_earth = 6371;        // km radius
+const GM = 398600.4418;      // km^3 / s^2 (Standard gravitational parameter mu)
+
+// Lab 1: Kepler Orbit Lab (Variable Radius & Speed)
+let orbitAltitude = 400; // km above Earth surface (LEO default)
+let satelliteAngle = 0;
+let isSimulationPaused = false;
+let simSpeedMultiplier = 1.0;
+let showVectors = true;
+let showOrbitTrail = true;
+
+// Lab 2: Kepler's 2nd Law (Equal Area Sweeper)
+let ellipseSemiMajor = 210;  // pixels
+let eccentricity = 0.55;     // e
+let kepler2Angle = 0;
+let sweptSlices = [];
+let sectorTimer = 0;
+let lastSliceAngle = 0;
+
+// Lab 3: Cannonball
+let cannonSpeed = 7.8; // km/s
+let ball = null;
+let trail = [];
+
+// Lab 4: Tides
+let moonAngle = 0;
+let earthRotation = 0;
+
+function switchLab(name) {
+  currentLab = name;
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  if (event && event.target) {
+    event.target.classList.add('active');
+  }
+  renderControls();
+  resetLab();
+}
+
+function renderControls() {
+  const panel = document.getElementById('ctrlPanel');
+  const exp = document.getElementById('explainBox');
+  const overlay = document.getElementById('canvasOverlay');
+
+  if (currentLab === 'kepler') {
+    overlay.style.display = 'block';
+    overlay.innerHTML = `
+      <span class="legend-badge"><span class="dot" style="background:#00ff88;"></span> Velocity Vector v&#8407;</span>
+      <span class="legend-badge"><span class="dot" style="background:#ff6b35;"></span> Gravity Pull F&#8407;g</span>
+      <span class="legend-badge"><span class="dot" style="background:#00d4ff;"></span> Orbit Ring r</span>
+    `;
+
+    exp.innerHTML = `<strong>🛰️ Kepler's 3rd Law & Orbital Velocity Formula:</strong>
+      Every orbit follows <em>v = &radic;(GM / r)</em>. As you increase orbital radius <em>r</em>, the satellite is further from Earth's gravity, so it <strong>MUST travel SLOWER</strong> to maintain equilibrium. 
+      Furthermore, <em>T&sup2; &prop; r&sup3;</em>: because the orbit is both wider AND the satellite moves slower, the orbital period explodes from <strong>92 minutes</strong> at LEO to <strong>24 hours</strong> at GEO!`;
+
+    panel.innerHTML = `
+      <div class="ctrl-group">
+        <label>Orbital Altitude (h above surface): <span class="val-badge" id="altVal">400 km (LEO)</span></label>
+        <input type="range" id="altSlider" min="300" max="42000" step="100" value="400" oninput="updateAltitude(this.value)">
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-preset" onclick="setOrbitPreset(400)">🚀 ISS / LEO (400 km)</button>
+        <button class="btn btn-preset" onclick="setOrbitPreset(20200)">🛰️ GPS (20,200 km)</button>
+        <button class="btn btn-preset" onclick="setOrbitPreset(35786)">📡 GEO (35,786 km)</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Orbital Velocity (v = &radic;(GM/r))</div>
+        <div class="stat-val" id="velVal" style="color:#00ff88;">7.67 km/s</div>
+        <div class="stat-sub" id="velSub">27,612 km/h &bull; Mach 22.5</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Orbital Period (T = 2&pi;&radic;(r&sup3;/GM))</div>
+        <div class="stat-val" id="periodVal" style="color:#00d4ff;">92.5 Minutes</div>
+        <div class="stat-sub" id="periodSub">Completes ~15.6 orbits every 24 hours</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Local Gravity Acceleration g(r)</div>
+        <div class="stat-val" id="gravVal" style="color:#ffd700;">8.69 m/s&sup2;</div>
+        <div class="stat-sub">Astronauts are NOT in zero gravity! They are in continuous freefall.</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Kepler's Constant Ratio (T&sup2; / r&sup3;)</div>
+        <div class="stat-val" style="color:#ff6b35; font-size:15px;">9.89 &times; 10&#8315;&#185;&#8308; s&sup2;/m&sup3;</div>
+        <div class="stat-sub">Strictly identical for ALL satellites orbiting Earth!</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-fire" onclick="togglePause()"><span id="pauseBtnText">⏸️ Pause</span></button>
+        <button class="btn btn-reset" onclick="resetLab()">🔄 Reset Orbit</button>
+      </div>
+    `;
+    updateAltitude(orbitAltitude);
+
+  } else if (currentLab === 'equal_area') {
+    overlay.style.display = 'block';
+    overlay.innerHTML = `
+      <span class="legend-badge"><span class="dot" style="background:#ff6b35;"></span> Central Body (Focus 1)</span>
+      <span class="legend-badge"><span class="dot" style="background:#555;"></span> Empty Focus (Focus 2)</span>
+      <span class="legend-badge"><span class="dot" style="background:rgba(0,212,255,0.4);"></span> Swept Sector (Area A = Area B)</span>
+    `;
+
+    exp.innerHTML = `<strong>🌌 Kepler's 1st & 2nd Laws (Ellipses & Equal Areas):</strong><br>
+      <strong>1st Law:</strong> Planetary orbits are ellipses with the Sun (or planet) at <em>one focus</em>, not at the center.<br>
+      <strong>2nd Law (Equal Area in Equal Time):</strong> A line connecting the satellite to Earth sweeps out <strong>EQUAL AREAS in EQUAL TIMES</strong> (&Delta;A/&Delta;t = constant).<br>
+      <em>Teaching Takeaway:</em> At <strong>Periapsis</strong> (closest point), the satellite sweeps a short, fat triangle and flies <strong>FAST</strong>! At <strong>Apoapsis</strong> (furthest point), it sweeps a long, thin triangle and crawls <strong>SLOWLY</strong>. Angular momentum is strictly conserved!`;
+
+    panel.innerHTML = `
+      <div class="ctrl-group">
+        <label>Orbit Eccentricity (e): <span class="val-badge" id="eccVal">0.55 (Elliptical)</span></label>
+        <input type="range" id="eccSlider" min="0.0" max="0.75" step="0.05" value="0.55" oninput="updateEccentricity(this.value)">
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-preset" onclick="setEccPreset(0.0)">Circle (e = 0.0)</button>
+        <button class="btn btn-preset" onclick="setEccPreset(0.35)">Planet Orbit (e = 0.35)</button>
+        <button class="btn btn-preset" onclick="setEccPreset(0.65)">Comet Orbit (e = 0.65)</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Periapsis (Closest) vs Apoapsis (Furthest)</div>
+        <div class="stat-val" id="periApoVal" style="color:#00ff88; font-size:16px;">V_peri: 11.2 km/s &bull; V_apo: 3.2 km/s</div>
+        <div class="stat-sub">Speed difference directly proportional to (1+e)/(1-e)</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title">Kepler's 2nd Law Real-Time Verification</div>
+        <div class="stat-val" style="color:#00d4ff;">&Delta;Area / &Delta;t = Constant</div>
+        <div class="stat-sub" id="sweepStatus">Watch the colored wedges: all slices swept in equal time &Delta;t contain the EXACT same surface area!</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-orbit" onclick="clearSlices()">🧹 Clear Swept Wedges</button>
+        <button class="btn btn-fire" onclick="togglePause()"><span id="pauseBtnText">⏸️ Pause</span></button>
+      </div>
+    `;
+    updateEccentricity(eccentricity);
+
+  } else if (currentLab === 'cannon') {
+    overlay.style.display = 'none';
+    exp.innerHTML = `<strong>💣 Newton's Mountain Thought Experiment (1687):</strong>
+      Newton imagined a huge cannon atop a high peak. At low speeds, gravity curves the cannonball into the ground. But if you fire it at <strong>7.8 km/s</strong>, Earth's spherical surface curves downwards at <em>5 meters every 8,000 meters forward</em>&mdash;the EXACT rate gravity makes it drop!
+      It never hits the ground: it falls forever around Earth in perpetual freefall orbit!`;
+
+    panel.innerHTML = `
+      <div class="ctrl-group">
+        <label>Launch Velocity (km/s): <span class="val-badge" id="speedVal">7.8 km/s (ORBIT)</span></label>
+        <input type="range" id="speedSlider" min="2.0" max="11.5" step="0.2" value="7.8" oninput="updateSpeed(this.value)">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-fire" onclick="fireCannon()">🚀 Launch Shot</button>
+        <button class="btn btn-orbit" onclick="setPreset(7.8)">⭐ Set 7.8 km/s</button>
+        <button class="btn btn-reset" onclick="resetLab()">🔄 Clear</button>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Orbital Trajectory Status</div>
+        <div class="stat-val" id="statusVal" style="color:#00ff88;">Stable Circular Orbit (LEO)</div>
+        <div class="stat-sub" id="statusSub">Ground curves away at 5m per 8,000m forward!</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Equivalent Speed</div>
+        <div class="stat-val" id="kmhVal">28,080 km/h</div>
+        <div class="stat-sub">17,450 mph (Mach 23)</div>
+      </div>
+    `;
+    updateSpeed(cannonSpeed);
+
+  } else if (currentLab === 'tides') {
+    overlay.style.display = 'none';
+    exp.innerHTML = `<strong>🌊 The Gravitational Tug-of-War (Ocean Tides):</strong>
+      The Moon exerts a differential gravitational pull across Earth's diameter. The near-side ocean is pulled toward the Moon. The solid center of Earth is pulled moderately. The far-side ocean experiences the weakest gravitational tug and gets left behind!
+      Result: <strong>TWO high tide bulges</strong> on opposite sides of Earth. As Earth spins once every 24 hours, coasts rotate through BOTH bulges, creating two high tides every day!`;
+
+    panel.innerHTML = `
+      <div class="ctrl-group">
+        <label>Moon Orbital Position: <span class="val-badge" id="moonVal">Aligned (Spring Tide)</span></label>
+        <input type="range" id="moonSlider" min="0" max="360" step="5" value="0" oninput="updateMoon(this.value)">
+      </div>
+      <div class="stat-card">
+        <div class="stat-title" style="color:#00ff88;">🌊 High Tide #1 (Sub-lunar Near Bulge)</div>
+        <div class="stat-sub">Direct lunar gravitational pull pulls ocean towards Moon.</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title" style="color:#00d4ff;">🌊 High Tide #2 (Antipodal Far Bulge)</div>
+        <div class="stat-sub">Solid Earth pulled away from the far ocean, leaving a second water bulge!</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title" style="color:#ffd700;">🌕 Spring Tides vs. Neap Tides</div>
+        <div class="stat-sub" id="tideTypeVal">Aligned with Sun & Moon = Monster High Tides!</div>
+      </div>
+    `;
+    updateMoon(0);
+  }
+}
+
+// ----------------- Lab 1: Kepler Orbit Lab Logic -----------------
+function updateAltitude(val) {
+  orbitAltitude = parseFloat(val);
+  const r_km = R_earth + orbitAltitude;
+  const r_meters = r_km * 1000;
+
+  // v = sqrt(GM / r) in km/s
+  const v_kms = Math.sqrt(GM / r_km);
+  const v_kmh = v_kms * 3600;
+  const mach = v_kmh / 1235;
+
+  // Period T = 2 * pi * sqrt(r^3 / GM) in seconds
+  const T_sec = 2 * Math.PI * Math.sqrt(Math.pow(r_km, 3) / GM);
+  const T_min = T_sec / 60;
+  const T_hours = T_sec / 3600;
+
+  // g = GM / r^2 in m/s^2 (G in m^3 kg^-1 s^-2, M in kg, r in m)
+  const g_local = (G * M_earth) / (r_meters * r_meters);
+
+  // Update DOM badges
+  const altBadge = document.getElementById('altVal');
+  if (altBadge) {
+    let label = `${Math.round(orbitAltitude).toLocaleString()} km`;
+    if (orbitAltitude < 2000) label += " (LEO)";
+    else if (orbitAltitude >= 19000 && orbitAltitude <= 22000) label += " (MEO / GPS)";
+    else if (orbitAltitude >= 35000 && orbitAltitude <= 37000) label += " (GEO - Stationary!)";
+    else if (orbitAltitude > 37000) label += " (HEO / High Orbit)";
+    altBadge.innerText = label;
+  }
+
+  const velBadge = document.getElementById('velVal');
+  if (velBadge) velBadge.innerText = `${v_kms.toFixed(2)} km/s`;
+
+  const velSub = document.getElementById('velSub');
+  if (velSub) velSub.innerText = `${Math.round(v_kmh).toLocaleString()} km/h • Mach ${mach.toFixed(1)}`;
+
+  const periodBadge = document.getElementById('periodVal');
+  if (periodBadge) {
+    if (T_hours < 2.0) {
+      periodBadge.innerText = `${T_min.toFixed(1)} Minutes`;
+    } else {
+      periodBadge.innerText = `${T_hours.toFixed(2)} Hours (${Math.round(T_min)} min)`;
+    }
+  }
+
+  const periodSub = document.getElementById('periodSub');
+  if (periodSub) {
+    const dailyOrbits = (24 / T_hours).toFixed(1);
+    if (Math.abs(T_hours - 23.93) < 0.6) {
+      periodSub.innerText = "⭐ Exactly 1 orbit per 24 hours! Satellite stays pinned above the SAME city!";
+    } else {
+      periodSub.innerText = `Completes ~${dailyOrbits} orbits around Earth every 24 hours`;
+    }
+  }
+
+  const gravBadge = document.getElementById('gravVal');
+  if (gravBadge) gravBadge.innerText = `${g_local.toFixed(2)} m/s² (${((g_local/9.81)*100).toFixed(0)}% of surface gravity)`;
+}
+
+function setOrbitPreset(alt) {
+  const slider = document.getElementById('altSlider');
+  if (slider) slider.value = alt;
+  updateAltitude(alt);
+}
+
+function togglePause() {
+  isSimulationPaused = !isSimulationPaused;
+  const btn = document.getElementById('pauseBtnText');
+  if (btn) btn.innerText = isSimulationPaused ? "▶️ Resume" : "⏸️ Pause";
+}
+
+// ----------------- Lab 2: Kepler's 2nd Law Logic -----------------
+function updateEccentricity(val) {
+  eccentricity = parseFloat(val);
+  const badge = document.getElementById('eccVal');
+  if (badge) {
+    let desc = eccentricity === 0 ? "Circular (e = 0.0)" : (eccentricity < 0.4 ? "Mild Ellipse" : "High Eccentricity (Comet/Deep Space)");
+    badge.innerText = `${eccentricity.toFixed(2)} (${desc})`;
+  }
+
+  const periApo = document.getElementById('periApoVal');
+  if (periApo) {
+    // Ratio of speeds = (1 + e) / (1 - e)
+    const baseV = 7.5;
+    const vPeri = baseV * Math.sqrt((1 + eccentricity) / (1 - eccentricity));
+    const vApo = baseV * Math.sqrt((1 - eccentricity) / (1 + eccentricity));
+    periApo.innerText = `V_peri: ${vPeri.toFixed(1)} km/s  •  V_apo: ${vApo.toFixed(1)} km/s`;
+  }
+}
+
+function setEccPreset(e) {
+  const slider = document.getElementById('eccSlider');
+  if (slider) slider.value = e;
+  updateEccentricity(e);
+  clearSlices();
+}
+
+function clearSlices() {
+  sweptSlices = [];
+}
+
+// ----------------- Lab 3: Cannon Logic -----------------
+function updateSpeed(v) {
+  cannonSpeed = parseFloat(v);
+  const badge = document.getElementById('speedVal');
+  if (badge) {
+    badge.innerText = `${cannonSpeed.toFixed(1)} km/s ${cannonSpeed === 7.8 ? '(CIRCULAR ORBIT)' : ''}`;
+  }
+  const kmh = document.getElementById('kmhVal');
+  if (kmh) kmh.innerText = `${Math.round(cannonSpeed * 3600).toLocaleString()} km/h`;
+
+  const status = document.getElementById('statusVal');
+  const sub = document.getElementById('statusSub');
+  if (!status || !sub) return;
+
+  if (cannonSpeed < 7.0) {
+    status.innerText = "💥 Crashes into Earth!";
+    status.style.color = "#ff4444";
+    sub.innerText = "Speed too low: falls into the ocean/ground.";
+  } else if (cannonSpeed >= 7.0 && cannonSpeed <= 8.5) {
+    status.innerText = "⭐ Stable Circular Orbit (LEO)";
+    status.style.color = "#00ff88";
+    sub.innerText = "Perpetual freefall: Ground curves away at 5m per 8,000m!";
+  } else if (cannonSpeed > 8.5 && cannonSpeed < 11.2) {
+    status.innerText = "🌌 Elliptical Orbit (Stretched)";
+    status.style.color = "#ffd700";
+    sub.innerText = "Flies high into deep space, then loops back.";
+  } else {
+    status.innerText = "🚀 Escape Velocity! (Leaves Earth Forever)";
+    status.style.color = "#ff6b35";
+    sub.innerText = "Speed exceeds 11.2 km/s: breaks free of Earth's gravity!";
+  }
+}
+
+function setPreset(val) {
+  const slider = document.getElementById('speedSlider');
+  if (slider) slider.value = val;
+  updateSpeed(val);
+  fireCannon();
+}
+
+function fireCannon() {
+  const ecx = 410, ecy = 260, er = 120;
+  ball = {
+    x: ecx,
+    y: ecy - er - 18,
+    vx: cannonSpeed * 0.73,
+    vy: 0,
+    active: true,
+    crashed: false
+  };
+  trail = [];
+}
+
+// ----------------- Lab 4: Tides Logic -----------------
+function updateMoon(deg) {
+  moonAngle = (deg * Math.PI) / 180;
+  const isAligned = (deg % 180 <= 25 || deg % 180 >= 155);
+  const typeVal = document.getElementById('tideTypeVal');
+  const moonVal = document.getElementById('moonVal');
+
+  if (isAligned) {
+    if (moonVal) {
+      moonVal.innerText = "Aligned with Sun (Spring Tide)";
+      moonVal.style.color = "#ffd700";
+    }
+    if (typeVal) typeVal.innerText = "Full/New Moon: Sun + Moon gravity combined = MONSTER High Tides!";
+  } else {
+    if (moonVal) {
+      moonVal.innerText = "90° Angle (Neap Tide)";
+      moonVal.style.color = "#00d4ff";
+    }
+    if (typeVal) typeVal.innerText = "Quarter Moon: Forces pull at 90° = Weakest tidal height difference.";
+  }
+}
+
+function resetLab() {
+  trail = [];
+  satelliteAngle = 0;
+  kepler2Angle = 0;
+  sweptSlices = [];
+  if (currentLab === 'cannon') {
+    fireCannon();
+  }
+}
+
+// ----------------- Starfield Background -----------------
+const stars = [];
+for (let i = 0; i < 90; i++) {
+  stars.push({ x: Math.random() * 820, y: Math.random() * 520, b: Math.random() * 160 + 60, r: Math.random() * 1.5 });
+}
+
+function drawBackground() {
+  ctx.fillStyle = '#030611';
+  ctx.fillRect(0, 0, 820, 520);
+
+  stars.forEach(s => {
+    ctx.fillStyle = `rgb(${s.b},${s.b},${s.b})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawEarth(cx, cy, r, spinAngle = 0) {
+  // Atmosphere Halo
+  const glow = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.25);
+  glow.addColorStop(0, 'rgba(0, 212, 255, 0.4)');
+  glow.addColorStop(1, 'rgba(0, 212, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ocean base
+  const oceanGrad = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, 5, cx, cy, r);
+  oceanGrad.addColorStop(0, '#267bd6');
+  oceanGrad.addColorStop(1, '#0e3a6e');
+  ctx.fillStyle = oceanGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#00d4ff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Continents with spin
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(spinAngle);
+  ctx.fillStyle = '#2e8b57';
+
+  // Continent 1 (Americas / Africa style)
+  ctx.beginPath();
+  ctx.ellipse(-r*0.25, -r*0.15, r*0.35, r*0.45, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Continent 2 (Eurasia)
+  ctx.beginPath();
+  ctx.ellipse(r*0.3, r*0.2, r*0.32, r*0.28, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ice cap
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.beginPath();
+  ctx.ellipse(0, -r*0.85, r*0.35, r*0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawVector(fromX, fromY, vecX, vecY, color, label) {
+  const toX = fromX + vecX;
+  const toY = fromY + vecY;
+  const headlen = 8;
+  const angle = Math.atan2(vecY, vecX);
+
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.moveTo(fromX, fromY);
+  ctx.lineTo(toX, toY);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(toX, toY);
+  ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+  ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+  ctx.closePath();
+  ctx.fill();
+
+  if (label) {
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.fillStyle = color;
+    ctx.fillText(label, toX + 6, toY + 4);
+  }
+}
+
+// ----------------- MAIN ANIMATION LOOP -----------------
+function loop() {
+  drawBackground();
+
+  if (currentLab === 'kepler') {
+    const cx = 410, cy = 260;
+    const earthVisualR = 48; // Earth radius in canvas pixels
+
+    // Radius scaling:
+    // 400 km altitude -> canvas radius 78 px
+    // 42,000 km altitude -> canvas radius 235 px
+    const minAlt = 300, maxAlt = 42000;
+    const minPixelR = 76, maxPixelR = 236;
+    const normalized = (orbitAltitude - minAlt) / (maxAlt - minAlt);
+    const orbitVisualR = minPixelR + Math.pow(normalized, 0.65) * (maxPixelR - minPixelR);
+
+    // Physical calculations
+    const r_km = R_earth + orbitAltitude;
+    const v_kms = Math.sqrt(GM / r_km);
+    // Angular velocity omega = v / r. Closer orbits rotate MUCH faster!
+    // Scaling for visual smoothness:
+    const angularSpeed = (0.05 * Math.pow(minPixelR / orbitVisualR, 1.5)) * simSpeedMultiplier;
+
+    if (!isSimulationPaused) {
+      satelliteAngle += angularSpeed;
+      earthRotation += 0.003;
+    }
+
+    // Draw Orbit Path Ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, orbitVisualR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.35)';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw Radius Line from Earth center to Orbit ring
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    const satX = cx + orbitVisualR * Math.cos(satelliteAngle);
+    const satY = cy + orbitVisualR * Math.sin(satelliteAngle);
+    ctx.lineTo(satX, satY);
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Draw Earth at Center
+    drawEarth(cx, cy, earthVisualR, earthRotation);
+
+    // Draw Radius Label
+    const midX = (cx + satX) / 2;
+    const midY = (cy + satY) / 2;
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.fillText(`r = ${Math.round(r_km).toLocaleString()} km`, midX - 35, midY - 6);
+
+    // Draw Satellite Body
+    ctx.save();
+    ctx.translate(satX, satY);
+    ctx.rotate(satelliteAngle + Math.PI / 2);
+
+    // Solar panels
+    ctx.fillStyle = '#00d4ff';
+    ctx.fillRect(-18, -3, 9, 6);
+    ctx.fillRect(9, -3, 9, 6);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-18, -3, 9, 6);
+    ctx.strokeRect(9, -3, 9, 6);
+
+    // Satellite Core
+    ctx.fillStyle = '#e8f4fd';
+    ctx.fillRect(-6, -6, 12, 12);
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Draw Velocity Vector v (tangent, green)
+    const vScale = 6.2; // vector length proportional to actual km/s
+    const vx = -Math.sin(satelliteAngle) * (v_kms * vScale);
+    const vy = Math.cos(satelliteAngle) * (v_kms * vScale);
+    drawVector(satX, satY, vx, vy, '#00ff88', `v = ${v_kms.toFixed(1)} km/s`);
+
+    // Draw Gravity Vector Fg (pointing inwards to Earth center, orange)
+    // Local gravity g = GM/r^2
+    const g_val = (GM / (r_km * r_km)) * 1000; // in m/s^2
+    const gScale = 4.0;
+    const gx = -Math.cos(satelliteAngle) * (g_val * gScale);
+    const gy = -Math.sin(satelliteAngle) * (g_val * gScale);
+    drawVector(satX, satY, gx, gy, '#ff6b35', `Fg (g = ${g_val.toFixed(1)} m/s²)`);
+
+    // HUD Text directly on Canvas
+    ctx.fillStyle = '#00d4ff';
+    ctx.font = 'bold 14px Segoe UI';
+    ctx.fillText(`🛰️ ORBIT RADIUS: ${Math.round(r_km).toLocaleString()} km | SPEED: ${v_kms.toFixed(2)} km/s`, 25, 490);
+    ctx.fillStyle = '#a0b4d2';
+    ctx.font = '12px Segoe UI';
+    ctx.fillText(`Rule: As Radius (r) increases ➜ Speed (v) DECREASES (v = √(GM/r)) & Period (T) EXPLODES (T² ∝ r³)`, 25, 510);
+
+  } else if (currentLab === 'equal_area') {
+    const cx = 410, cy = 260;
+    const a = ellipseSemiMajor; // semi-major axis
+    const b = a * Math.sqrt(1 - eccentricity * eccentricity); // semi-minor axis
+    const c = a * eccentricity; // distance from center to foci
+
+    const f1x = cx - c, f1y = cy; // Focus 1 (Earth)
+    const f2x = cx + c, f2y = cy; // Focus 2 (Empty)
+
+    // Draw Orbit Ellipse
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, a, b, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.4)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Draw Major Axis line
+    ctx.beginPath();
+    ctx.moveTo(cx - a, cy);
+    ctx.lineTo(cx + a, cy);
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw Swept Area Wedges
+    sweptSlices.forEach(slice => {
+      ctx.beginPath();
+      ctx.moveTo(f1x, f1y);
+      ctx.lineTo(slice.x1, slice.y1);
+      ctx.lineTo(slice.x2, slice.y2);
+      ctx.closePath();
+      ctx.fillStyle = slice.color;
+      ctx.fill();
+    });
+
+    // Calculate current satellite position using eccentric anomaly
+    // Distance from focus 1: r = a * (1 - e^2) / (1 + e * cos(theta))
+    const r_focus = (a * (1 - eccentricity * eccentricity)) / (1 + eccentricity * Math.cos(kepler2Angle));
+    const satX = f1x + r_focus * Math.cos(kepler2Angle);
+    const satY = f1y + r_focus * Math.sin(kepler2Angle);
+
+    // Kepler's 2nd law: d(theta)/dt = h / r^2 (angular speed inversely proportional to r^2!)
+    const h = 420; // angular momentum constant
+    const dTheta = (h / (r_focus * r_focus)) * 0.05 * (isSimulationPaused ? 0 : 1);
+
+    if (!isSimulationPaused) {
+      sectorTimer += 1;
+      // Record swept wedge every 35 frames
+      if (sectorTimer >= 35) {
+        const lastX = f1x + r_focus * Math.cos(lastSliceAngle);
+        const lastY = f1y + r_focus * Math.sin(lastSliceAngle);
+        const sliceColors = ['rgba(0, 212, 255, 0.35)', 'rgba(0, 255, 136, 0.35)', 'rgba(255, 215, 0, 0.35)', 'rgba(255, 107, 53, 0.35)'];
+        const chosenColor = sliceColors[sweptSlices.length % sliceColors.length];
+
+        sweptSlices.push({ x1: lastX, y1: lastY, x2: satX, y2: satY, color: chosenColor });
+        if (sweptSlices.length > 10) sweptSlices.shift();
+
+        lastSliceAngle = kepler2Angle;
+        sectorTimer = 0;
+      }
+      kepler2Angle += dTheta;
+      earthRotation += 0.003;
+    }
+
+    // Draw Line from Focus 1 to Satellite (Radius vector r)
+    ctx.beginPath();
+    ctx.moveTo(f1x, f1y);
+    ctx.lineTo(satX, satY);
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Draw Focus 2 (Empty Focus)
+    ctx.beginPath();
+    ctx.arc(f2x, f2y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#666';
+    ctx.fill();
+    ctx.fillStyle = '#888';
+    ctx.font = '11px Segoe UI';
+    ctx.fillText('Focus 2 (Empty)', f2x - 30, f2y + 16);
+
+    // Draw Earth at Focus 1
+    drawEarth(f1x, f1y, 34, earthRotation);
+    ctx.fillStyle = '#ff6b35';
+    ctx.font = 'bold 12px Segoe UI';
+    ctx.fillText('Focus 1 (Earth)', f1x - 35, f1y + 48);
+
+    // Periapsis & Apoapsis markers
+    const periX = cx - a, periY = cy;
+    const apoX = cx + a, apoY = cy;
+    ctx.fillStyle = '#00ff88';
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.fillText('🔥 Periapsis (Closest & Fastest)', periX - 10, periY - 14);
+
+    ctx.fillStyle = '#00d4ff';
+    ctx.fillText('❄️ Apoapsis (Furthest & Slowest)', apoX - 140, apoY - 14);
+
+    // Draw Satellite
+    ctx.beginPath();
+    ctx.arc(satX, satY, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#00d4ff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Live Velocity Vector
+    const satSpeedNorm = (a / r_focus);
+    const vx = -Math.sin(kepler2Angle) * (satSpeedNorm * 22);
+    const vy = Math.cos(kepler2Angle) * (satSpeedNorm * 22);
+    drawVector(satX, satY, vx, vy, '#00ff88', `Speed`);
+
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 13px Segoe UI';
+    ctx.fillText(`Kepler's 2nd Law: Each colored wedge has IDENTICAL surface area swept in time Δt!`, 25, 500);
+
+  } else if (currentLab === 'cannon') {
+    const ecx = 410, ecy = 260, er = 120;
+    drawEarth(ecx, ecy, er, 0);
+
+    // Mountain peak
+    ctx.beginPath();
+    ctx.moveTo(ecx - 8, ecy - er);
+    ctx.lineTo(ecx + 8, ecy - er);
+    ctx.lineTo(ecx, ecy - er - 18);
+    ctx.fillStyle = '#8b4513';
+    ctx.fill();
+
+    // Physics step for ball
+    if (ball && ball.active) {
+      const dx = ecx - ball.x;
+      const dy = ecy - ball.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist <= er) {
+        ball.active = false;
+        ball.crashed = true;
+      } else {
+        const grav = 3300 / (dist * dist);
+        const ax = (dx / dist) * grav;
+        const ay = (dy / dist) * grav;
+
+        ball.vx += ax;
+        ball.vy += ay;
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+
+        trail.push({ x: ball.x, y: ball.y });
+        if (trail.length > 550) trail.shift();
+      }
+    }
+
+    // Draw trail
+    if (trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(trail[0].x, trail[0].y);
+      for (let i = 1; i < trail.length; i++) {
+        ctx.lineTo(trail[i].x, trail[i].y);
+      }
+      ctx.strokeStyle = ball && ball.crashed ? 'rgba(255, 68, 68, 0.75)' : 'rgba(0, 255, 136, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Draw cannonball
+    if (ball) {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = ball.crashed ? '#ff4444' : '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#00d4ff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+  } else if (currentLab === 'tides') {
+    const ecx = 360, ecy = 260, er = 75;
+
+    // Moon position
+    const mr = 22;
+    const moonDist = 280;
+    const mx = ecx + moonDist * Math.cos(moonAngle);
+    const my = ecy + moonDist * Math.sin(moonAngle);
+
+    // Tidal Bulge ellipse (stretched water layer)
+    ctx.save();
+    ctx.translate(ecx, ecy);
+    ctx.rotate(moonAngle);
+
+    const waterBulge = ctx.createRadialGradient(0, 0, er * 0.7, 0, 0, er * 1.35);
+    waterBulge.addColorStop(0, 'rgba(0, 212, 255, 0.1)');
+    waterBulge.addColorStop(0.85, 'rgba(0, 212, 255, 0.55)');
+    waterBulge.addColorStop(1, 'rgba(0, 212, 255, 0)');
+    ctx.fillStyle = waterBulge;
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, er + 32, er + 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#00d4ff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#00ff88';
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.fillText('Near High Tide', er + 4, -8);
+    ctx.fillText('Far High Tide', -er - 80, -8);
+    ctx.restore();
+
+    // Solid Earth in center
+    earthRotation += 0.008;
+    drawEarth(ecx, ecy, er, earthRotation);
+
+    // Moon
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    const moonGrad = ctx.createRadialGradient(mx - 5, my - 5, 2, mx, my, mr);
+    moonGrad.addColorStop(0, '#f0f0f0');
+    moonGrad.addColorStop(1, '#999999');
+    ctx.fillStyle = moonGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 13px Segoe UI';
+    ctx.fillText('🌕 MOON', mx - 22, my + 38);
+
+    // Gravitational pull arrow
+    drawVector(ecx, ecy, (mx - ecx) * 0.45, (my - ecy) * 0.45, '#ffd700', 'Moon Gravity Pull');
+  }
+
+  animId = requestAnimationFrame(loop);
+}
+
+// Clean View Toggle
+let isTextHidden = false;
+function toggleHideText() {
+  isTextHidden = !isTextHidden;
+  document.body.classList.toggle('hide-text-mode', isTextHidden);
+  const btn = document.getElementById('hideTextBtnGrav');
+  if (btn) {
+    btn.innerHTML = isTextHidden ? "👁️ Show All Text" : "👁️ Hide Text (Clean View)";
+    btn.style.background = isTextHidden ? "#00ff88" : "#ff6b35";
+    btn.style.color = isTextHidden ? "#050a1a" : "#ffffff";
+  }
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') toggleHideText();
+});
+
+// Initialise
+renderControls();
+resetLab();
+loop();
+</script>
+</body>
+</html>

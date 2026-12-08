@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Chemistry Laboratory | Realistic Mixtures & Solutions Experiment</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #000000; color: #fff; overflow: hidden; width: 100vw; height: 100vh; user-select: none; }
+
+  #webgl-canvas { width: 100%; height: 100%; display: block; position: absolute; top: 0; left: 0; z-index: 1; }
+
+  /* Top HUD Title Bar */
+  .hud-header {
+    position: absolute; top: 16px; left: 20px; z-index: 10;
+    pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #00d4ff, #0066ff); color: #030814; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 16px rgba(0, 212, 255, 0.6);
+  }
+  h1 { font-size: 22px; color: #fff; text-shadow: 0 0 20px rgba(0,212,255,0.7); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #8faecf; font-size: 13px; font-weight: 600; text-shadow: 0 0 12px rgba(0,0,0,0.9); }
+
+  /* Material Selector Bar (Top Center) */
+  .substance-bar {
+    position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 6px; background: rgba(6, 12, 22, 0.65); backdrop-filter: blur(14px);
+    border: 1px solid rgba(0, 212, 255, 0.35); border-radius: 30px; padding: 6px 10px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.9);
+  }
+  .sub-btn {
+    background: transparent; border: none; color: #9bb5d6; padding: 7px 14px; border-radius: 20px;
+    cursor: pointer; font-size: 12.5px; font-weight: 700; transition: all 0.25s ease;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sub-btn:hover { color: #fff; background: rgba(0, 212, 255, 0.2); }
+  .sub-btn.active {
+    background: linear-gradient(135deg, #00d4ff, #0077ff); color: #030814;
+    box-shadow: 0 0 18px rgba(0, 212, 255, 0.6);
+  }
+  .btn-clean {
+    background: rgba(255, 107, 53, 0.2); border: 1px solid #ff6b35; color: #ff8555;
+  }
+  .btn-clean:hover { background: #ff6b35; color: #fff; }
+  .btn-clean.active { background: #ff6b35; color: #fff; box-shadow: 0 0 18px rgba(255,107,53,0.7); }
+
+  /* Right Glassmorphism Control Panel */
+  .control-panel {
+    position: absolute; top: 16px; right: 20px; width: 340px; max-height: calc(100vh - 32px);
+    background: rgba(6, 12, 24, 0.45); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(0, 212, 255, 0.35); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.9); overflow-y: auto; z-index: 10;
+    transition: transform 0.3s ease;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00d4ff; border-radius: 4px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #ff6b35; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 11.5px; color: #9bb5d6; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12px; }
+  input[type="range"] { accent-color: #00d4ff; width: 100%; cursor: pointer; height: 5px; border-radius: 3px; }
+
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .btn {
+    padding: 8px 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 7px;
+    background: rgba(14, 28, 50, 0.55); color: #e8f4fd; cursor: pointer;
+    font-size: 11.5px; font-weight: 700; transition: all 0.2s ease; text-align: center;
+  }
+  .btn:hover { background: #00d4ff; color: #030814; box-shadow: 0 0 14px rgba(0,212,255,0.5); }
+  .btn.active { background: #ff6b35; color: #fff; border-color: #ff6b35; box-shadow: 0 0 14px rgba(255,107,53,0.6); }
+  .btn-accent { background: linear-gradient(135deg, #00d4ff, #0077ff); color: #030814; border: none; font-weight: 800; }
+  .btn-accent:hover { filter: brightness(1.2); box-shadow: 0 0 18px rgba(0,212,255,0.8); }
+
+  /* HUD Stat Cards */
+  .stat-card {
+    background: rgba(2, 6, 14, 0.55); backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 212, 255, 0.22); border-radius: 10px; padding: 10px 12px;
+  }
+  .stat-label { font-size: 10.5px; text-transform: uppercase; color: #8faecf; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-val { font-size: 16px; color: #00d4ff; font-weight: 800; font-family: monospace; margin-top: 2px; }
+  .stat-sub { font-size: 11px; color: #cbdbee; margin-top: 3px; line-height: 1.4; }
+
+  /* Bottom Explainer & Socratic Card */
+  .bottom-explainer {
+    position: absolute; bottom: 20px; left: 20px; width: 440px; max-width: calc(100vw - 400px);
+    background: rgba(6, 12, 22, 0.65); backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(255, 170, 0, 0.6); border-radius: 12px;
+    padding: 14px 18px; z-index: 10; box-shadow: 0 8px 32px rgba(0,0,0,0.9);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .explainer-title {
+    font-size: 13px; font-weight: 800; color: #ffaa00; display: flex; align-items: center;
+    gap: 6px; margin-bottom: 6px; letter-spacing: 0.5px;
+  }
+  .explainer-text { font-size: 12px; line-height: 1.5; color: #e2eaf5; }
+  .explainer-highlight { color: #00d4ff; font-weight: 700; }
+  .explainer-prompt {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    font-size: 11.5px; color: #ffd700; font-style: italic;
+  }
+
+  /* Camera Preset Buttons (Bottom Center) */
+  .cam-pill {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 15;
+    background: rgba(6, 12, 22, 0.65); backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 25px; padding: 4px 10px;
+    display: flex; gap: 6px; align-items: center;
+  }
+  .cam-btn {
+    background: transparent; border: none; color: #9bb5d6; font-size: 11.5px; font-weight: 700;
+    padding: 5px 12px; border-radius: 16px; cursor: pointer; transition: all 0.2s;
+  }
+  .cam-btn:hover { color: #fff; background: rgba(0,212,255,0.2); }
+  .cam-btn.active { background: #00d4ff; color: #030814; }
+
+  /* Clean View Mode: Hides Headers & Explanations */
+  body.hide-text-mode .hud-header,
+  body.hide-text-mode .bottom-explainer,
+  body.hide-text-mode .stat-sub,
+  body.hide-text-mode .explainer-prompt {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(12px) !important;
+  }
+
+  .key-hint {
+    position: absolute; bottom: 6px; right: 20px; z-index: 5;
+    font-size: 10px; color: rgba(255,255,255,0.4); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="hud-header">
+  <div class="hud-badge">Chemistry Unit 5 &bull; Real 3D Laboratory</div>
+  <h1>Glass of Water &amp; Mixture Simulator</h1>
+  <div class="hud-sub">Photorealistic 3D Glass &bull; Particle Physics &bull; Real-time Dissolving, Settling &amp; Tyndall Scattering</div>
+</div>
+
+<!-- Substance Selector Bar -->
+<div class="substance-bar">
+  <button class="sub-btn active" id="btn-salt" onclick="selectSubstance('salt')">🧂 Table Salt (NaCl)</button>
+  <button class="sub-btn" id="btn-sugar" onclick="selectSubstance('sugar')">🍬 Sugar Crystals</button>
+  <button class="sub-btn" id="btn-sand" onclick="selectSubstance('sand')">🏖️ Sand Grains</button>
+  <button class="sub-btn" id="btn-oil" onclick="selectSubstance('oil')">🫒 Vegetable Oil</button>
+  <button class="sub-btn" id="btn-milk" onclick="selectSubstance('milk')">🥛 Milk (Colloid)</button>
+  <button class="sub-btn" id="btn-foodcolor" onclick="selectSubstance('foodcolor')">🧪 Food Coloring</button>
+  <button class="sub-btn btn-clean" id="cleanViewBtn" onclick="toggleCleanView()">👁️ Hide Text</button>
+  <button class="sub-btn" onclick="toggleFullscreen()" style="color:#00ff88;">⛶ Fullscreen</button>
+</div>
+
+<!-- 3D Canvas -->
+<canvas id="webgl-canvas"></canvas>
+
+<!-- Right Glassmorphism Control Panel -->
+<div class="control-panel" id="ctrlPanel"></div>
+
+<!-- Bottom Explainer Box -->
+<div class="bottom-explainer" id="explainerCard"></div>
+
+<!-- Camera View Controls -->
+<div class="cam-pill">
+  <span style="font-size:11px; color:#6b8aa8; font-weight:700; margin-right:4px;">CAMERA:</span>
+  <button class="cam-btn active" onclick="setCameraView('front')">Eye Level</button>
+  <button class="cam-btn" onclick="setCameraView('top')">Top Down</button>
+  <button class="cam-btn" onclick="setCameraView('side')">Macro Close-up</button>
+  <button class="cam-btn" onclick="setCameraView('orbit')">Free Orbit</button>
+</div>
+
+<div class="key-hint">Keyboard: [H] Hide Text &bull; [F] Fullscreen &bull; [Space] Stir Glass &bull; [R] Reset Glass</div>
+
+<!-- Local Script Load with CDN Fallback -->
+<script src="assets/lib/three.min.js"></script>
+<script src="assets/lib/OrbitControls.js"></script>
+<script>
+  if (typeof THREE === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+  }
+</script>
+
+<script>
+// ============================================================================
+// REALISTIC 3D CHEMISTRY LABORATORY SIMULATION
+// ============================================================================
+
+let scene, camera, renderer, controls;
+let clock = new THREE.Clock();
+let cleanViewMode = false;
+let isPaused = false;
+let audioCtx = null;
+
+// Lab Scene Meshes
+let labTable, glassMesh, waterMesh, stirringRodMesh, laserMesh, laserBeamLine;
+let spoonMesh, spoonGroup;
+let glassGroup; // Hierarchical root containing the glass and its contents
+
+// Interactive Glass Drag & Move State
+let isDraggingGlass = false;
+let dragPlane = null;
+let raycaster = new THREE.Raycaster();
+let mouse = new THREE.Vector2();
+let dragOffset = new THREE.Vector3();
+let glassPos = { x: 0, z: 0 };
+let moveMode = 'drag'; // 'drag' or 'orbit'
+
+// Active Simulation State
+let currentSubstance = 'salt';
+let dyeColorHex = 0xff0055; // Default vibrant crimson food dye
+let dyeColorName = 'Crimson Red';
+let waterTemp = 25; // deg C
+let isStirring = false;
+let stirSpeed = 0;
+let laserActive = false;
+let addedSpoons = 0;
+let spoonPourAnim = 0; // Animation timer for spoon pouring
+
+// Particle & Fluid Systems
+let activeParticles = []; // For solid grains (salt, sugar, sand)
+let dissolvedIons = [];   // Microscopic dissolved particles
+let oilLayerMesh = null;
+let oilDroplets = [];
+let milkCloudMesh = null;
+let dyeCloudMesh = null;
+
+// Substance Database Definitions
+const SUBSTANCES = {
+  salt: {
+    name: 'Table Salt (NaCl)',
+    type: 'Homogeneous Solution',
+    family: 'homo',
+    dissolves: true,
+    color: 0xffffff,
+    grainSize: 0.12,
+    density: 2.16, // heavier than water -> sinks then dissolves
+    settles: false,
+    tyndall: false,
+    waterTint: 0x00d4ff,
+    description: 'Polar table salt crystals break down completely into individual Na+ and Cl- ions surrounded by water hydration cages. Forms a 100% transparent homogeneous solution.'
+  },
+  sugar: {
+    name: 'Sugar (Sucrose)',
+    type: 'Homogeneous Solution',
+    family: 'homo',
+    dissolves: true,
+    color: 0xfff0dd,
+    grainSize: 0.18,
+    density: 1.59,
+    settles: false,
+    tyndall: false,
+    waterTint: 0x00d4ff,
+    description: 'Sugar molecules dissolve smoothly as water breaks intermolecular hydrogen bonds. Solution stays crystal clear.'
+  },
+  sand: {
+    name: 'Beach Sand (SiO2)',
+    type: 'Heterogeneous Suspension',
+    family: 'hetero',
+    dissolves: false,
+    color: 0xd2a679,
+    grainSize: 0.22,
+    density: 2.65, // very heavy -> rapidly sinks to bottom!
+    settles: true,
+    tyndall: false,
+    waterTint: 0x00d4ff,
+    description: 'Sand is completely insoluble in water! Grains sink straight to the glass floor. You can easily pick the grains apart or filter them with paper.'
+  },
+  oil: {
+    name: 'Vegetable Oil',
+    type: 'Heterogeneous Immiscible Blend',
+    family: 'hetero',
+    dissolves: false,
+    color: 0xffbb00,
+    grainSize: 0.35,
+    density: 0.92, // lighter than water -> floats to the top!
+    settles: true,
+    tyndall: false,
+    waterTint: 0x00d4ff,
+    description: 'Oil is non-polar and less dense than water (0.92 g/cm³). Water molecules repel oil, causing it to float to the top into a distinct golden layer.'
+  },
+  milk: {
+    name: 'Fresh Whole Milk',
+    type: 'Colloid (Liquid-in-Liquid Emulsion)',
+    family: 'colloid',
+    dissolves: false,
+    color: 0xffffff,
+    grainSize: 0.08,
+    density: 1.03,
+    settles: false,
+    tyndall: true,
+    waterTint: 0xeef4fa,
+    description: 'Milk is a colloid! Microscopic fat and protein droplets stay permanently suspended. Notice how it scatters the red laser beam (Tyndall Effect)!'
+  },
+  foodcolor: {
+    name: 'Concentrated Food Dye',
+    type: 'Homogeneous Liquid Blend',
+    family: 'homo',
+    dissolves: true,
+    color: 0xff0055,
+    grainSize: 0.12,
+    density: 1.02,
+    settles: false,
+    tyndall: false,
+    waterTint: 0xff0055,
+    description: 'Concentrated liquid dye spreads through the water via spontaneous molecular diffusion. Watch it create blooming color tendrils and uniformly tint the entire volume!'
+  }
+};
+
+// ============================================================================
+// INITIALIZATION & SCENE SETUP
+// ============================================================================
+function init() {
+  const canvas = document.getElementById('webgl-canvas');
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x000000, 0.018);
+
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 10, 22);
+
+  renderer = new THREE.WebGLRenderer({
+    canvas: canvas,
+    antialias: true,
+    powerPreference: "high-performance"
+  });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.35;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.maxDistance = 45;
+  controls.minDistance = 6;
+  controls.maxPolarAngle = Math.PI / 2 + 0.05; // Don't look under the table
+
+  // Realistic Studio Lighting
+  setupLighting();
+
+  // Build 3D Realistic Environment (Table, Glass, Water, Stirrer, Laser)
+  buildEnvironment();
+
+  // Render UI Panels
+  updateUI();
+
+  // Event Listeners
+  window.addEventListener('resize', onWindowResize);
+  window.addEventListener('keydown', handleKeybindings);
+  
+  // Interactive Drag & Move Glass Events
+  const canvasEl = renderer.domElement;
+  canvasEl.addEventListener('pointerdown', onPointerDown);
+  canvasEl.addEventListener('pointermove', onPointerMove);
+  canvasEl.addEventListener('pointerup', onPointerUp);
+
+  // Animation Loop
+  animate();
+
+// ============================================================================
+// DRAG & MOVE GLASS INTERACTION (DIRECT MOUSE / TOUCH DRAG)
+// ============================================================================
+function onPointerDown(event) {
+  if (event.button !== 0) return; // Only left mouse button
+
+  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(glassGroup.children, true);
+
+  if (intersects.length > 0) {
+    // Clicked on the glass or its contents!
+    isDraggingGlass = true;
+    controls.enabled = false; // Temporarily disable camera rotation while dragging
+
+    // Calculate intersection with the table plane
+    const planeIntersect = new THREE.Vector3();
+    raycaster.ray.intersectPlane(dragPlane, planeIntersect);
+    dragOffset.copy(glassGroup.position).sub(planeIntersect);
+    document.body.style.cursor = 'grabbing';
+    playTone(300, 'sine', 0.1);
+  }
+}
+
+function onPointerMove(event) {
+  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+
+  if (isDraggingGlass) {
+    const planeIntersect = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
+      const newPos = planeIntersect.add(dragOffset);
+
+      // Clamp position within table boundaries
+      const maxTableX = 14.0;
+      const maxTableZ = 10.0;
+      glassGroup.position.x = Math.max(-maxTableX, Math.min(maxTableX, newPos.x));
+      glassGroup.position.z = Math.max(-maxTableZ, Math.min(maxTableZ, newPos.z));
+
+      // Update position HUD badge
+      const xBadge = document.getElementById('glassPosX');
+      const zBadge = document.getElementById('glassPosZ');
+      if (xBadge) xBadge.innerText = glassGroup.position.x.toFixed(1);
+      if (zBadge) zBadge.innerText = glassGroup.position.z.toFixed(1);
+
+      // Update Laser Beam Intersect Target
+      updateLaserBeamAlignment();
+    }
+  } else {
+    // Hover cursor indicator
+    const intersects = raycaster.intersectObjects(glassGroup.children, true);
+    if (intersects.length > 0) {
+      document.body.style.cursor = 'grab';
+    } else {
+      document.body.style.cursor = 'default';
+    }
+  }
+}
+
+function onPointerUp() {
+  if (isDraggingGlass) {
+    isDraggingGlass = false;
+    controls.enabled = true; // Re-enable orbit controls
+    document.body.style.cursor = 'default';
+    playTone(380, 'sine', 0.12);
+  }
+}
+
+function setGlassPosition(x, z) {
+  glassGroup.position.x = x;
+  glassGroup.position.z = z;
+  const xBadge = document.getElementById('glassPosX');
+  const zBadge = document.getElementById('glassPosZ');
+  if (xBadge) xBadge.innerText = x.toFixed(1);
+  if (zBadge) zBadge.innerText = z.toFixed(1);
+  updateLaserBeamAlignment();
+  playTone(350, 'sine', 0.1);
+}
+
+function resetGlassPosition() {
+  setGlassPosition(0, 0);
+}
+
+function updateLaserBeamAlignment() {
+  if (!laserBeamLine) return;
+  // If glass is in line with laser (Y ~ 3.8, X between -8.5 and 12, Z close to 0)
+  const gz = glassGroup.position.z;
+  const gx = glassGroup.position.x;
+  
+  // Aim laser straight across table through current glass location
+  const pts = [new THREE.Vector3(-8.5, 3.8, 0), new THREE.Vector3(12, 3.8, 0)];
+  laserBeamLine.geometry.setFromPoints(pts);
+}
+
+}
+
+// ============================================================================
+// STUDIO LIGHTING (REFLECTIONS & CAUSTICS)
+// ============================================================================
+function setupLighting() {
+  // Ambient Light
+  const ambLight = new THREE.AmbientLight(0x0a1424, 0.9);
+  scene.add(ambLight);
+
+  // Overhead Key Spot Light for Glass Caustics
+  const keyLight = new THREE.SpotLight(0xffffff, 2.8, 40, Math.PI / 4, 0.4, 1.2);
+  keyLight.position.set(5, 18, 10);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 2048;
+  keyLight.shadow.mapSize.height = 2048;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  // Soft Cyan Rim Light for Glass Silhouette
+  const rimLight = new THREE.PointLight(0x00d4ff, 1.8, 30);
+  rimLight.position.set(-12, 12, -8);
+  scene.add(rimLight);
+
+  // Warm Fill Light for Lab Table
+  const fillLight = new THREE.PointLight(0xffaa55, 1.0, 25);
+  fillLight.position.set(10, 4, -6);
+  scene.add(fillLight);
+}
+
+// ============================================================================
+// BUILD 3D ENVIRONMENT (REALISTIC GLASS & WATER)
+// ============================================================================
+function buildEnvironment() {
+  // 1. Dark Granite / Epoxy Laboratory Table
+  const tableGeom = new THREE.BoxGeometry(40, 1.2, 30);
+  const tableMat = new THREE.MeshStandardMaterial({
+    color: 0x060910,
+    roughness: 0.25,
+    metalness: 0.4
+  });
+  labTable = new THREE.Mesh(tableGeom, tableMat);
+  labTable.position.y = -0.6;
+  labTable.receiveShadow = true;
+  scene.add(labTable);
+
+  // Table Grid / Tile Accents
+  const gridHelper = new THREE.GridHelper(30, 20, 0x00d4ff, 0x112238);
+  gridHelper.position.y = 0.01;
+  scene.add(gridHelper);
+
+  // Create Parent Glass Group for Complete Translational Movement
+  glassGroup = new THREE.Group();
+  glassGroup.position.set(0, 0, 0);
+  scene.add(glassGroup);
+
+  // Invisible drag plane aligned with table surface (Y = 0)
+  dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  // 2. Realistic Cylindrical Drinking Glass / Beaker
+  const glassRadius = 3.2;
+  const glassHeight = 8.5;
+
+  // Outer Glass Body
+  const glassGeom = new THREE.CylinderGeometry(glassRadius, glassRadius * 0.9, glassHeight, 48, 1, true);
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.05,
+    metalness: 0.2,
+    side: THREE.DoubleSide
+  });
+  glassMesh = new THREE.Mesh(glassGeom, glassMat);
+  glassMesh.position.y = glassHeight / 2;
+  glassMesh.castShadow = true;
+  glassMesh.userData.isGlass = true;
+  glassGroup.add(glassMesh);
+
+  // Solid Glass Base
+  const baseGeom = new THREE.CylinderGeometry(glassRadius * 0.9, glassRadius * 0.9, 0.5, 48);
+  const baseMesh = new THREE.Mesh(baseGeom, glassMat);
+  baseMesh.position.y = 0.25;
+  baseMesh.userData.isGlass = true;
+  glassGroup.add(baseMesh);
+
+  // Glass Rim Torus (Smooth Lip)
+  const rimGeom = new THREE.TorusGeometry(glassRadius, 0.1, 16, 48);
+  rimGeom.rotateX(Math.PI / 2);
+  const rimMesh = new THREE.Mesh(rimGeom, glassMat);
+  rimMesh.position.y = glassHeight;
+  rimMesh.userData.isGlass = true;
+  glassGroup.add(rimMesh);
+
+  // 3. Clear Water Cylinder inside Glass (Multi-layer liquid shading)
+  const waterRadius = glassRadius * 0.92;
+  const waterHeight = glassHeight * 0.72; // Fill 72% of glass
+  const waterGeom = new THREE.CylinderGeometry(waterRadius, waterRadius * 0.95, waterHeight, 48);
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x00c8ff,
+    transparent: true,
+    opacity: 0.42,
+    roughness: 0.1,
+    metalness: 0.1
+  });
+  waterMesh = new THREE.Mesh(waterGeom, waterMat);
+  waterMesh.position.y = waterHeight / 2 + 0.45;
+  waterMesh.userData.isGlass = true;
+  glassGroup.add(waterMesh);
+
+  // 4. Glass Stirring Rod
+  const rodGeom = new THREE.CylinderGeometry(0.18, 0.18, 11, 24);
+  const rodMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.55,
+    roughness: 0.1,
+    transmission: 0.9,
+    ior: 1.48
+  });
+  stirringRodMesh = new THREE.Mesh(rodGeom, rodMat);
+  stirringRodMesh.position.set(1.4, 5.5, 0.5);
+  stirringRodMesh.rotation.z = -0.22;
+  stirringRodMesh.rotation.x = 0.15;
+  glassGroup.add(stirringRodMesh);
+
+  // 5. Laser Pointer & Target Wall
+  const laserGeom = new THREE.BoxGeometry(1.2, 1.2, 5.0);
+  const laserMat = new THREE.MeshStandardMaterial({ color: 0x1a2230, metalness: 0.8, roughness: 0.3 });
+  laserMesh = new THREE.Mesh(laserGeom, laserMat);
+  laserMesh.position.set(-11, 3.8, 0);
+  laserMesh.rotation.y = Math.PI / 2;
+  scene.add(laserMesh);
+
+  // Red Laser Beam Line
+  const beamPts = [new THREE.Vector3(-8.5, 3.8, 0), new THREE.Vector3(12, 3.8, 0)];
+  const beamGeom = new THREE.BufferGeometry().setFromPoints(beamPts);
+  const beamMat = new THREE.LineBasicMaterial({ color: 0xff0033, linewidth: 3, transparent: true, opacity: 0.9 });
+  laserBeamLine = new THREE.Line(beamGeom, beamMat);
+  laserBeamLine.visible = false;
+  scene.add(laserBeamLine);
+
+  // Laser Wall Target
+  const targetGeom = new THREE.BoxGeometry(0.6, 6, 6);
+  const targetMat = new THREE.MeshStandardMaterial({ color: 0x080f1a, roughness: 0.8 });
+  const targetWall = new THREE.Mesh(targetGeom, targetMat);
+  targetWall.position.set(12, 3.8, 0);
+  scene.add(targetWall);
+
+  // 6. Chemical Spoon / Spatula
+  spoonGroup = new THREE.Group();
+  const handleGeom = new THREE.CylinderGeometry(0.12, 0.12, 7, 16);
+  handleGeom.rotateZ(Math.PI / 3);
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.9, roughness: 0.2 });
+  const handle = new THREE.Mesh(handleGeom, handleMat);
+
+  const bowlGeom = new THREE.SphereGeometry(0.8, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+  bowlGeom.rotateX(Math.PI);
+  const bowl = new THREE.Mesh(bowlGeom, handleMat);
+  bowl.position.set(3.2, 0, 0);
+
+  spoonGroup.add(handle);
+  spoonGroup.add(bowl);
+  spoonGroup.position.set(0, 11, 0);
+  spoonGroup.visible = false;
+  glassGroup.add(spoonGroup);
+}
+
+// ============================================================================
+// EXPERIMENT ACTIONS: ADDING SUBSTANCES & PARTICLES
+// ============================================================================
+function selectSubstance(subKey) {
+  currentSubstance = subKey;
+  document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(`btn-${subKey}`);
+  if (btn) btn.classList.add('active');
+
+  updateUI();
+  playTone(400, 'sine', 0.15);
+}
+
+function addSpoonful() {
+  addedSpoons++;
+  const sub = SUBSTANCES[currentSubstance];
+
+  // Animate Spoon Pouring
+  spoonGroup.visible = true;
+  spoonGroup.position.set(1.5, 9.8, 0);
+  spoonGroup.rotation.z = 0.4;
+  spoonPourAnim = 1.0;
+
+  // Spawn Physical 3D Particles at top of glass
+  const particleCount = (currentSubstance === 'oil' || currentSubstance === 'milk') ? 120 : 80;
+  const radiusRange = 2.0;
+
+  for (let i = 0; i < particleCount; i++) {
+    const geom = new THREE.SphereGeometry(sub.grainSize * (0.8 + Math.random() * 0.4), 8, 8);
+    const pColor = (currentSubstance === 'foodcolor') ? dyeColorHex : sub.color;
+    const mat = new THREE.MeshStandardMaterial({
+      color: pColor,
+      roughness: sub.dissolves ? 0.3 : 0.8,
+      metalness: 0.1
+    });
+    const pMesh = new THREE.Mesh(geom, mat);
+
+    // Initial position above water surface
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * radiusRange;
+    pMesh.position.set(
+      Math.cos(angle) * r,
+      7.0 + Math.random() * 2.0,
+      Math.sin(angle) * r
+    );
+
+    glassGroup.add(pMesh);
+
+    activeParticles.push({
+      mesh: pMesh,
+      substance: currentSubstance,
+      vx: (Math.random() - 0.5) * 0.04,
+      vy: - (0.05 + Math.random() * 0.08),
+      vz: (Math.random() - 0.5) * 0.04,
+      life: 1.0,
+      settled: false,
+      dissolving: sub.dissolves
+    });
+  }
+
+  // Handle Liquid Oil Layer Formation
+  if (currentSubstance === 'oil') {
+    createOrGrowOilLayer();
+  }
+
+  // Handle Colloid Milk Cloud
+  if (currentSubstance === 'milk') {
+    createOrGrowMilkCloud();
+  }
+
+  // Handle Food Dye Diffusion
+  if (currentSubstance === 'foodcolor') {
+    createOrGrowDyeCloud();
+  }
+
+  updateUI();
+  playTone(520, 'triangle', 0.2);
+}
+
+function createOrGrowOilLayer() {
+  if (!oilLayerMesh) {
+    const oilGeom = new THREE.CylinderGeometry(2.9, 2.9, 0.6, 48);
+    const oilMat = new THREE.MeshStandardMaterial({
+      color: 0xffaa00,
+      transparent: true,
+      opacity: 0.82,
+      roughness: 0.15,
+      metalness: 0.1
+    });
+    oilLayerMesh = new THREE.Mesh(oilGeom, oilMat);
+    oilLayerMesh.position.set(0, 6.3, 0); // Floats at very top of water
+    glassGroup.add(oilLayerMesh);
+  } else {
+    // Thicken layer
+    oilLayerMesh.scale.y = Math.min(2.5, oilLayerMesh.scale.y + 0.4);
+    oilLayerMesh.position.y = 6.3 + (oilLayerMesh.scale.y - 1) * 0.2;
+  }
+}
+
+function createOrGrowMilkCloud() {
+  // Turn water translucent white milky emulsion
+  waterMesh.material.color.setHex(0xeef4fa);
+  waterMesh.material.opacity = Math.min(0.85, waterMesh.material.opacity + 0.15);
+  waterMesh.material.roughness = 0.35;
+}
+
+function createOrGrowDyeCloud() {
+  // Directly tint the water mesh to the chosen dye color
+  const targetColor = new THREE.Color(dyeColorHex);
+  waterMesh.material.color.copy(targetColor);
+  waterMesh.material.opacity = Math.min(0.85, 0.45 + addedSpoons * 0.12);
+
+  // Spawn blooming diffusion tendrils inside the water
+  const tendrilCount = 60;
+  for (let i = 0; i < tendrilCount; i++) {
+    const tGeom = new THREE.SphereGeometry(0.14 + Math.random() * 0.16, 8, 8);
+    const tMat = new THREE.MeshStandardMaterial({
+      color: dyeColorHex,
+      transparent: true,
+      opacity: 0.8,
+      roughness: 0.4
+    });
+    const tMesh = new THREE.Mesh(tGeom, tMat);
+    tMesh.position.set(
+      (Math.random() - 0.5) * 1.5,
+      6.0 - Math.random() * 0.8,
+      (Math.random() - 0.5) * 1.5
+    );
+    glassGroup.add(tMesh);
+    activeParticles.push({
+      mesh: tMesh,
+      substance: 'foodcolor',
+      vx: (Math.random() - 0.5) * 0.05,
+      vy: - (0.015 + Math.random() * 0.03), // Gentle sinking diffusion
+      vz: (Math.random() - 0.5) * 0.05,
+      life: 1.0,
+      settled: false,
+      dissolving: true
+    });
+  }
+}
+
+function setDyeColor(hex, name) {
+  dyeColorHex = hex;
+  dyeColorName = name;
+  SUBSTANCES.foodcolor.color = hex;
+  SUBSTANCES.foodcolor.waterTint = hex;
+  if (currentSubstance === 'foodcolor' && addedSpoons > 0) {
+    waterMesh.material.color.setHex(hex);
+  }
+  updateUI();
+  playTone(500, 'sine', 0.15);
+}
+
+function toggleStir() {
+  isStirring = !isStirring;
+  updateUI();
+  playTone(isStirring ? 340 : 220, 'sine', 0.2);
+}
+
+function toggleLaser() {
+  laserActive = !laserActive;
+  laserBeamLine.visible = laserActive;
+  updateUI();
+  playTone(laserActive ? 680 : 280, 'sawtooth', 0.15);
+}
+
+function resetGlass() {
+  // Clear all particles
+  activeParticles.forEach(p => scene.remove(p.mesh));
+  activeParticles = [];
+
+  // Remove oil layer
+  if (oilLayerMesh) {
+    glassGroup.remove(oilLayerMesh);
+    oilLayerMesh = null;
+  }
+
+  // Restore clear pristine water
+  waterMesh.material.color.setHex(0x00d4ff);
+  waterMesh.material.opacity = 0.38;
+  waterMesh.material.roughness = 0.02;
+
+  addedSpoons = 0;
+  isStirring = false;
+  spoonGroup.visible = false;
+  updateUI();
+  playTone(440, 'sine', 0.25);
+}
+
+// ============================================================================
+// DYNAMIC UI RENDERING (GLASSMORHISM PANELS)
+// ============================================================================
+function updateUI() {
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+function renderControlsPanel() {
+  const panel = document.getElementById('ctrlPanel');
+  const sub = SUBSTANCES[currentSubstance];
+
+  panel.innerHTML = `
+    <div class="ctrl-title">🧪 3D Laboratory Controls</div>
+
+    <div class="ctrl-group">
+      <label>Selected Substance <span class="val-badge" style="color:#00d4ff;">${sub.name}</span></label>
+      <div style="font-size:11.5px; color:#cbdbee; line-height:1.35;">${sub.description}</div>
+    </div>
+
+    <div class="btn-grid" style="margin-top:4px;">
+      <button class="btn btn-accent" onclick="addSpoonful()">
+        ${currentSubstance==='foodcolor'?'💧 Add Drops of Dye':'🥄 Add Spoonful (+10g)'}
+      </button>
+      <button class="btn ${isStirring?'active':''}" onclick="toggleStir()">
+        ${isStirring ? '🌀 Stirring: ON' : '⏸️ Stirring: OFF'}
+      </button>
+    </div>
+
+    ${currentSubstance === 'foodcolor' ? `
+    <div class="ctrl-title" style="margin-top:6px;">🎨 Select Dye Color</div>
+    <div class="btn-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
+      <button class="btn" onclick="setDyeColor(0xff0055, 'Crimson Red')" style="background:#ff0055; color:#fff; border:none; font-weight:800;">Red</button>
+      <button class="btn" onclick="setDyeColor(0x0066ff, 'Cobalt Blue')" style="background:#0066ff; color:#fff; border:none; font-weight:800;">Blue</button>
+      <button class="btn" onclick="setDyeColor(0x00dd55, 'Emerald Green')" style="background:#00bb44; color:#fff; border:none; font-weight:800;">Green</button>
+      <button class="btn" onclick="setDyeColor(0xffaa00, 'Sunset Amber')" style="background:#ffaa00; color:#000; border:none; font-weight:800;">Amber</button>
+      <button class="btn" onclick="setDyeColor(0x9900ff, 'Neon Purple')" style="background:#8800ee; color:#fff; border:none; font-weight:800;">Purple</button>
+      <button class="btn" onclick="setDyeColor(0x00f0ff, 'Electric Cyan')" style="background:#00d4ff; color:#000; border:none; font-weight:800;">Cyan</button>
+    </div>
+    ` : ''}
+
+    <div class="ctrl-title" style="margin-top:6px;">✋ Move Glass on Table</div>
+    <div class="ctrl-group">
+      <label>Slide Left / Right (X) <span class="val-badge" id="glassPosX">${glassGroup?glassGroup.position.x.toFixed(1):'0.0'}</span></label>
+      <input type="range" min="-12" max="12" step="0.5" value="${glassGroup?glassGroup.position.x:0}" oninput="setGlassPosition(parseFloat(this.value), glassGroup.position.z)">
+    </div>
+    <div class="ctrl-group">
+      <label>Slide Forward / Back (Z) <span class="val-badge" id="glassPosZ">${glassGroup?glassGroup.position.z.toFixed(1):'0.0'}</span></label>
+      <input type="range" min="-8" max="8" step="0.5" value="${glassGroup?glassGroup.position.z:0}" oninput="setGlassPosition(glassGroup.position.x, parseFloat(this.value))">
+    </div>
+    <div class="btn-grid">
+      <button class="btn" onclick="setGlassPosition(0, 0)">🎯 Center Table</button>
+      <button class="btn" onclick="setGlassPosition(4, -2)">🔬 Side Station</button>
+    </div>
+    <div style="font-size:10.5px; color:#00ff88; font-weight:700; margin-top:-2px;">💡 TIP: You can directly click &amp; drag the glass with your mouse!</div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Thermal Control</div>
+    <div class="ctrl-group">
+      <label>Water Temperature <span class="val-badge" id="tempBadge">${waterTemp}°C</span></label>
+      <input type="range" min="5" max="95" step="5" value="${waterTemp}" oninput="waterTemp=parseInt(this.value); document.getElementById('tempBadge').innerText=this.value+'°C';">
+    </div>
+
+    <div class="ctrl-title" style="margin-top:6px;">Optical Tools</div>
+    <div class="btn-grid">
+      <button class="btn ${laserActive?'active':''}" onclick="toggleLaser()" style="border-color:#ff0033; color:${laserActive?'#fff':'#ff4d4d'};">
+        ${laserActive ? '🔴 Laser Pointer: ON' : '⚫ Laser: OFF'}
+      </button>
+      <button class="btn" onclick="resetGlass()">🧹 Rinse Glass</button>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Mixture Classification</div>
+      <div class="stat-val" style="font-size:14px; color:${sub.family==='homo'?'#00ff88':'#ffaa00'};">
+        ${sub.type.toUpperCase()}
+      </div>
+      <div class="stat-sub">
+        ${sub.family === 'homo' 
+          ? 'Molecules evenly distributed throughout. Looks completely transparent and uniform.' 
+          : (sub.family === 'colloid' ? 'Colloid: Permanently suspended droplets scatter light (Tyndall Effect).' : 'Heterogeneous: Insoluble ingredients remain visibly separate.')}
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Physical Behavior In Water</div>
+      <div class="stat-sub">
+        &bull; <strong>Density:</strong> ${sub.density} g/cm³ (${sub.density < 1.0 ? 'Floats on water!' : 'Sinks into liquid'})<br>
+        &bull; <strong>Solubility:</strong> ${sub.dissolves ? 'Soluble (Forms true solution)' : 'Insoluble (Forms suspension/layer)'}<br>
+        &bull; <strong>Spoons added:</strong> ${addedSpoons} scoops in glass
+      </div>
+    </div>
+  `;
+}
+
+function renderExplainerCard() {
+  const card = document.getElementById('explainerCard');
+  const sub = SUBSTANCES[currentSubstance];
+
+  card.innerHTML = `
+    <div class="explainer-title">🔬 Teacher's Live Lab Companion</div>
+    <div class="explainer-text">
+      <strong>Active Test:</strong> Adding <span class="explainer-highlight">${sub.name}</span> into pure water.<br>
+      ${sub.family === 'homo'
+        ? `Water molecules attack the crystal with thermal kinetic energy. When stirred, dissolving accelerates 5x faster because fresh solvent rushes in.`
+        : (sub.family === 'colloid'
+          ? `Milk contains microscopic fat droplets. Click <strong>'🔴 Laser Pointer: ON'</strong> to witness the luminous <strong>Tyndall Effect</strong> light up!`
+          : `Because ${sub.name} cannot form hydrogen bonds with water, it stays completely separate. Notice how density determines whether it sinks (sand) or floats (oil)!`)}
+    </div>
+    <div class="explainer-prompt">
+      📢 <strong>Ask Your Students:</strong> "${sub.family === 'homo' ? 'Can we get this solute back? (Yes, through evaporation!)' : (currentSubstance === 'oil' ? 'Why does oil always float above water? (Density 0.92 < 1.0!)' : 'Can we filter this mixture with paper?')}"
+    </div>
+  `;
+}
+
+// Camera Preset Switchers
+function setCameraView(preset) {
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  if (preset === 'front') {
+    camera.position.set(0, 5.5, 17);
+    controls.target.set(0, 4.2, 0);
+  } else if (preset === 'top') {
+    camera.position.set(0, 22, 0.01);
+    controls.target.set(0, 4, 0);
+  } else if (preset === 'side') {
+    camera.position.set(6.5, 4.0, 7.5);
+    controls.target.set(0, 3.8, 0);
+  } else { // orbit
+    camera.position.set(10, 12, 18);
+    controls.target.set(0, 4, 0);
+  }
+  controls.update();
+}
+
+// Clean View & Fullscreen
+function toggleCleanView() {
+  cleanViewMode = !cleanViewMode;
+  document.body.classList.toggle('hide-text-mode', cleanViewMode);
+  const btn = document.getElementById('cleanViewBtn');
+  if (btn) {
+    btn.classList.toggle('active', cleanViewMode);
+    btn.innerText = cleanViewMode ? '👁️ Show Text' : '👁️ Hide Text';
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+}
+
+function handleKeybindings(e) {
+  if (e.key === 'h' || e.key === 'H') toggleCleanView();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  if (e.key === ' ') toggleStir();
+  if (e.key === 'r' || e.key === 'R') resetGlass();
+}
+
+// Sound Synthesis
+function playTone(freq, type = 'sine', duration = 0.15) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+// ============================================================================
+// ANIMATION & PHYSICS INTEGRATION
+// ============================================================================
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = clock.getDelta();
+
+  if (!isPaused) {
+    // Retract spoon smoothly after pouring
+    if (spoonPourAnim > 0) {
+      spoonPourAnim -= delta * 1.5;
+      spoonGroup.rotation.z = Math.sin(spoonPourAnim * Math.PI) * 0.6;
+      if (spoonPourAnim <= 0) {
+        spoonGroup.visible = false;
+      }
+    }
+
+    // 1. Stirring Rod Animation & Water Vortex
+    if (isStirring) {
+      stirSpeed = Math.min(4.0, stirSpeed + delta * 3);
+      const t = Date.now() * 0.006 * stirSpeed;
+      stirringRodMesh.position.x = Math.cos(t) * 1.5;
+      stirringRodMesh.position.z = Math.sin(t) * 1.5;
+      stirringRodMesh.rotation.z = -0.22 + Math.cos(t) * 0.1;
+
+      // Rotate water mesh subtly
+      waterMesh.rotation.y += 0.02 * stirSpeed;
+    } else {
+      stirSpeed = Math.max(0, stirSpeed - delta * 2);
+    }
+
+    // 2. Physical Particle Integration (Gravity, Buoyancy, Dissolving, Settling)
+    const dissolveRate = (0.008 + (waterTemp / 1500) + (stirSpeed * 0.015));
+    const waterFloorY = 0.8;
+    const waterSurfaceY = 6.4;
+
+    for (let i = activeParticles.length - 1; i >= 0; i--) {
+      const p = activeParticles[i];
+      const pos = p.mesh.position;
+
+      // Swirling vortex drag if stirring
+      if (stirSpeed > 0 && pos.y < waterSurfaceY) {
+        const dx = pos.x;
+        const dz = pos.z;
+        p.vx += (-dz * 0.02 * stirSpeed);
+        p.vz += (dx * 0.02 * stirSpeed);
+      }
+
+      // Air fall vs water drag
+      if (pos.y > waterSurfaceY) {
+        // Falling through air
+        p.vy -= 9.8 * delta * 0.08;
+      } else {
+        // Inside water: buoyancy depends on density!
+        const sub = SUBSTANCES[p.substance];
+        if (sub.density < 1.0) {
+          // Floats upward (Oil)!
+          p.vy = Math.min(0.06, p.vy + 0.08 * delta);
+        } else {
+          // Sinks downward (Sand, Salt, Sugar)
+          const terminalVelocity = sub.density > 2.0 ? -0.04 : -0.025;
+          p.vy = Math.max(terminalVelocity, p.vy - 0.05 * delta);
+        }
+
+        // Dissolving physics
+        if (p.dissolving) {
+          p.life -= dissolveRate;
+          p.mesh.scale.set(p.life, p.life, p.life);
+
+          if (p.life <= 0.05) {
+            glassGroup.remove(p.mesh);
+            activeParticles.splice(i, 1);
+            continue;
+          }
+        }
+      }
+
+      pos.x += p.vx;
+      pos.y += p.vy;
+      pos.z += p.vz;
+
+      // Cylinder glass boundary containment
+      const distFromCenter = Math.sqrt(pos.x * pos.x + pos.z * pos.z);
+      const maxR = 2.8;
+      if (distFromCenter > maxR) {
+        pos.x = (pos.x / distFromCenter) * maxR;
+        pos.z = (pos.z / distFromCenter) * maxR;
+        p.vx *= -0.4;
+        p.vz *= -0.4;
+      }
+
+      // Glass bottom floor collision (Settling for insoluble sand!)
+      if (pos.y <= waterFloorY) {
+        pos.y = waterFloorY;
+        p.vy = 0;
+        p.vx *= 0.8;
+        p.vz *= 0.8;
+        p.settled = true;
+      }
+
+      // Surface float limit for oil droplets
+      if (SUBSTANCES[p.substance].density < 1.0 && pos.y >= waterSurfaceY) {
+        pos.y = waterSurfaceY;
+        p.vy = 0;
+      }
+    }
+
+    // 3. Laser Beam Dynamic Aiming & Scattering Visualization
+    if (laserActive) {
+      // Re-aim laser from emitter through the glass center to the back wall
+      const emitterPos = new THREE.Vector3(-11, 3.8, 0);
+      const glassWorldPos = new THREE.Vector3();
+      glassMesh.getWorldPosition(glassWorldPos);
+
+      // Ray passes through glass
+      const dir = glassWorldPos.clone().sub(emitterPos).normalize();
+      const beamEnd = emitterPos.clone().add(dir.multiplyScalar(28));
+      
+      const beamPts = [emitterPos, beamEnd];
+      laserBeamLine.geometry.setFromPoints(beamPts);
+
+      if (currentSubstance === 'milk') {
+        // Colloid Tyndall beam glow
+        laserBeamLine.material.color.setHex(0xff3355);
+        laserBeamLine.material.opacity = 1.0;
+      } else if (currentSubstance === 'sand' && addedSpoons > 0) {
+        // Blocked / shadowed beam
+        laserBeamLine.material.color.setHex(0xff0033);
+        laserBeamLine.material.opacity = 0.45;
+      } else {
+        // Transparent beam passes clean through true solution
+        laserBeamLine.material.color.setHex(0xff0033);
+        laserBeamLine.material.opacity = 0.22;
+      }
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

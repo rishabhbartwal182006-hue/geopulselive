@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seasons Change 3D Space Simulation | Why Earth Has Seasons</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #000; color: #fff; overflow: hidden; width: 100vw; height: 100vh; }
+
+  #webgl-canvas { width: 100%; height: 100%; display: block; }
+
+  /* Header HUD */
+  .hud-header {
+    position: absolute; top: 16px; left: 20px; z-index: 100;
+    pointer-events: none;
+  }
+  .hud-badge {
+    background: #ff6b35; color: #fff; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 12px rgba(255, 107, 53, 0.5);
+  }
+  h1 { font-size: 24px; color: #fff; text-shadow: 0 0 16px rgba(0,212,255,0.6); margin-top: 4px; }
+  .hud-sub { color: #00d4ff; font-size: 13px; font-weight: 600; text-shadow: 0 0 10px rgba(0,0,0,0.8); }
+
+  /* Control Panel Right */
+  .control-panel {
+    position: absolute; top: 16px; right: 20px; width: 340px; max-height: calc(100vh - 32px);
+    background: rgba(11, 30, 53, 0.88); backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(0, 212, 255, 0.4); border-radius: 12px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.7); overflow-y: auto; z-index: 100;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00d4ff; border-radius: 3px; }
+
+  .ctrl-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #ff6b35; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12px; color: #a0b4d2; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; }
+  input[type="range"] { accent-color: #00d4ff; width: 100%; cursor: pointer; height: 6px; }
+
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn {
+    padding: 8px 10px; border: 1px solid rgba(0,212,255,0.3); border-radius: 6px;
+    background: rgba(14, 43, 77, 0.8); color: #e8f4fd; cursor: pointer;
+    font-size: 11.5px; font-weight: 700; transition: all 0.2s; text-align: center;
+  }
+  .btn:hover { background: #00d4ff; color: #050a1a; box-shadow: 0 0 12px rgba(0,212,255,0.5); }
+  .btn.active { background: #ff6b35; color: #fff; border-color: #ff6b35; }
+
+  /* Comparison Cards */
+  .stat-card {
+    background: rgba(7, 19, 36, 0.9); border: 1px solid rgba(20, 48, 82, 0.8);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; color: #a0b4d2; font-weight: 700; }
+  .stat-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+  .stat-sub { font-size: 11.5px; color: #e8f4fd; margin-top: 3px; line-height: 1.35; }
+
+  /* Quick Camera & Fullscreen Buttons (Always on top at the very bottom) */
+  .floating-tools {
+    position: absolute; bottom: 16px; left: 20px; display: flex; gap: 8px; z-index: 99999 !important; flex-wrap: wrap;
+  }
+  .tool-btn {
+    background: rgba(11, 30, 53, 0.9); border: 1.5px solid #00d4ff; color: #fff;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+    pointer-events: auto !important; user-select: none;
+  }
+  .tool-btn:hover { background: #00d4ff; color: #050a1a; box-shadow: 0 0 16px rgba(0,212,255,0.6); }
+
+  /* Inset Solar Beam / Flashlight Effect Window */
+  .beam-card {
+    position: absolute; top: 120px; left: 20px; width: 250px;
+    background: rgba(7, 19, 36, 0.92); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255, 215, 0, 0.4); border-radius: 10px; padding: 10px 12px;
+    display: flex; flex-direction: column; align-items: center; z-index: 950;
+    transition: all 0.3s ease;
+  }
+  .beam-canvas { width: 226px; height: 115px; border-radius: 6px; background: #030814; }
+  .beam-title { font-size: 11.5px; text-transform: uppercase; color: #ffd700; font-weight: 800; margin-bottom: 5px; }
+  .beam-sub { font-size: 11px; color: #a0b4d2; text-align: center; margin-top: 5px; line-height: 1.25; }
+
+  /* Clean View Mode: Hides All Text & Educational Explainers */
+  body.hide-text-mode .hud-header,
+  body.hide-text-mode .bottom-explainer,
+  body.hide-text-mode .stat-sub,
+  body.hide-text-mode .beam-sub,
+  body.hide-text-mode .info-text-card {
+    display: none !important;
+  }
+  body.hide-text-mode .beam-card {
+    top: 20px !important;
+  }
+  .btn-hide-text {
+    background: #ff6b35 !important;
+    border-color: #ff6b35 !important;
+    color: #fff !important;
+  }
+  .btn-hide-text:hover {
+    background: #ff8555 !important;
+    box-shadow: 0 0 16px rgba(255,107,53,0.8) !important;
+  }
+
+  /* Bottom Educational Explainer (Above floating tools) */
+  .bottom-explainer {
+    position: absolute; bottom: 74px; left: 20px; right: 380px;
+    background: rgba(10, 22, 40, 0.92); backdrop-filter: blur(8px);
+    border: 1px solid #ffd700; border-radius: 10px; padding: 12px 18px;
+    font-size: 13px; line-height: 1.45; color: #e8f4fd; z-index: 900;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  }
+  .bottom-explainer strong { color: #ffd700; }
+  .bottom-explainer em { color: #00d4ff; font-style: normal; font-weight: 700; }
+</style>
+<!-- Three.js + OrbitControls (Local in assets/lib with CDN Fallback) -->
+<script src="assets/lib/three.min.js"></script>
+<script src="assets/lib/OrbitControls.js"></script>
+<script>
+  if (typeof THREE === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+  }
+</script>
+</head>
+<body>
+
+<div class="hud-header">
+  <div class="hud-badge">Astronomy Lab &bull; Planetary Orbital Mechanics</div>
+  <h1>Why Earth Experiences Seasons</h1>
+  <div class="hud-sub">Earth's 23.5° Axial Tilt in Space &bull; 365-Day Solar Orbit Revolution</div>
+</div>
+
+<!-- Top Clean View Button (Next to Control Panel) -->
+<button class="tool-btn btn-hide-text" id="topCleanBtn" onclick="toggleHideText()" style="position:absolute; top:16px; right:375px; z-index:99999; box-shadow:0 0 16px rgba(255,107,53,0.6);">👁️ Hide All Text (Clean View)</button>
+
+<!-- Solar Angle / Flashlight Effect Inset -->
+<div class="beam-card">
+  <div class="beam-title">🔦 Solar Angle: Direct vs. Slanted</div>
+  <canvas id="beamCanvas" class="beam-canvas" width="226" height="115"></canvas>
+  <div class="beam-sub" id="beamSub">Direct ray (Summer) = Intense heat<br>Slanted ray (Winter) = Weak spread heat</div>
+</div>
+
+<!-- Floating Navigation / Zoom Controls -->
+<div class="floating-tools">
+  <button class="tool-btn btn-hide-text" id="hideTextBtn" onclick="toggleHideText()">👁️ Hide All Text (Clean View)</button>
+  <button class="tool-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+  <button class="tool-btn" onclick="setCameraMode('orbit')">🔭 Top-Down Orbit View</button>
+  <button class="tool-btn" onclick="setCameraMode('earth')">🌍 Focus On Earth</button>
+  <button class="tool-btn" onclick="setCameraMode('side')">📐 Side-Profile Tilt View</button>
+  <button class="tool-btn" onclick="zoomIn()">➕ Zoom In</button>
+  <button class="tool-btn" onclick="zoomOut()">➖ Zoom Out</button>
+</div>
+
+<!-- Control Panel -->
+<div class="control-panel">
+  <button class="btn btn-hide-text" id="panelHideTextBtn" onclick="toggleHideText()" style="width:100%; padding:10px; font-size:12.5px; font-weight:800; cursor:pointer; margin-bottom:4px; box-shadow:0 0 12px rgba(255,107,53,0.5);">👁️ HIDE ALL TEXT (Clean View)</button>
+  <div class="ctrl-title">🗓️ Orbit Calendar & Controls</div>
+
+  <div class="ctrl-group">
+    <label>Current Date: <span class="val-badge" id="dateBadge">June 21 (Solstice)</span></label>
+    <input type="range" id="daySlider" min="1" max="365" step="1" value="172" oninput="onDaySlider(this.value)">
+  </div>
+
+  <div class="btn-grid">
+    <button class="btn active" onclick="setSolsticePreset(172)">☀️ June 21 (Solstice)</button>
+    <button class="btn" onclick="setSolsticePreset(266)">🍂 Sept 23 (Equinox)</button>
+    <button class="btn" onclick="setSolsticePreset(355)">❄️ Dec 21 (Solstice)</button>
+    <button class="btn" onclick="setSolsticePreset(79)">🌸 March 20 (Equinox)</button>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Northern Hemisphere Status</div>
+    <div class="stat-val" id="northVal" style="color:#ff6b35;">SUMMER</div>
+    <div class="stat-sub" id="northSub">Tilted 23.5° TOWARDS Sun &bull; 15.5h Day &bull; Direct vertical heat rays!</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Southern Hemisphere Status</div>
+    <div class="stat-val" id="southVal" style="color:#00d4ff;">WINTER</div>
+    <div class="stat-sub" id="southSub">Tilted 23.5° AWAY from Sun &bull; 8.5h Day &bull; Shallow slanted rays!</div>
+  </div>
+
+  <div class="ctrl-group">
+    <label>Orbit Revolution Speed: <span class="val-badge" id="speedBadge">1x Normal</span></label>
+    <input type="range" id="speedSlider" min="0" max="5" step="0.5" value="1" oninput="onSpeedChange(this.value)">
+  </div>
+
+  <div class="btn-grid">
+    <button class="btn" id="playPauseBtn" onclick="togglePlayPause()">⏸️ Pause</button>
+    <button class="btn" onclick="stepMonth(-1)">⏮️ -1 Month</button>
+    <button class="btn" onclick="stepMonth(1)">⏭️ +1 Month</button>
+    <button class="btn" onclick="togglePolarisBeam()">⭐ North Star Beam</button>
+  </div>
+
+  <div class="stat-card info-text-card">
+    <div class="stat-label">Sun-Earth Distance (Myth Buster)</div>
+    <div class="stat-val" id="distVal" style="color:#ffd700; font-size:16px;">152 Million km (Aphelion)</div>
+    <div class="stat-sub">Earth is actually <strong>FURTHEST from the Sun in July</strong>! Distance does NOT cause seasons—Earth's 23.5° TILT causes seasons!</div>
+  </div>
+</div>
+
+<!-- Bottom Educational Explainer -->
+<div class="bottom-explainer">
+  <strong>💡 The Two Scientific Reasons for Seasons Change:</strong><br>
+  1. <em>Earth's 23.5° Axial Tilt (Parallel in Space):</em> As Earth revolves in its 365-day orbit, its axis stays pointed at Polaris. In June, the North Pole leans <strong>toward the Sun</strong> (receiving direct, concentrated sunlight). In December, the North Pole leans <strong>away from the Sun</strong> (receiving spread-out, slanted sunlight).<br>
+  2. <em>Daylight Duration:</em> The hemisphere tilted toward the Sun spends more than 12 hours in daylight (accumulating heat), while the opposite hemisphere has short days and long nights.
+</div>
+
+<canvas id="webgl-canvas"></canvas>
+
+<script>
+// --- Three.js Scene Setup ---
+const canvas = document.getElementById('webgl-canvas');
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 3000);
+camera.position.set(0, 95, 125);
+
+const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.minDistance = 10;
+controls.maxDistance = 600;
+
+// --- State Variables ---
+let isPlaying = true;
+let orbitDay = 172; // June 21 Solstice default
+let orbitSpeed = 0.25; // days per frame
+let cameraFocusMode = 'orbit'; // 'orbit', 'earth', 'side'
+
+const TILT_ANGLE = (23.44 * Math.PI) / 180; // 23.44 degrees
+const ORBIT_RADIUS = 62; // Distance from Sun to Earth in 3D units
+
+// --- Lighting & The Central Sun ---
+const ambientLight = new THREE.AmbientLight(0x223344, 0.4);
+scene.add(ambientLight);
+
+// Sun point light radiating into 3D space
+const sunLight = new THREE.PointLight(0xffffff, 2.8, 400);
+sunLight.position.set(0, 0, 0);
+scene.add(sunLight);
+
+// Sun Mesh
+const sunGeo = new THREE.SphereGeometry(9, 36, 36);
+const sunMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+scene.add(sunMesh);
+
+// Glowing Corona Sprite
+const canvasGlow = document.createElement('canvas');
+canvasGlow.width = 256; canvasGlow.height = 256;
+const ctxGlow = canvasGlow.getContext('2d');
+const gradGlow = ctxGlow.createRadialGradient(128, 128, 12, 128, 128, 128);
+gradGlow.addColorStop(0, 'rgba(255, 240, 150, 1)');
+gradGlow.addColorStop(0.3, 'rgba(255, 140, 30, 0.7)');
+gradGlow.addColorStop(0.7, 'rgba(255, 60, 0, 0.2)');
+gradGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+ctxGlow.fillStyle = gradGlow;
+ctxGlow.fillRect(0, 0, 256, 256);
+
+const glowTex = new THREE.CanvasTexture(canvasGlow);
+const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending });
+const glowSprite = new THREE.Sprite(glowMat);
+glowSprite.scale.set(48, 48, 1);
+sunMesh.add(glowSprite);
+
+// --- Starfield Background ---
+const starCount = 3500;
+const starGeo = new THREE.BufferGeometry();
+const starPositions = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount * 3; i += 3) {
+  starPositions[i] = (Math.random() - 0.5) * 1800;
+  starPositions[i + 1] = (Math.random() - 0.5) * 1800;
+  starPositions[i + 2] = (Math.random() - 0.5) * 1800;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.3, transparent: true, opacity: 0.85 });
+const starField = new THREE.Points(starGeo, starMat);
+scene.add(starField);
+
+// --- 365-Day Orbit Ring on Ecliptic Plane ---
+const orbitRingGeo = new THREE.RingGeometry(ORBIT_RADIUS - 0.2, ORBIT_RADIUS + 0.2, 128);
+const orbitRingMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.35 });
+const orbitRingMesh = new THREE.Mesh(orbitRingGeo, orbitRingMat);
+orbitRingMesh.rotation.x = Math.PI / 2;
+scene.add(orbitRingMesh);
+
+// Cardinal Solstice & Equinox Markers along the Orbit
+function addMilestoneMarker(angle, labelText, color) {
+  const mx = ORBIT_RADIUS * Math.cos(angle);
+  const mz = ORBIT_RADIUS * Math.sin(angle);
+  const mGeo = new THREE.SphereGeometry(0.8, 16, 16);
+  const mMat = new THREE.MeshBasicMaterial({ color: color });
+  const mesh = new THREE.Mesh(mGeo, mMat);
+  mesh.position.set(mx, 0, mz);
+  scene.add(mesh);
+}
+// June Solstice (angle = 0)
+addMilestoneMarker(0, "June 21 Solstice", 0xff6b35);
+// Sept Equinox (angle = PI/2)
+addMilestoneMarker(Math.PI / 2, "Sept 23 Equinox", 0xffd700);
+// Dec Solstice (angle = PI)
+addMilestoneMarker(Math.PI, "Dec 21 Solstice", 0x00d4ff);
+// March Equinox (angle = 3*PI/2)
+addMilestoneMarker(3 * Math.PI / 2, "March 20 Equinox", 0x00ff88);
+
+// --- Procedural Earth Globe Construction ---
+function createProceduralEarthTexture() {
+  const w = 1024, h = 512;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const cx = c.getContext('2d');
+
+  cx.fillStyle = '#08203e';
+  cx.fillRect(0, 0, w, h);
+
+  function toX(lon) { return ((lon + 180) / 360) * w; }
+  function toY(lat) { return ((90 - lat) / 180) * h; }
+
+  function drawLandmass(pts, color) {
+    cx.fillStyle = color;
+    cx.beginPath();
+    pts.forEach((p, idx) => {
+      const px = toX(p[1]), py = toY(p[0]);
+      if (idx === 0) cx.moveTo(px, py);
+      else cx.lineTo(px, py);
+    });
+    cx.closePath();
+    cx.fill();
+  }
+
+  // Africa & Eurasia & Americas
+  drawLandmass([[37, -10], [35, 10], [30, 32], [10, 51], [-34, 18], [5, -10]], '#74a259');
+  drawLandmass([[70, 20], [70, 140], [40, 140], [10, 105], [20, 72], [45, 10]], '#40916c');
+  drawLandmass([[72, -165], [60, -65], [25, -80], [32, -117], [65, -168]], '#52b788');
+  drawLandmass([[12, -72], [10, -60], [-22, -40], [-55, -68], [-5, -80]], '#2d6a4f');
+  drawLandmass([[-12, 132], [-25, 153], [-37, 150], [-20, 114]], '#b08968');
+
+  // Polar ice
+  cx.fillStyle = '#e8f4fd';
+  cx.fillRect(0, toY(-65), w, h - toY(-65));
+  cx.fillRect(0, 0, w, toY(75));
+
+  // Equator
+  cx.strokeStyle = '#ffd700';
+  cx.lineWidth = 2;
+  cx.beginPath(); cx.moveTo(0, toY(0)); cx.lineTo(w, toY(0)); cx.stroke();
+
+  // Tropics
+  cx.strokeStyle = 'rgba(255, 107, 53, 0.7)';
+  cx.setLineDash([6, 6]);
+  cx.beginPath(); cx.moveTo(0, toY(23.44)); cx.lineTo(w, toY(23.44)); cx.stroke();
+  cx.beginPath(); cx.moveTo(0, toY(-23.44)); cx.lineTo(w, toY(-23.44)); cx.stroke();
+
+  return new THREE.CanvasTexture(c);
+}
+
+const earthRadius = 3.6;
+const earthGeo = new THREE.SphereGeometry(earthRadius, 48, 48);
+const earthTex = createProceduralEarthTexture();
+const earthMat = new THREE.MeshStandardMaterial({
+  map: earthTex,
+  roughness: 0.6,
+  metalness: 0.1
+});
+
+// Earth Root Pivot positioned on the orbit
+const earthOrbitNode = new THREE.Group();
+scene.add(earthOrbitNode);
+
+// Earth Tilt Node: Must be tilted strictly towards +X (Polaris direction) at all times!
+// This demonstrates axial parallelism!
+const earthTiltNode = new THREE.Group();
+earthTiltNode.rotation.z = TILT_ANGLE; // Fixed 23.44° tilt in space
+earthOrbitNode.add(earthTiltNode);
+
+const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+earthTiltNode.add(earthMesh);
+
+// Axis Cylinder
+const axisGeo = new THREE.CylinderGeometry(0.06, 0.06, 12, 16);
+const axisMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff });
+const axisMesh = new THREE.Mesh(axisGeo, axisMat);
+earthTiltNode.add(axisMesh);
+
+// North & South Pole balls
+const poleGeo = new THREE.SphereGeometry(0.25, 16, 16);
+const nPole = new THREE.Mesh(poleGeo, new THREE.MeshBasicMaterial({ color: 0x00ff88 }));
+nPole.position.set(0, 6, 0);
+earthTiltNode.add(nPole);
+
+const sPole = new THREE.Mesh(poleGeo, new THREE.MeshBasicMaterial({ color: 0xff4444 }));
+sPole.position.set(0, -6, 0);
+earthTiltNode.add(sPole);
+
+// North Star Polaris Pointer Beam
+const polarisGeo = new THREE.BufferGeometry();
+polarisGeo.setFromPoints([new THREE.Vector3(0, 6, 0), new THREE.Vector3(0, 45, 0)]);
+const polarisMat = new THREE.LineDashedMaterial({ color: 0x00ff88, dashSize: 1.5, gapSize: 1, transparent: true, opacity: 0.6 });
+const polarisLine = new THREE.Line(polarisGeo, polarisMat);
+polarisLine.computeLineDistances();
+earthTiltNode.add(polarisLine);
+
+// Directional Light Beam from Sun pointing directly at Earth
+const sunBeamGeo = new THREE.BufferGeometry();
+const sunBeamMat = new THREE.LineBasicMaterial({ color: 0xffea78, transparent: true, opacity: 0.45 });
+const sunBeamLine = new THREE.Line(sunBeamGeo, sunBeamMat);
+scene.add(sunBeamLine);
+
+// --- 2D Inset: Solar Angle / Flashlight Effect Canvas ---
+const bCanvas = document.getElementById('beamCanvas');
+const bCtx = bCanvas.getContext('2d');
+
+function drawBeamDiagram(solarAngleDeg, isNorthSummer) {
+  const w = bCanvas.width, h = bCanvas.height;
+  bCtx.clearRect(0, 0, w, h);
+
+  // Ground surface line
+  const groundY = h * 0.72;
+  bCtx.fillStyle = '#143052';
+  bCtx.fillRect(10, groundY, w - 20, 6);
+
+  // Surface label
+  bCtx.fillStyle = '#a0b4d2';
+  bCtx.font = '10px Segoe UI';
+  bCtx.fillText('Earth Surface Area (m²)', 15, groundY + 18);
+
+  // Incoming Solar Ray Beam
+  // Beam angle: 90 deg = straight down (summer), 30 deg = slanted (winter)
+  const angleRad = (solarAngleDeg * Math.PI) / 180;
+  const rayLength = 65;
+  const targetX = w / 2;
+
+  const startX1 = targetX - Math.cos(angleRad) * rayLength - 16;
+  const startY1 = groundY - Math.sin(angleRad) * rayLength;
+
+  const startX2 = targetX - Math.cos(angleRad) * rayLength + 16;
+  const startY2 = groundY - Math.sin(angleRad) * rayLength;
+
+  // Calculate footprint width on ground: W = beamWidth / sin(angle)
+  const beamW = 28;
+  const footprintW = Math.min(130, beamW / Math.sin(Math.max(0.2, angleRad)));
+  const fpLeft = targetX - footprintW / 2;
+  const fpRight = targetX + footprintW / 2;
+
+  // Draw Light Beam polygon
+  bCtx.beginPath();
+  bCtx.moveTo(startX1, startY1);
+  bCtx.lineTo(startX2, startY2);
+  bCtx.lineTo(fpRight, groundY);
+  bCtx.lineTo(fpLeft, groundY);
+  bCtx.closePath();
+
+  const beamGrad = bCtx.createLinearGradient(0, 0, 0, groundY);
+  beamGrad.addColorStop(0, 'rgba(255, 230, 100, 0.75)');
+  beamGrad.addColorStop(1, isNorthSummer ? 'rgba(255, 107, 53, 0.5)' : 'rgba(0, 212, 255, 0.3)');
+  bCtx.fillStyle = beamGrad;
+  bCtx.fill();
+
+  // Draw illuminated ground patch
+  bCtx.fillStyle = isNorthSummer ? '#ff6b35' : '#00d4ff';
+  bCtx.fillRect(fpLeft, groundY - 2, footprintW, 6);
+
+  // Text annotations
+  bCtx.fillStyle = '#fff';
+  bCtx.font = 'bold 11px Segoe UI';
+  bCtx.fillText(`Angle: ${solarAngleDeg.toFixed(0)}°`, 15, 20);
+
+  bCtx.fillStyle = isNorthSummer ? '#ff6b35' : '#00d4ff';
+  bCtx.fillText(isNorthSummer ? '🔥 Concentrated Beam (Hot)' : '❄️ Spread-Out Slanted Beam (Cold)', 15, 36);
+
+  const sub = document.getElementById('beamSub');
+  if (sub) {
+    if (isNorthSummer) {
+      sub.innerHTML = `<strong>Summer:</strong> Sun is high (${solarAngleDeg.toFixed(0)}°). Solar energy concentrated into <strong>${footprintW.toFixed(0)}px</strong> = Maximum Heat!`;
+    } else {
+      sub.innerHTML = `<strong>Winter:</strong> Sun is low (${solarAngleDeg.toFixed(0)}°). Energy stretched across <strong>${footprintW.toFixed(0)}px</strong> = Weak Diluted Heat!`;
+    }
+  }
+}
+
+// --- Orbital Math & Calendar ---
+function updateOrbitPosition() {
+  // 365-day year mapped to 2*PI radians.
+  // Day 172 = June 21 Solstice (angle = 0 radians, +X from Sun)
+  const orbitAngle = ((orbitDay - 172) / 365) * (Math.PI * 2);
+
+  // Position Earth along orbit
+  const ex = ORBIT_RADIUS * Math.cos(orbitAngle);
+  const ez = ORBIT_RADIUS * Math.sin(orbitAngle);
+  earthOrbitNode.position.set(ex, 0, ez);
+
+  // Sun beam line connecting Sun (0,0,0) to Earth
+  sunBeamGeo.setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(ex, 0, ez)]);
+
+  // Self rotation of Earth (24h spin)
+  earthMesh.rotation.y += 0.03;
+
+  // Calculate tilt angle relative to Sun direction
+  // Earth axis tilts in +X direction in world space.
+  // Vector from Earth to Sun is (-ex, 0, -ez).
+  // Dot product of axis tilt with sun direction gives the sub-solar latitude!
+  // Sub-solar latitude: delta = -23.44 * cos(orbitAngle)
+  const subSolarLat = -23.44 * Math.cos(orbitAngle);
+
+  // Calculate Solar Angles at 45°N and 45°S
+  const northSolarAngle = Math.max(0, 90 - 45 + subSolarLat);
+  const southSolarAngle = Math.max(0, 90 - 45 - subSolarLat);
+
+  // Month & Day name conversion
+  const monthNames = [
+    { name: "January", days: 31 }, { name: "February", days: 28 }, { name: "March", days: 31 },
+    { name: "April", days: 30 }, { name: "May", days: 31 }, { name: "June", days: 30 },
+    { name: "July", days: 31 }, { name: "August", days: 31 }, { name: "September", days: 30 },
+    { name: "October", days: 31 }, { name: "November", days: 30 }, { name: "December", days: 31 }
+  ];
+  let dCount = orbitDay;
+  let curMonth = "June", curDay = 21;
+  for (let m of monthNames) {
+    if (dCount <= m.days) {
+      curMonth = m.name;
+      curDay = Math.floor(dCount);
+      break;
+    }
+    dCount -= m.days;
+  }
+
+  // Update DOM Badges
+  const dateBadge = document.getElementById('dateBadge');
+  if (dateBadge) {
+    let suffix = "th";
+    if (curDay === 1 || curDay === 21 || curDay === 31) suffix = "st";
+    else if (curDay === 2 || curDay === 22) suffix = "nd";
+    else if (curDay === 3 || curDay === 23) suffix = "rd";
+    dateBadge.innerText = `${curMonth} ${curDay}${suffix}`;
+  }
+
+  // Hemispheric Status
+  const nVal = document.getElementById('northVal');
+  const nSub = document.getElementById('northSub');
+  const sVal = document.getElementById('southVal');
+  const sSub = document.getElementById('southSub');
+
+  const isNorthSummer = subSolarLat > 5;
+  const isNorthWinter = subSolarLat < -5;
+  const isEquinox = Math.abs(subSolarLat) <= 5;
+
+  if (isNorthSummer) {
+    nVal.innerText = "SUMMER ☀️"; nVal.style.color = "#ff6b35";
+    nSub.innerText = `Tilted towards Sun &bull; Daylight: ~15.5h &bull; Sun Angle: ${northSolarAngle.toFixed(0)}° (Steep Direct Rays)`;
+    sVal.innerText = "WINTER ❄️"; sVal.style.color = "#00d4ff";
+    sSub.innerText = `Tilted away from Sun &bull; Daylight: ~8.5h &bull; Sun Angle: ${southSolarAngle.toFixed(0)}° (Shallow Slanted Rays)`;
+  } else if (isNorthWinter) {
+    nVal.innerText = "WINTER ❄️"; nVal.style.color = "#00d4ff";
+    nSub.innerText = `Tilted away from Sun &bull; Daylight: ~8.5h &bull; Sun Angle: ${northSolarAngle.toFixed(0)}° (Shallow Slanted Rays)`;
+    sVal.innerText = "SUMMER ☀️"; sVal.style.color = "#ff6b35";
+    sSub.innerText = `Tilted towards Sun &bull; Daylight: ~15.5h &bull; Sun Angle: ${southSolarAngle.toFixed(0)}° (Steep Direct Rays)`;
+  } else {
+    const isAutumn = orbitDay > 180 && orbitDay < 300;
+    nVal.innerText = isAutumn ? "AUTUMN 🍂" : "SPRING 🌸"; nVal.style.color = "#ffd700";
+    nSub.innerText = `Equal 12h Day / 12h Night &bull; Sun directly overhead at Equator (0°)`;
+    sVal.innerText = isAutumn ? "SPRING 🌸" : "AUTUMN 🍂"; sVal.style.color = "#00ff88";
+    sSub.innerText = `Equal 12h Day / 12h Night &bull; Sun directly overhead at Equator (0°)`;
+  }
+
+  // Distance Calculation (Aphelion in July 152M km, Perihelion in Jan 147M km)
+  // Day 3 is Perihelion (~Jan 3), Day 185 is Aphelion (~July 4)
+  const distKm = 149.6 + 2.5 * Math.sin(((orbitDay - 95) / 365) * Math.PI * 2);
+  const distVal = document.getElementById('distVal');
+  if (distVal) {
+    distVal.innerText = `${distKm.toFixed(1)} Million km (${curMonth === 'July' ? 'Aphelion: Furthest!' : (curMonth === 'January' ? 'Perihelion: Closest!' : 'Orbiting')})`;
+  }
+
+  // Update Inset Flashlight Beam Diagram
+  drawBeamDiagram(northSolarAngle, isNorthSummer);
+
+  // Camera Follow if in 'earth' mode
+  if (cameraFocusMode === 'earth') {
+    controls.target.copy(earthOrbitNode.position);
+    camera.position.set(ex + 18, 12, ez + 18);
+  }
+}
+
+// --- UI Interaction Handlers ---
+function onDaySlider(val) {
+  orbitDay = parseFloat(val);
+  updateOrbitPosition();
+}
+
+function setSolsticePreset(day) {
+  orbitDay = day;
+  const slider = document.getElementById('daySlider');
+  if (slider) slider.value = day;
+  updateOrbitPosition();
+}
+
+function stepMonth(dir) {
+  orbitDay = (orbitDay + dir * 30.5 + 365) % 365;
+  if (orbitDay === 0) orbitDay = 365;
+  const slider = document.getElementById('daySlider');
+  if (slider) slider.value = orbitDay;
+  updateOrbitPosition();
+}
+
+function onSpeedChange(val) {
+  orbitSpeed = 0.25 * parseFloat(val);
+  document.getElementById('speedBadge').innerText = `${val}x Speed`;
+}
+
+function togglePlayPause() {
+  isPlaying = !isPlaying;
+  document.getElementById('playPauseBtn').innerText = isPlaying ? "⏸️ Pause" : "▶️ Play";
+}
+
+function togglePolarisBeam() {
+  polarisLine.visible = !polarisLine.visible;
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+let isTextHidden = false;
+function toggleHideText() {
+  isTextHidden = !isTextHidden;
+  document.body.classList.toggle('hide-text-mode', isTextHidden);
+  
+  const textLabel = isTextHidden ? "👁️ Show All Text" : "👁️ Hide All Text (Clean View)";
+  const bg = isTextHidden ? "#00ff88" : "#ff6b35";
+  const col = isTextHidden ? "#050a1a" : "#ffffff";
+
+  ['hideTextBtn', 'panelHideTextBtn', 'topCleanBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.innerHTML = textLabel;
+      el.style.background = bg;
+      el.style.color = col;
+    }
+  });
+}
+
+// Support postMessage from parent iframe
+window.addEventListener('message', (e) => {
+  if (e.data && e.data.action === 'toggleText') {
+    toggleHideText();
+  }
+});
+
+// Keyboard shortcut: Press 'H' to toggle text visibility
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') {
+    toggleHideText();
+  }
+});
+
+function setCameraMode(mode) {
+  cameraFocusMode = mode;
+  if (mode === 'orbit') {
+    controls.target.set(0, 0, 0);
+    camera.position.set(0, 110, 110);
+  } else if (mode === 'earth') {
+    controls.target.copy(earthOrbitNode.position);
+    const ex = earthOrbitNode.position.x;
+    const ez = earthOrbitNode.position.z;
+    camera.position.set(ex + 18, 10, ez + 18);
+  } else if (mode === 'side') {
+    controls.target.set(0, 0, 0);
+    camera.position.set(0, 5, 140);
+  }
+  controls.update();
+}
+
+function zoomIn() {
+  camera.position.multiplyScalar(0.8);
+  controls.update();
+}
+
+function zoomOut() {
+  camera.position.multiplyScalar(1.25);
+  controls.update();
+}
+
+// Window resizing
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- Main Animation Loop ---
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (isPlaying) {
+    orbitDay = (orbitDay + orbitSpeed) % 365;
+    if (orbitDay < 1) orbitDay = 1;
+    const slider = document.getElementById('daySlider');
+    if (slider) slider.value = orbitDay;
+    updateOrbitPosition();
+  } else {
+    // Keep Earth spinning slowly even when orbit is paused
+    earthMesh.rotation.y += 0.015;
+  }
+
+  starField.rotation.y += 0.0001;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// Initialise
+updateOrbitPosition();
+animate();
+</script>
+</body>
+</html>

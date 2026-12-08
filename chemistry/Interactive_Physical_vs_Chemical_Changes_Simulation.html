@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Physical vs Chemical Changes - Interactive Virtual Lab</title>
+    <!-- Three.js and OrbitControls with CDN fallback -->
+    <script src="assets/lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>
+        if (typeof THREE.OrbitControls === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Glassmorphic UI HUD */
+        .hud {
+            position: absolute;
+            z-index: 10;
+            pointer-events: auto;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .hud.hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: translateY(-10px);
+        }
+
+        /* Top Header */
+        #top-bar {
+            top: 16px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+        .title-block {
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 12px;
+            padding: 10px 20px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        .title-badge {
+            background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+            color: #000;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.8px;
+        }
+        .title-text {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #f8fafc;
+        }
+
+        /* Navigation Modules */
+        .module-nav {
+            display: flex;
+            gap: 8px;
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 6px;
+            border-radius: 12px;
+            pointer-events: auto;
+        }
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #94a3b8;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn:hover {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.1);
+        }
+        .nav-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: rgba(56, 189, 248, 0.6);
+            color: #38bdf8;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
+        }
+
+        /* Bottom Controls */
+        #bottom-bar {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: rgba(10, 15, 30, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 16px;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+        }
+        .action-btn {
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
+        }
+        .action-btn:hover {
+            background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.6);
+        }
+        .sub-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #cbd5e1;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sub-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: #ffffff;
+        }
+        .sub-btn.active-sub {
+            border-color: #38bdf8;
+            color: #38bdf8;
+            background: rgba(56,189,248,0.12);
+        }
+
+        /* Right Floating Telemetry */
+        #telemetry-panel {
+            top: 80px;
+            right: 20px;
+            width: 250px;
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+        }
+        .tele-header {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .tele-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        .tele-label { color: #94a3b8; }
+        .tele-value {
+            font-family: monospace;
+            font-weight: 700;
+            color: #38bdf8;
+        }
+        .badge-verdict {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .badge-chemical {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #f87171;
+        }
+        .badge-physical {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid rgba(34, 197, 94, 0.5);
+            color: #4ade80;
+        }
+
+        /* Hint & Projection badge */
+        #hint-badge {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10;
+            font-size: 11px;
+            color: #475569;
+            background: rgba(0,0,0,0.5);
+            padding: 4px 8px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">CHEM 3D</span>
+            <span class="title-text">PHYSICAL vs. CHEMICAL CHANGES</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchLab(0)">① Gas & Balloon</button>
+            <button class="nav-btn" onclick="switchLab(1)">② Golden Snow ($PbI_2$)</button>
+            <button class="nav-btn" onclick="switchLab(2)">③ Chemiluminescence</button>
+            <button class="nav-btn" onclick="switchLab(3)">④ Thermal Energy</button>
+        </div>
+    </div>
+
+    <!-- Telemetry Readout -->
+    <div id="telemetry-panel" class="hud">
+        <div class="tele-header">
+            <span>Live Analysis</span>
+            <span id="tele-status" style="color: #4ade80;">READY</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Phenomenon:</span>
+            <span class="tele-value" id="tele-name">Gas Evolution</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Temperature:</span>
+            <span class="tele-value" id="tele-temp">24.2 °C</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">New Substance:</span>
+            <span class="tele-value" id="tele-substance">YES (CO₂)</span>
+        </div>
+        <div class="tele-row" style="margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <span class="tele-label">Classification:</span>
+            <span id="tele-badge" class="badge-verdict badge-chemical">CHEMICAL CHANGE</span>
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div id="bottom-bar" class="hud">
+        <button id="main-action-btn" class="action-btn" onclick="triggerAction()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span id="action-label">Add Reactant</span>
+        </button>
+        <button class="sub-btn" onclick="resetCurrentLab()">Reset</button>
+        <button class="sub-btn" id="sub-mode-btn" onclick="toggleSubMode()">Phase Mode (Physical)</button>
+        <button class="sub-btn" onclick="toggleCameraPreset()">Camera Angle</button>
+    </div>
+
+    <div id="hint-badge">Drag: Rotate | Scroll: Zoom | [H]: Toggle HUD</div>
+
+    <script>
+        // Web Audio Synthesizer
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'bubble') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400 + Math.random() * 300, now);
+                osc.frequency.exponentialRampToValueAtTime(800 + Math.random() * 200, now + 0.08);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'pour') {
+                const bufferSize = audioCtx.sampleRate * 0.3;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(900, now);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                noise.start(now);
+            } else if (type === 'snap') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(20, now + 0.15);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'sizzle') {
+                const bufferSize = audioCtx.sampleRate * 0.2;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.setValueAtTime(2500, now);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                noise.start(now);
+            }
+        }
+
+        // Toggle HUD shortcut
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'h' || e.key === 'H') {
+                document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+            }
+        });
+
+        // 3D Scene Setup
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020408);
+        scene.fog = new THREE.FogExp2(0x020408, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 3.8, 7.5);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+        controls.minDistance = 2;
+        controls.maxDistance = 14;
+        controls.target.set(0, 1.2, 0);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.2);
+        dirLight.position.set(5, 8, 5);
+        scene.add(dirLight);
+
+        const rimLight = new THREE.DirectionalLight(0x0284c7, 0.8);
+        rimLight.position.set(-6, 4, -5);
+        scene.add(rimLight);
+
+        // Dynamic Lab Lighting (e.g. for Chemiluminescence & Heat)
+        const pointGlow = new THREE.PointLight(0x00ffcc, 0, 8);
+        pointGlow.position.set(0, 1.8, 0);
+        scene.add(pointGlow);
+
+        // Floor / Lab Table
+        const floorGeo = new THREE.PlaneGeometry(30, 30);
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0x070b14,
+            roughness: 0.35,
+            metalness: 0.7
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = 0;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(24, 48, 0x0284c7, 0x1e293b);
+        grid.position.y = 0.01;
+        scene.add(grid);
+
+        // Glass Material
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            metalness: 0.05,
+            roughness: 0.08,
+            transmission: 0.94,
+            ior: 1.5,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false
+        });
+
+        // Labs Root Groups
+        const labGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        labGroups.forEach(g => scene.add(g));
+
+        let currentLabIndex = 0;
+        let labState = {
+            active: false,
+            phaseMode: false,
+            balloonScale: 0.001,
+            liquidLevel: 0.6,
+            temp: 24.2,
+            particles: [],
+            pourAngle: 0,
+            crystalCount: 0,
+            glowIntensity: 0
+        };
+
+        // ==========================================
+        // 1. EXPERIMENT 1: GAS ERUPTION & BALLOON (CHEMICAL VS PHYSICAL)
+        // ==========================================
+        const exp1 = labGroups[0];
+
+        // Lab Bench Stand
+        const standMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
+        const flaskStand = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.1, 32), standMat);
+        flaskStand.position.set(0, 0.05, 0);
+        exp1.add(flaskStand);
+
+        // 3D Erlenmeyer Flask
+        const flaskGeo = new THREE.CylinderGeometry(0.3, 1.0, 1.6, 32, 1, true);
+        const flask = new THREE.Mesh(flaskGeo, glassMat);
+        flask.position.set(0, 0.9, 0);
+        exp1.add(flask);
+
+        const flaskBottom = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.02, 32), glassMat);
+        flaskBottom.position.set(0, 0.1, 0);
+        exp1.add(flaskBottom);
+
+        const flaskNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 32, 1, true), glassMat);
+        flaskNeck.position.set(0, 1.95, 0);
+        exp1.add(flaskNeck);
+
+        // Vinegar / Acid Liquid inside Flask
+        const acidGeo = new THREE.CylinderGeometry(0.2, 0.96, 0.6, 32);
+        const acidMat = new THREE.MeshStandardMaterial({
+            color: 0x93c5fd,
+            transparent: true,
+            opacity: 0.75,
+            roughness: 0.2
+        });
+        const acidMesh = new THREE.Mesh(acidGeo, acidMat);
+        acidMesh.position.set(0, 0.4, 0);
+        exp1.add(acidMesh);
+
+        // Rubber Balloon over Flask Neck
+        const balloonMat = new THREE.MeshStandardMaterial({
+            color: 0xef4444,
+            roughness: 0.4,
+            metalness: 0.1,
+            side: THREE.DoubleSide
+        });
+        const balloonGeo = new THREE.SphereGeometry(0.35, 32, 32);
+        const balloonMesh = new THREE.Mesh(balloonGeo, balloonMat);
+        balloonMesh.position.set(0, 2.3, 0);
+        balloonMesh.scale.set(0.3, 0.4, 0.3); // deflated
+        exp1.add(balloonMesh);
+
+        // Bunsen Burner (Used for Physical Phase Change Comparison)
+        const burnerGroup = new THREE.Group();
+        const burnerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.1, 24), standMat);
+        const burnerPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.8, 16), standMat);
+        burnerPipe.position.y = 0.45;
+        burnerGroup.add(burnerBase, burnerPipe);
+        burnerGroup.position.set(0, 0, 0);
+        burnerGroup.visible = false;
+        exp1.add(burnerGroup);
+
+        const flameGeo = new THREE.ConeGeometry(0.18, 0.5, 16);
+        const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+        const flameMesh = new THREE.Mesh(flameGeo, flameMat);
+        flameMesh.position.set(0, 1.0, 0);
+        burnerGroup.add(flameMesh);
+
+        // Bubble Particles System
+        const bubbleCount = 200;
+        const bubbleGeo = new THREE.BufferGeometry();
+        const bubblePositions = new Float32Array(bubbleCount * 3);
+        const bubbleVelocities = [];
+        for (let i = 0; i < bubbleCount; i++) {
+            bubblePositions[i * 3] = (Math.random() - 0.5) * 0.8;
+            bubblePositions[i * 3 + 1] = 0.1 + Math.random() * 0.5;
+            bubblePositions[i * 3 + 2] = (Math.random() - 0.5) * 0.8;
+            bubbleVelocities.push({
+                vy: 0.02 + Math.random() * 0.03,
+                vx: (Math.random() - 0.5) * 0.01,
+                vz: (Math.random() - 0.5) * 0.01
+            });
+        }
+        bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bubblePositions, 3));
+        const bubbleMat = new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 0.06,
+            transparent: true,
+            opacity: 0.8
+        });
+        const bubblePoints = new THREE.Points(bubbleGeo, bubbleMat);
+        bubblePoints.visible = false;
+        exp1.add(bubblePoints);
+
+
+        // ==========================================
+        // 2. EXPERIMENT 2: GOLDEN SNOW PRECIPITATION (PbI2)
+        // ==========================================
+        const exp2 = labGroups[1];
+        exp2.visible = false;
+
+        // Big Main Reaction Beaker
+        const mainBeaker = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 2.0, 32, 1, true), glassMat);
+        mainBeaker.position.set(0, 1.0, 0);
+        const mainBeakerBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.02, 32), glassMat);
+        mainBeakerBottom.position.set(0, 0.02, 0);
+        exp2.add(mainBeaker, mainBeakerBottom);
+
+        // KI Solution (Clear water initially)
+        const kiLiquidMat = new THREE.MeshStandardMaterial({
+            color: 0x93c5fd,
+            roughness: 0.1,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.5
+        });
+        const kiLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 1.0, 32), kiLiquidMat);
+        kiLiquid.position.set(0, 0.5, 0);
+        exp2.add(kiLiquid);
+
+        // Pouring Beaker (Lead Nitrate Pb(NO3)2)
+        const pourBeakerGroup = new THREE.Group();
+        const pourBeaker = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 24, 1, true), glassMat);
+        const pourBeakerBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.02, 24), glassMat);
+        pourBeakerBottom.position.y = -0.55;
+        const pourLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.7, 24), kiLiquidMat);
+        pourLiquid.position.y = -0.2;
+        pourBeakerGroup.add(pourBeaker, pourBeakerBottom, pourLiquid);
+        pourBeakerGroup.position.set(1.4, 2.5, 0);
+        exp2.add(pourBeakerGroup);
+
+        // Golden Crystal Particles (Swirling Lead Iodide Precipitate)
+        const goldCount = 600;
+        const goldGeo = new THREE.BufferGeometry();
+        const goldPositions = new Float32Array(goldCount * 3);
+        const goldColors = new Float32Array(goldCount * 3);
+        const goldVelocities = [];
+
+        for (let i = 0; i < goldCount; i++) {
+            goldPositions[i * 3] = (Math.random() - 0.5) * 1.5;
+            goldPositions[i * 3 + 1] = 0.05 + Math.random() * 0.9;
+            goldPositions[i * 3 + 2] = (Math.random() - 0.5) * 1.5;
+
+            // Radiant gold / yellow tones
+            goldColors[i * 3] = 0.98;
+            goldColors[i * 3 + 1] = 0.82 + Math.random() * 0.18;
+            goldColors[i * 3 + 2] = 0.1;
+
+            goldVelocities.push({
+                vx: (Math.random() - 0.5) * 0.008,
+                vy: -(0.003 + Math.random() * 0.006),
+                vz: (Math.random() - 0.5) * 0.008
+            });
+        }
+        goldGeo.setAttribute('position', new THREE.BufferAttribute(goldPositions, 3));
+        goldGeo.setAttribute('color', new THREE.BufferAttribute(goldColors, 3));
+
+        const goldMat = new THREE.PointsMaterial({
+            size: 0.07,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.95
+        });
+        const goldPoints = new THREE.Points(goldGeo, goldMat);
+        goldPoints.visible = false;
+        exp2.add(goldPoints);
+
+
+        // ==========================================
+        // 3. EXPERIMENT 3: CHEMILUMINESCENCE (GLOW STICK)
+        // ==========================================
+        const exp3 = labGroups[2];
+        exp3.visible = false;
+
+        // Glow stick tube
+        const glowTubeGeo = new THREE.CylinderGeometry(0.18, 0.18, 2.8, 32);
+        const glowTubeMat = new THREE.MeshPhysicalMaterial({
+            color: 0x10b981,
+            emissive: 0x000000,
+            roughness: 0.2,
+            metalness: 0.1,
+            transmission: 0.8,
+            transparent: true,
+            opacity: 0.85
+        });
+        const glowStick = new THREE.Mesh(glowTubeGeo, glowTubeMat);
+        glowStick.position.set(0, 1.6, 0);
+        glowStick.rotation.z = Math.PI / 4;
+        exp3.add(glowStick);
+
+        // Internal glass ampoule (snaps on chemical trigger)
+        const ampouleGeo = new THREE.CylinderGeometry(0.08, 0.08, 2.0, 16);
+        const ampouleMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.1,
+            transparent: true,
+            opacity: 0.5
+        });
+        const ampoule = new THREE.Mesh(ampouleGeo, ampouleMat);
+        ampoule.position.set(0, 1.6, 0);
+        ampoule.rotation.z = Math.PI / 4;
+        exp3.add(ampoule);
+
+
+        // ==========================================
+        // 4. EXPERIMENT 4: THERMAL REACTIONS (EXO VS ENDO)
+        // ==========================================
+        const exp4 = labGroups[3];
+        exp4.visible = false;
+
+        // Wooden block base (water droplets freeze underneath during endothermic reaction)
+        const woodBlock = new THREE.Mesh(
+            new THREE.BoxGeometry(2.4, 0.2, 2.4),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
+        );
+        woodBlock.position.set(0, 0.1, 0);
+        exp4.add(woodBlock);
+
+        // Reaction Beaker
+        const thermoBeaker = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.6, 32, 1, true), glassMat);
+        thermoBeaker.position.set(0, 0.95, 0);
+        const thermoBeakerBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.02, 32), glassMat);
+        thermoBeakerBottom.position.set(0, 0.2, 0);
+        exp4.add(thermoBeaker, thermoBeakerBottom);
+
+        // Reaction solution inside
+        const thermoLiquidMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            roughness: 0.3,
+            transparent: true,
+            opacity: 0.85
+        });
+        const thermoLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.8, 32), thermoLiquidMat);
+        thermoLiquid.position.set(0, 0.6, 0);
+        exp4.add(thermoLiquid);
+
+        // Frost crystal ring growing on the outside of beaker
+        const frostGroup = new THREE.Group();
+        const frostMat = new THREE.MeshStandardMaterial({
+            color: 0xe0f2fe,
+            roughness: 0.1,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.85
+        });
+        for (let i = 0; i < 30; i++) {
+            const frostSpike = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 6), frostMat);
+            const ang = (i / 30) * Math.PI * 2;
+            frostSpike.position.set(Math.cos(ang) * 0.82, 0.3 + Math.random() * 0.5, Math.sin(ang) * 0.82);
+            frostSpike.rotation.x = Math.PI / 2;
+            frostSpike.rotation.z = -ang;
+            frostGroup.add(frostSpike);
+        }
+        frostGroup.visible = false;
+        exp4.add(frostGroup);
+
+        // Steam / Heat shimmer particles
+        const steamCount = 80;
+        const steamGeo = new THREE.BufferGeometry();
+        const steamPos = new Float32Array(steamCount * 3);
+        for (let i = 0; i < steamCount; i++) {
+            steamPos[i * 3] = (Math.random() - 0.5) * 0.6;
+            steamPos[i * 3 + 1] = 1.0 + Math.random() * 1.5;
+            steamPos[i * 3 + 2] = (Math.random() - 0.5) * 0.6;
+        }
+        steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPos, 3));
+        const steamMat = new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 0.12,
+            transparent: true,
+            opacity: 0.4
+        });
+        const steamPoints = new THREE.Points(steamGeo, steamMat);
+        steamPoints.visible = false;
+        exp4.add(steamPoints);
+
+
+        // ==========================================
+        // UI & INTERACTION CONTROLLER
+        // ==========================================
+        const teleName = document.getElementById('tele-name');
+        const teleTemp = document.getElementById('tele-temp');
+        const teleSubstance = document.getElementById('tele-substance');
+        const teleBadge = document.getElementById('tele-badge');
+        const teleStatus = document.getElementById('tele-status');
+        const mainActionBtn = document.getElementById('main-action-btn');
+        const actionLabel = document.getElementById('action-label');
+        const subModeBtn = document.getElementById('sub-mode-btn');
+
+        function switchLab(index) {
+            currentLabIndex = index;
+            labGroups.forEach((g, i) => g.visible = (i === index));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => {
+                b.classList.toggle('active', i === index);
+            });
+            resetCurrentLab();
+
+            // Set UI details per experiment
+            if (index === 0) {
+                actionLabel.innerText = "Add Baking Soda (Chemical)";
+                subModeBtn.style.display = 'inline-block';
+                subModeBtn.innerText = "Phase Mode (Physical)";
+                teleName.innerText = "Gas Evolution";
+                teleTemp.innerText = "24.2 °C";
+                teleSubstance.innerText = "CO₂ Gas Produced";
+                teleBadge.className = "badge-verdict badge-chemical";
+                teleBadge.innerText = "CHEMICAL CHANGE";
+            } else if (index === 1) {
+                actionLabel.innerText = "Pour Lead Nitrate (Precipitate)";
+                subModeBtn.style.display = 'none';
+                teleName.innerText = "Precipitation ($PbI_2$)";
+                teleTemp.innerText = "24.0 °C";
+                teleSubstance.innerText = "Yellow Crystals Solid";
+                teleBadge.className = "badge-verdict badge-chemical";
+                teleBadge.innerText = "CHEMICAL CHANGE";
+            } else if (index === 2) {
+                actionLabel.innerText = "Snap & Shake Glow Stick";
+                subModeBtn.style.display = 'none';
+                teleName.innerText = "Chemiluminescence";
+                teleTemp.innerText = "24.0 °C (Cold Light)";
+                teleSubstance.innerText = "Excited Dye State";
+                teleBadge.className = "badge-verdict badge-chemical";
+                teleBadge.innerText = "CHEMICAL CHANGE";
+            } else if (index === 3) {
+                actionLabel.innerText = "Trigger Endothermic Freeze";
+                subModeBtn.style.display = 'inline-block';
+                subModeBtn.innerText = "Exothermic Mode";
+                teleName.innerText = "Endothermic Absorption";
+                teleTemp.innerText = "24.0 °C";
+                teleSubstance.innerText = "Bond Energy Absorption";
+                teleBadge.className = "badge-verdict badge-chemical";
+                teleBadge.innerText = "CHEMICAL CHANGE";
+            }
+        }
+
+        function triggerAction() {
+            labState.active = true;
+            teleStatus.innerText = "REACTION ACTIVE";
+            teleStatus.style.color = "#38bdf8";
+
+            if (currentLabIndex === 0) {
+                // Exp 1: Chemical Gas Bubbles & Balloon Swell
+                if (!labState.phaseMode) {
+                    bubblePoints.visible = true;
+                    playSfx('pour');
+                    setTimeout(() => playSfx('bubble'), 300);
+                } else {
+                    // Physical Phase change (Heating water to steam)
+                    burnerGroup.visible = true;
+                    playSfx('sizzle');
+                }
+            } else if (currentLabIndex === 1) {
+                // Exp 2: Pouring & Golden Snow
+                playSfx('pour');
+            } else if (currentLabIndex === 2) {
+                // Exp 3: Snap Ampoule & Luminescence
+                playSfx('snap');
+                ampoule.rotation.z = Math.PI / 3.6;
+                ampoule.position.x = 0.15;
+            } else if (currentLabIndex === 3) {
+                // Exp 4: Thermal Reaction
+                playSfx('bubble');
+            }
+        }
+
+        function toggleSubMode() {
+            if (currentLabIndex === 0) {
+                labState.phaseMode = !labState.phaseMode;
+                resetCurrentLab();
+                if (labState.phaseMode) {
+                    subModeBtn.classList.add('active-sub');
+                    subModeBtn.innerText = "Chemical Mode (Gas)";
+                    actionLabel.innerText = "Ignite Bunsen (Physical Boiling)";
+                    teleName.innerText = "Phase Change (Liquid → Vapor)";
+                    teleSubstance.innerText = "NONE (Still H₂O)";
+                    teleBadge.className = "badge-verdict badge-physical";
+                    teleBadge.innerText = "PHYSICAL CHANGE";
+                } else {
+                    subModeBtn.classList.remove('active-sub');
+                    subModeBtn.innerText = "Phase Mode (Physical)";
+                    actionLabel.innerText = "Add Baking Soda (Chemical)";
+                    teleName.innerText = "Gas Evolution";
+                    teleSubstance.innerText = "CO₂ Gas Produced";
+                    teleBadge.className = "badge-verdict badge-chemical";
+                    teleBadge.innerText = "CHEMICAL CHANGE";
+                }
+            } else if (currentLabIndex === 3) {
+                labState.phaseMode = !labState.phaseMode;
+                resetCurrentLab();
+                if (labState.phaseMode) {
+                    subModeBtn.classList.add('active-sub');
+                    subModeBtn.innerText = "Endothermic Mode";
+                    actionLabel.innerText = "Trigger Exothermic Heat";
+                    teleName.innerText = "Exothermic Release";
+                    teleSubstance.innerText = "Thermal Energy Released";
+                } else {
+                    subModeBtn.classList.remove('active-sub');
+                    subModeBtn.innerText = "Exothermic Mode";
+                    actionLabel.innerText = "Trigger Endothermic Freeze";
+                    teleName.innerText = "Endothermic Absorption";
+                    teleSubstance.innerText = "Thermal Energy Absorbed";
+                }
+            }
+        }
+
+        function resetCurrentLab() {
+            labState.active = false;
+            labState.balloonScale = 0.001;
+            labState.pourAngle = 0;
+            labState.glowIntensity = 0;
+            pointGlow.intensity = 0;
+            teleStatus.innerText = "READY";
+            teleStatus.style.color = "#4ade80";
+
+            // Reset Exp 1
+            balloonMesh.scale.set(0.3, 0.4, 0.3);
+            bubblePoints.visible = false;
+            burnerGroup.visible = false;
+
+            // Reset Exp 2
+            pourBeakerGroup.rotation.z = 0;
+            pourBeakerGroup.position.set(1.4, 2.5, 0);
+            goldPoints.visible = false;
+            kiLiquidMat.color.setHex(0x93c5fd);
+
+            // Reset Exp 3
+            ampoule.rotation.z = Math.PI / 4;
+            ampoule.position.set(0, 1.6, 0);
+            glowTubeMat.emissive.setHex(0x000000);
+
+            // Reset Exp 4
+            frostGroup.visible = false;
+            steamPoints.visible = false;
+            thermoLiquidMat.color.setHex(0x38bdf8);
+            teleTemp.innerText = "24.0 °C";
+        }
+
+        let camAngleIndex = 0;
+        function toggleCameraPreset() {
+            camAngleIndex = (camAngleIndex + 1) % 3;
+            if (camAngleIndex === 0) {
+                // Eye-level Perspective
+                camera.position.set(0, 3.8, 7.5);
+                controls.target.set(0, 1.2, 0);
+            } else if (camAngleIndex === 1) {
+                // Close-up Macro
+                camera.position.set(0, 1.8, 3.6);
+                controls.target.set(0, 1.4, 0);
+            } else {
+                // Top-down Oblique
+                camera.position.set(2.5, 6.0, 4.0);
+                controls.target.set(0, 1.0, 0);
+            }
+        }
+
+        // ==========================================
+        // ANIMATION LOOP
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const time = clock.getElapsedTime();
+
+            // Exp 1: Balloon Swell & Bubbling
+            if (currentLabIndex === 0 && labState.active) {
+                if (!labState.phaseMode) {
+                    // Balloon swells with CO2 gas
+                    if (balloonMesh.scale.x < 1.6) {
+                        balloonMesh.scale.x += dt * 0.45;
+                        balloonMesh.scale.y += dt * 0.6;
+                        balloonMesh.scale.z += dt * 0.45;
+                        balloonMesh.position.y = 2.3 + (balloonMesh.scale.y - 0.4) * 0.5;
+                        teleTemp.innerText = (24.2 - (balloonMesh.scale.x - 0.3) * 2.1).toFixed(1) + " °C";
+                        if (Math.random() < 0.25) playSfx('bubble');
+                    }
+                    // Animate bubbles
+                    const pos = bubbleGeo.attributes.position.array;
+                    for (let i = 0; i < bubbleCount; i++) {
+                        pos[i * 3 + 1] += bubbleVelocities[i].vy;
+                        if (pos[i * 3 + 1] > 0.8) pos[i * 3 + 1] = 0.15;
+                    }
+                    bubbleGeo.attributes.position.needsUpdate = true;
+                } else {
+                    // Physical boiling
+                    flameMesh.scale.y = 0.9 + Math.sin(time * 20) * 0.15;
+                    teleTemp.innerText = Math.min(100.0, 24.2 + (time % 10) * 8.0).toFixed(1) + " °C";
+                }
+            }
+
+            // Exp 2: Pouring & Golden Snow
+            if (currentLabIndex === 1 && labState.active) {
+                if (pourBeakerGroup.rotation.z > -Math.PI / 3) {
+                    pourBeakerGroup.rotation.z -= dt * 0.8;
+                    pourBeakerGroup.position.x -= dt * 0.4;
+                } else {
+                    goldPoints.visible = true;
+                    kiLiquidMat.color.lerp(new THREE.Color(0xfacc15), 0.03);
+                    const pos = goldGeo.attributes.position.array;
+                    for (let i = 0; i < goldCount; i++) {
+                        pos[i * 3 + 1] += goldVelocities[i].vy;
+                        pos[i * 3] += Math.sin(time * 3 + i) * 0.002;
+                        pos[i * 3 + 2] += Math.cos(time * 3 + i) * 0.002;
+                        if (pos[i * 3 + 1] < 0.05) pos[i * 3 + 1] = 1.0;
+                    }
+                    goldGeo.attributes.position.needsUpdate = true;
+                }
+            }
+
+            // Exp 3: Chemiluminescence Glow
+            if (currentLabIndex === 2 && labState.active) {
+                if (labState.glowIntensity < 1.0) {
+                    labState.glowIntensity += dt * 0.6;
+                }
+                const glowPulse = labState.glowIntensity * (0.85 + Math.sin(time * 4) * 0.15);
+                glowTubeMat.emissive.setRGB(0.06 * glowPulse, 0.9 * glowPulse, 0.4 * glowPulse);
+                pointGlow.intensity = glowPulse * 2.8;
+                glowStick.rotation.x = Math.sin(time * 2) * 0.1;
+            }
+
+            // Exp 4: Endothermic / Exothermic thermal reactions
+            if (currentLabIndex === 3 && labState.active) {
+                if (!labState.phaseMode) {
+                    // Endothermic freeze
+                    frostGroup.visible = true;
+                    frostGroup.children.forEach((spike, idx) => {
+                        spike.scale.setScalar(Math.min(1.0, spike.scale.x + dt * 0.3));
+                    });
+                    const currentT = parseFloat(teleTemp.innerText);
+                    if (currentT > -5.2) {
+                        teleTemp.innerText = (currentT - dt * 6.0).toFixed(1) + " °C";
+                    }
+                } else {
+                    // Exothermic heat
+                    steamPoints.visible = true;
+                    thermoLiquidMat.color.lerp(new THREE.Color(0xef4444), 0.03);
+                    const pos = steamGeo.attributes.position.array;
+                    for (let i = 0; i < steamCount; i++) {
+                        pos[i * 3 + 1] += 0.03;
+                        if (pos[i * 3 + 1] > 2.8) pos[i * 3 + 1] = 1.0;
+                    }
+                    steamGeo.attributes.position.needsUpdate = true;
+                    const currentT = parseFloat(teleTemp.innerText);
+                    if (currentT < 86.5) {
+                        teleTemp.innerText = (currentT + dt * 14.0).toFixed(1) + " °C";
+                    }
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Initialize Lab 0
+        switchLab(0);
+        animate();
+    </script>
+</body>
+</html>

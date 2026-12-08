@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Chemical Reactions: Reactants → Products Builder</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>if (typeof THREE === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>if (typeof THREE.OrbitControls === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');</script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: #000000; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; }
+
+        #top-bar { top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+        .title-block { background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; padding: 10px 18px; pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+        .title-badge { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #000; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .module-nav { display: flex; gap: 6px; background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); padding: 6px; border-radius: 12px; pointer-events: auto; }
+        .nav-btn { background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .nav-btn.active { background: rgba(2, 132, 199, 0.28); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+        .coef-row { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+        .coef-box { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.06); padding: 4px 8px; border-radius: 8px; font-size: 12px; }
+        .coef-btn { width: 22px; height: 22px; border-radius: 5px; border: none; background: rgba(56,189,248,0.25); color: #fff; font-weight: 800; cursor: pointer; }
+
+        #equation-banner {
+            top: 16px; left: 50%; transform: translateX(-50%);
+            background: rgba(10, 15, 30, 0.9); backdrop-filter: blur(14px);
+            border: 1px solid rgba(74, 222, 128, 0.45); border-radius: 14px;
+            padding: 12px 26px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+        }
+        .eq-type-tag { font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; color: #38bdf8; text-transform: uppercase; margin-bottom: 4px; }
+        .eq-main { font-size: 22px; font-weight: 800; font-family: monospace; color: #f8fafc; }
+
+        #telemetry-panel { top: 96px; left: 20px; width: 295px; background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; }
+        .panel-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 12px; color: #f8fafc; text-align: right; }
+        .val-green { color: #4ade80; } .val-cyan { color: #38bdf8; } .val-gold { color: #fbbf24; } .val-red { color: #f87171; }
+
+        #control-panel { bottom: 20px; left: 20px; width: 410px; background: rgba(10, 15, 30, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+        .sub-btn { flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .sub-btn.selected { background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; color: #7dd3fc; }
+        .action-btn { flex: 1; padding: 9px 12px; border-radius: 8px; border: none; font-weight: 800; font-size: 12.5px; cursor: pointer; background: linear-gradient(135deg, #16a34a, #4ade80); color: #000; }
+        #hint-badge { bottom: 20px; right: 20px; background: rgba(10, 15, 30, 0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8; }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">CHEMISTRY LAB</span>
+            <span class="title-text">Reaction Types &amp; Equation Balancer</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchTab(0)">🧪 Reaction Types</button>
+            <button class="nav-btn" onclick="switchTab(1)">⚖️ Equation Balancer</button>
+        </div>
+    </div>
+
+    <div id="equation-banner" class="hud">
+        <div class="eq-type-tag" id="eq-type-tag">READY</div>
+        <div class="eq-main" id="eq-main">2 H₂ + O₂  →  ???</div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header" id="tel-title">REACTION DETAILS</div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div id="ctrl-tab0">
+            <div class="panel-header">PICK OR CREATE A REACTION</div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+                <input id="custom-rx" type="text" placeholder="Custom: e.g. Fe + O2 -> Fe2O3 or CaCO3 -> CaO + CO2" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:rgba(0,0,0,0.55);color:#fff;font-size:11.5px;font-family:monospace;outline:none;" onkeydown="if(event.key==='Enter') loadCustom(this.value);">
+                <button class="sub-btn" style="flex:0 0 auto;padding:7px 12px;background:rgba(56,189,248,0.22);border-color:#38bdf8;" onclick="loadCustom(document.getElementById('custom-rx').value)">Load</button>
+            </div>
+            <div id="err-msg" style="color:#f87171;font-size:11px;margin-bottom:4px;"></div>
+
+            <div class="btn-row" id="preset-row"></div>
+
+            <div style="margin-top:8px;">
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:3px;">
+                    <span>Reaction Timeline</span><span id="lbl-prog">0%</span>
+                </div>
+                <input type="range" id="prog-slider" min="0" max="1" step="0.01" value="0" style="width:100%;accent-color:#4ade80;cursor:pointer;" oninput="progress=+this.value; playing=false; updateStage();">
+            </div>
+
+            <div style="margin-top:6px;">
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:3px;">
+                    <span>Speed</span><span id="lbl-spd">1.0×</span>
+                </div>
+                <input type="range" min="0.1" max="3.0" step="0.1" value="1.0" style="width:100%;accent-color:#38bdf8;cursor:pointer;" oninput="simSpeed=+this.value; document.getElementById('lbl-spd').textContent=simSpeed.toFixed(1)+'×';">
+            </div>
+
+            <div class="btn-row" style="margin-top:8px;">
+                <button class="action-btn" onclick="startReaction()" id="react-btn">⚡ React!</button>
+                <button class="sub-btn" onclick="paused=!paused; this.textContent=paused?'▶ Play':'⏸ Pause';" id="pause-btn">⏸ Pause</button>
+                <button class="sub-btn" onclick="resetReaction()">↺ Reset</button>
+            </div>
+        </div>
+        <div id="ctrl-tab1" style="display:none;"></div>
+        <div class="btn-row">
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+            <button class="sub-btn" onclick="toggleAudio()" id="audio-btn">🔊 SFX</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        let audioCtx = null, muted = false;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+        function playTone(freq, dur, type = 'triangle', vol = 0.08) {
+            if (muted) return; initAudio();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            g.gain.setValueAtTime(vol, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() { muted = !muted; document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX'; }
+
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 2.8, 10.5);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.06; controls.enablePan = true; controls.screenSpacePanning = true;
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+            document.getElementById('pan-mode-btn').textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+        function resetCameraView() { controls.target.set(0, 0, 0); camera.position.set(0, 2.8, 10.5); controls.update(); }
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => {
+            if (e.target && e.target.tagName === 'INPUT') return;
+            const k = e.key.toLowerCase(); keysPressed[k] = true;
+            if (k === 'r') resetCameraView();
+            if (k === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+        });
+        window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+        function updateFreeMovement() {
+            const s = 0.14, f = new THREE.Vector3(); camera.getWorldDirection(f);
+            const r = new THREE.Vector3().crossVectors(f, camera.up).normalize(), u = camera.up.clone().normalize(), d = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) d.addScaledVector(f, s);
+            if (keysPressed['s'] || keysPressed['arrowdown']) d.addScaledVector(f, -s);
+            if (keysPressed['a'] || keysPressed['arrowleft']) d.addScaledVector(r, -s);
+            if (keysPressed['d'] || keysPressed['arrowright']) d.addScaledVector(r, s);
+            if (keysPressed['e'] || keysPressed[' ']) d.addScaledVector(u, s);
+            if (keysPressed['q'] || keysPressed['shift']) d.addScaledVector(u, -s);
+            if (d.lengthSq() > 0) { camera.position.add(d); controls.target.add(d); }
+        }
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.1));
+        const keyLight = new THREE.PointLight(0xffffff, 2.2, 60); keyLight.position.set(4, 10, 10); scene.add(keyLight);
+
+        const stageGroup = new THREE.Group(), balGroup = new THREE.Group();
+        balGroup.visible = false;
+        scene.add(stageGroup, balGroup);
+        let activeTab = 0;
+
+        // --- 3D STAGE PLATFORMS: REACTANTS (LEFT) -> CHAMBER (CENTER) -> PRODUCTS (RIGHT) ---
+        function makePad(label, colHex, xPos) {
+            const pad = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.75, 1.75, 0.1, 40),
+                new THREE.MeshStandardMaterial({ color: colHex, emissive: colHex, emissiveIntensity: 0.25, transparent: true, opacity: 0.45 })
+            );
+            pad.position.set(xPos, -1.6, 0); stageGroup.add(pad);
+            const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#' + colHex.toString(16).padStart(6, '0');
+            ctx.font = 'bold 48px Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(label, 256, 78);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+            sp.position.set(xPos, -2.2, 0); sp.scale.set(3.4, 0.85, 1); stageGroup.add(sp);
+            return pad;
+        }
+        makePad('REACTANTS', 0x38bdf8, -3.8);
+        const centerPad = makePad('⚡ REACTION', 0xfbbf24, 0);
+        makePad('PRODUCTS', 0x4ade80, 3.8);
+
+        // Arrow beams connecting Left -> Center -> Right
+        const arrowMat = new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.5 });
+        const arr1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 8), arrowMat); arr1.rotation.z = Math.PI/2; arr1.position.set(-1.9, -1.6, 0);
+        const arr2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 8), arrowMat); arr2.rotation.z = Math.PI/2; arr2.position.set(1.9, -1.6, 0);
+        stageGroup.add(arr1, arr2);
+
+        // --- 3D FORMULA CARD BUILDER ---
+        function toSub(s) { return s.replace(/[0-9]/g, d => '₀₁₂₃₄₅₆₇₈₉'[d] || d); }
+        function createFormulaCard(text, subText, colHex) {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+            const ctx = c.getContext('2d');
+            const hexStr = '#' + colHex.toString(16).padStart(6, '0');
+            ctx.fillStyle = '#090f1e'; ctx.fillRect(0, 0, 512, 256);
+            ctx.fillStyle = hexStr + '22'; ctx.fillRect(0, 0, 512, 256);
+            ctx.strokeStyle = hexStr; ctx.lineWidth = 12; ctx.strokeRect(6, 6, 500, 244);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 76px Arial, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(text, 256, 138);
+            ctx.fillStyle = hexStr; ctx.font = 'bold 30px Arial, sans-serif';
+            ctx.fillText(subText, 256, 208);
+
+            const box = new THREE.Mesh(
+                new THREE.BoxGeometry(2.3, 1.15, 0.2),
+                new THREE.MeshStandardMaterial({ color: colHex, emissive: colHex, emissiveIntensity: 0.25, roughness: 0.3 })
+            );
+            const face = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+            face.position.z = 0.11; box.add(face);
+            const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.11; box.add(back);
+            return box;
+        }
+
+        // --- 16 REACTION QUESTIONS & CUSTOM PARSER ---
+        const PRESETS = [
+            { type: 'Synthesis', eq: '2 H2 + O2 -> 2 H2O', desc: 'Two gases combine into 1 product (Water)', r: ['2 H₂', 'O₂'], p: ['2 H₂O'], note: 'Water forms!' },
+            { type: 'Decomposition', eq: '2 H2O -> 2 H2 + O2', desc: 'Electricity splits 1 reactant into H₂ + O₂', r: ['2 H₂O'], p: ['2 H₂ ↑', 'O₂ ↑'], note: '2:1 Gas Ratio' },
+            { type: 'Single Rep.', eq: 'Zn + CuSO4 -> ZnSO4 + Cu', desc: 'Zinc kicks Copper out of solution (Zn > Cu)', r: ['Zn', 'CuSO₄'], p: ['ZnSO₄', 'Cu (s)'], note: 'Zn > Cu' },
+            { type: 'Double Rep.', eq: 'Pb(NO3)2 + 2 KI -> PbI2 + 2 KNO3', desc: 'Ions swap to form Golden Snow PbI₂', r: ['Pb(NO₃)₂', '2 KI'], p: ['PbI₂ ↓', '2 KNO₃'], note: 'Yellow Solid!' },
+            { type: 'Combustion', eq: 'CH4 + 2 O2 -> CO2 + 2 H2O', desc: 'Methane burns in O₂ releasing CO₂ + H₂O', r: ['CH₄', '2 O₂'], p: ['CO₂ ↑', '2 H₂O'], note: 'Exothermic' },
+            { type: 'Synthesis', eq: 'N2 + 3 H2 -> 2 NH3', desc: 'Haber Process builds Ammonia fertilizer', r: ['N₂', '3 H₂'], p: ['2 NH₃'], note: '1 Product' },
+            { type: 'Decomposition', eq: 'CaCO3 -> CaO + CO2', desc: 'Heat splits Limestone into Lime + CO₂', r: ['CaCO₃'], p: ['CaO', 'CO₂ ↑'], note: 'Thermal Decomp' },
+            { type: 'Single Rep.', eq: 'Mg + 2 HCl -> MgCl2 + H2', desc: 'Magnesium displaces Hydrogen gas from acid', r: ['Mg', '2 HCl'], p: ['MgCl₂', 'H₂ ↑'], note: 'Mg > H' },
+            { type: 'Double Rep.', eq: 'AgNO3 + NaCl -> AgCl + NaNO3', desc: 'Swaps partners to form white AgCl precipitate', r: ['AgNO₃', 'NaCl'], p: ['AgCl ↓', 'NaNO₃'], note: 'White Solid!' },
+            { type: 'Combustion', eq: 'C3H8 + 5 O2 -> 3 CO2 + 4 H2O', desc: 'Propane fuel burns cleanly in Oxygen', r: ['C₃H₈', '5 O₂'], p: ['3 CO₂ ↑', '4 H₂O'], note: 'Fuel + O₂' },
+            { type: 'Synthesis', eq: '4 Fe + 3 O2 -> 2 Fe2O3', desc: 'Iron combines with Oxygen to form Rust', r: ['4 Fe', '3 O₂'], p: ['2 Fe₂O₃'], note: 'Rusting!' },
+            { type: 'Decomposition', eq: '2 KClO3 -> 2 KCl + 3 O2', desc: '1 solid breaks down releasing pure O₂ gas', r: ['2 KClO₃'], p: ['2 KCl', '3 O₂ ↑'], note: '1 Reactant' },
+            { type: 'Single Rep. (Trap!)', eq: 'Cu + ZnSO4 -> NO REACTION', desc: 'Copper is weaker than Zinc (Cu < Zn)!', r: ['Cu', 'ZnSO₄'], p: ['NO REACTION'], note: 'Activity Trap!' },
+            { type: 'Double Rep.', eq: 'HCl + NaOH -> NaCl + H2O', desc: 'Acid + Base swap ions -> Salt + Water', r: ['HCl', 'NaOH'], p: ['NaCl', 'H₂O'], note: 'Neutralization' },
+            { type: 'Decomposition', eq: '2 H2O2 -> 2 H2O + O2', desc: 'Elephant Toothpaste splits H₂O₂ into H₂O + O₂', r: ['2 H₂O₂'], p: ['2 H₂O', 'O₂ ↑'], note: 'Foam Burst!' },
+            { type: 'Combustion', eq: '2 C2H6 + 7 O2 -> 4 CO2 + 6 H2O', desc: 'Ethane gas burns in O₂ -> CO₂ + H₂O', r: ['2 C₂H₆', '7 O₂'], p: ['4 CO₂ ↑', '6 H₂O'], note: 'Hydrocarbon' }
+        ];
+
+        let curPresetIdx = 0;
+        let curRx = { ...PRESETS[0] };
+        let progress = 0, playing = false, paused = false, simSpeed = 1.0;
+        let quizHideType = true, typeRevealed = false;
+
+        const rStaticGroup = new THREE.Group(), rGroup = new THREE.Group(), pGroup = new THREE.Group();
+        stageGroup.add(rStaticGroup, rGroup, pGroup);
+        let rStaticCards = [], rCards = [], pCards = [];
+
+        // Reaction Burst Sparks at Center
+        const sparks = [];
+        for (let i = 0; i < 24; i++) {
+            const sp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+            sp.visible = false; sp.userData = { vel: new THREE.Vector3((Math.random()-0.5)*0.12, (Math.random()-0.5)*0.12, (Math.random()-0.5)*0.12) };
+            stageGroup.add(sp); sparks.push(sp);
+        }
+
+        function buildCards() {
+            while (rStaticGroup.children.length) rStaticGroup.remove(rStaticGroup.children[0]);
+            while (rGroup.children.length) rGroup.remove(rGroup.children[0]);
+            while (pGroup.children.length) pGroup.remove(pGroup.children[0]);
+            rStaticCards = []; rCards = []; pCards = [];
+
+            curRx.r.forEach((lbl, idx) => {
+                const stCard = createFormulaCard(lbl, 'REACTANT', 0x38bdf8);
+                const yOff = (idx - (curRx.r.length - 1) / 2) * 1.45;
+                stCard.position.set(-3.8, yOff, 0);
+                rStaticGroup.add(stCard); rStaticCards.push(stCard);
+
+                const mvCard = createFormulaCard(lbl, 'REACTING COPY', 0x7dd3fc);
+                rGroup.add(mvCard); rCards.push(mvCard);
+            });
+            curRx.p.forEach((lbl) => {
+                const card = createFormulaCard(lbl, 'PRODUCT', 0x4ade80);
+                pGroup.add(card); pCards.push(card);
+            });
+            updateStage();
+        }
+
+        function selectPreset(idx) {
+            curPresetIdx = (idx + PRESETS.length) % PRESETS.length;
+            curRx = { ...PRESETS[curPresetIdx] };
+            progress = 0; playing = false; paused = false; typeRevealed = false;
+            document.getElementById('err-msg').textContent = '';
+            renderPresets(); buildCards();
+        }
+
+        function loadCustom(txt) {
+            const parts = txt.split(/->|=>|=/);
+            if (parts.length !== 2) { document.getElementById('err-msg').textContent = 'Use format: A + B -> AB'; return; }
+            const rList = parts[0].split('+').map(s => toSub(s.trim())).filter(Boolean);
+            const pList = parts[1].split('+').map(s => toSub(s.trim())).filter(Boolean);
+            if (!rList.length || !pList.length) { document.getElementById('err-msg').textContent = 'Enter both reactants & products'; return; }
+            document.getElementById('err-msg').textContent = '';
+
+            // Auto-classify type
+            let rType = 'Synthesis';
+            if (rList.some(x => x.includes('O₂')) && pList.some(x => x.includes('CO₂')) && pList.some(x => x.includes('H₂O'))) rType = 'Combustion';
+            else if (pList.length === 1 && rList.length >= 2) rType = 'Synthesis';
+            else if (rList.length === 1 && pList.length >= 2) rType = 'Decomposition';
+            else if (rList.length >= 2 && pList.length >= 2) rType = (rList[0].length <= 3 || rList[1].length <= 3) ? 'Single Rep.' : 'Double Rep.';
+
+            curPresetIdx = -1;
+            curRx = { type: rType, eq: txt, desc: 'Custom Teacher Reaction', r: rList, p: pList, note: 'Custom Equation' };
+            progress = 0; playing = false; paused = false; typeRevealed = false;
+            renderPresets(); buildCards();
+            playTone(520, 0.12);
+        }
+
+        function startReaction() {
+            if (progress >= 1) progress = 0;
+            playing = true; paused = false;
+            document.getElementById('pause-btn').textContent = '⏸ Pause';
+            playTone(480, 0.18);
+        }
+        function resetReaction() {
+            progress = 0; playing = false; paused = false;
+            document.getElementById('pause-btn').textContent = '⏸ Pause';
+            updateStage();
+        }
+
+        function renderPresets() {
+            const qLabel = curPresetIdx >= 0 ? `Question ${curPresetIdx + 1} / ${PRESETS.length}` : 'Custom Question';
+            document.getElementById('preset-row').innerHTML = `
+                <button class="sub-btn" onclick="selectPreset(${curPresetIdx >= 0 ? curPresetIdx - 1 : 0})">◀ Prev</button>
+                <button class="sub-btn selected" style="flex:1.4;" onclick="selectPreset(${curPresetIdx >= 0 ? (curPresetIdx + 1) % PRESETS.length : 0})">${qLabel} ▶</button>
+                <button class="sub-btn ${quizHideType?'selected':''}" onclick="quizHideType=!quizHideType; renderPresets(); updateStage();">${quizHideType?'Hide Type: ON':'Hide Type: OFF'}</button>
+                <button class="sub-btn" style="background:rgba(251,191,36,0.22);border-color:#fbbf24;color:#fde047;" onclick="typeRevealed=true; updateStage(); playTone(620,0.15);">Reveal</button>
+            `;
+        }
+
+        function updateStage() {
+            document.getElementById('prog-slider').value = progress;
+            document.getElementById('lbl-prog').textContent = Math.round(progress * 100) + '%';
+
+            const rStr = curRx.r.join(' + ');
+            const pStr = curRx.p.join(' + ');
+            const showType = !quizHideType || typeRevealed;
+            const typeDisp = showType ? curRx.type.toUpperCase() : '???';
+
+            // Equation Banner: Only show Reactants until reaction reaches Products!
+            if (progress < 0.5) {
+                document.getElementById('eq-type-tag').textContent = progress === 0 ? `REACTANTS — ${typeDisp}` : 'REACTING...';
+                document.getElementById('eq-main').innerHTML = `<span style="color:#38bdf8">${rStr}</span>  →  <span style="color:#64748b">???</span>`;
+            } else if (progress < 0.95) {
+                document.getElementById('eq-type-tag').textContent = `PRODUCTS — ${typeDisp}`;
+                document.getElementById('eq-main').innerHTML = `<span style="color:#38bdf8">${rStr}</span>  →  <span style="color:#4ade80">${pStr}</span>`;
+            } else {
+                document.getElementById('eq-type-tag').textContent = showType ? `${curRx.type.toUpperCase()}` : `COMPLETE EQUATION`;
+                document.getElementById('eq-main').innerHTML = `<span style="color:#38bdf8">${rStr}</span>  →  <span style="color:#4ade80">${pStr}</span>`;
+            }
+
+            // Original Reactants ALWAYS stay on Left (-3.8); Copies move Left -> Center -> Products Right (+3.8)
+            rStaticGroup.visible = true;
+            rGroup.visible = (progress > 0 && progress < 0.5);
+            pGroup.visible = (progress >= 0.5);
+
+            if (progress < 0.5) {
+                const k = progress / 0.5; // 0 -> 1
+                const xPos = -3.8 * (1 - k);
+                rCards.forEach((c, idx) => {
+                    const yOff = (idx - (rCards.length - 1) / 2) * 1.45 * (1 - k * 0.55);
+                    c.position.set(xPos, yOff, 0);
+                    c.scale.setScalar(1.0 - k * 0.15);
+                });
+            } else {
+                const k = (progress - 0.5) / 0.5; // 0 -> 1
+                const xPos = 3.8 * k;
+                pCards.forEach((c, idx) => {
+                    const yOff = (idx - (pCards.length - 1) / 2) * 1.45 * (0.45 + k * 0.55);
+                    c.position.set(xPos, yOff, 0);
+                    c.scale.setScalar(0.85 + k * 0.15);
+                });
+            }
+
+            const isBurst = (progress >= 0.42 && progress <= 0.62);
+            centerPad.material.emissiveIntensity = isBurst ? 1.4 : 0.25;
+            sparks.forEach(sp => {
+                sp.visible = isBurst;
+                if (!isBurst) sp.position.set(0, 0, 0);
+            });
+
+            document.getElementById('tel-body').innerHTML = `
+                <div class="stat-row"><span class="stat-label">Reaction Type</span><span class="stat-val ${showType?'val-cyan':'val-gold'}">${showType ? curRx.type : '--'}</span></div>
+                <div class="stat-row"><span class="stat-label">Reactants</span><span class="stat-val val-cyan">${rStr}</span></div>
+                <div class="stat-row"><span class="stat-label">Products</span><span class="stat-val val-green">${progress>=0.5 ? pStr : '--'}</span></div>
+                <div class="stat-row"><span class="stat-label">Summary</span><span class="stat-val val-gold">${showType ? curRx.desc : '--'}</span></div>
+            `;
+        }
+
+        // ========================================================
+        // TAB 1: EQUATION BALANCER & 3D SCALE
+        // ========================================================
+        const BAL_REACTIONS = [
+            { name: 'Water', r: [{ f: 'H₂', a: { H: 2 }, m: 2 }, { f: 'O₂', a: { O: 2 }, m: 32 }], p: [{ f: 'H₂O', a: { H: 2, O: 1 }, m: 18 }] },
+            { name: 'Ammonia', r: [{ f: 'N₂', a: { N: 2 }, m: 28 }, { f: 'H₂', a: { H: 2 }, m: 2 }], p: [{ f: 'NH₃', a: { N: 1, H: 3 }, m: 17 }] },
+            { name: 'Methane', r: [{ f: 'CH₄', a: { C: 1, H: 4 }, m: 16 }, { f: 'O₂', a: { O: 2 }, m: 32 }], p: [{ f: 'CO₂', a: { C: 1, O: 2 }, m: 44 }, { f: 'H₂O', a: { H: 2, O: 1 }, m: 18 }] },
+            { name: 'Iron Oxide', r: [{ f: 'Fe', a: { Fe: 1 }, m: 56 }, { f: 'O₂', a: { O: 2 }, m: 32 }], p: [{ f: 'Fe₂O₃', a: { Fe: 2, O: 3 }, m: 160 }] }
+        ];
+        const ATOMIC_MASS = { H:1, He:4, Li:7, Be:9, B:11, C:12, N:14, O:16, F:19, Ne:20, Na:23, Mg:24, Al:27, Si:28, P:31, S:32, Cl:35.5, K:39, Ca:40, Fe:56, Cu:63.5, Zn:65 };
+        function parseFormulaBal(raw) {
+            const clean = raw.trim().replace(/\s+/g, ''); if (!clean) return null;
+            const stack = [{}], regex = /([A-Z][a-z]?)|(\()|(\))|([0-9]+)/g;
+            let m, last = null, len = 0;
+            while ((m = regex.exec(clean)) !== null) {
+                len += m[0].length;
+                if (m[1]) { stack[stack.length-1][m[1]] = (stack[stack.length-1][m[1]]||0)+1; last = {t:'el',n:m[1]}; }
+                else if (m[2]) { stack.push({}); last = {t:'open'}; }
+                else if (m[3]) { if (stack.length<2) return null; const p=stack.pop(); last={t:'grp',o:p}; Object.entries(p).forEach(([k,v])=>stack[stack.length-1][k]=(stack[stack.length-1][k]||0)+v); }
+                else if (m[4]) { const mult=parseInt(m[4],10); if(!last) return null; if(last.t==='el') stack[stack.length-1][last.n]+=mult-1; else if(last.t==='grp') Object.entries(last.o).forEach(([k,v])=>stack[stack.length-1][k]+=v*(mult-1)); last=null; }
+            }
+            if (len !== clean.length || stack.length !== 1) return null;
+            let mass = 0; Object.entries(stack[0]).forEach(([e, c]) => mass += (ATOMIC_MASS[e]||20)*c);
+            return { f: toSub(clean), a: stack[0], m: Math.round(mass*10)/10 };
+        }
+
+        let bIdx = 0, bR = [1, 1], bP = [1], bErr = '', targetTilt = 0;
+        const bPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 3.0, 20), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8 }));
+        bPillar.position.y = -0.6; balGroup.add(bPillar);
+        const bBeam = new THREE.Group(); bBeam.position.y = 0.9; balGroup.add(bBeam);
+        const bBar = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.14, 0.2), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 })); bBeam.add(bBar);
+        const bLeftPan = new THREE.Group(); bLeftPan.position.set(-3.1, -0.8, 0); bLeftPan.add(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.3, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x334155 })));
+        const bRightPan = new THREE.Group(); bRightPan.position.set(3.1, -0.8, 0); bRightPan.add(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.3, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0x334155 })));
+        bBeam.add(bLeftPan, bRightPan);
+        const bLeftCards = new THREE.Group(); bLeftPan.add(bLeftCards);
+        const bRightCards = new THREE.Group(); bRightPan.add(bRightCards);
+
+        function updateBalancer() {
+            while (bLeftCards.children.length) bLeftCards.remove(bLeftCards.children[0]);
+            while (bRightCards.children.length) bRightCards.remove(bRightCards.children[0]);
+            const rx = BAL_REACTIONS[bIdx], lC = {}, rC = {}; let lM = 0, rM = 0;
+            let li = 0, ri = 0;
+            rx.r.forEach((sp, i) => {
+                lM += sp.m * bR[i];
+                Object.entries(sp.a).forEach(([e, c]) => lC[e] = (lC[e]||0) + c * bR[i]);
+                for (let k = 0; k < bR[i]; k++) {
+                    const card = createFormulaCard(sp.f, 'REACTANT', 0x38bdf8);
+                    card.scale.setScalar(0.5); card.position.set(((li%2)-0.5)*1.2, 0.45 + Math.floor(li/2)*0.62, 0);
+                    bLeftCards.add(card); li++;
+                }
+            });
+            rx.p.forEach((sp, i) => {
+                rM += sp.m * bP[i];
+                Object.entries(sp.a).forEach(([e, c]) => rC[e] = (rC[e]||0) + c * bP[i]);
+                for (let k = 0; k < bP[i]; k++) {
+                    const card = createFormulaCard(sp.f, 'PRODUCT', 0x4ade80);
+                    card.scale.setScalar(0.5); card.position.set(((ri%2)-0.5)*1.2, 0.45 + Math.floor(ri/2)*0.62, 0);
+                    bRightCards.add(card); ri++;
+                }
+            });
+            const all = [...new Set([...Object.keys(lC), ...Object.keys(rC)])];
+            const bal = all.every(e => (lC[e]||0) === (rC[e]||0));
+            targetTilt = Math.max(-0.28, Math.min(0.28, (lM - rM) * 0.0035));
+            bBar.material.color.setHex(bal ? 0x4ade80 : 0x94a3b8);
+            if (bal && activeTab === 1) playTone(660, 0.18);
+
+            if (activeTab === 1) {
+                const eqL = rx.r.map((sp, i) => `<span style="color:#38bdf8">${bR[i]}</span>${sp.f}`).join(' + ');
+                const eqR = rx.p.map((sp, i) => `<span style="color:#4ade80">${bP[i]}</span>${sp.f}`).join(' + ');
+                document.getElementById('eq-type-tag').textContent = bal ? 'BALANCED (ATOMS IN = ATOMS OUT)' : 'UNBALANCED';
+                document.getElementById('eq-main').innerHTML = `${eqL}  →  ${eqR}`;
+                document.getElementById('tel-body').innerHTML = all.map(e =>
+                    `<div class="stat-row"><span class="stat-label">${e} Atoms</span><span class="stat-val ${(lC[e]||0)===(rC[e]||0)?'val-green':'val-red'}">${lC[e]||0} In vs ${rC[e]||0} Out</span></div>`
+                ).join('') + `<div class="stat-row"><span class="stat-label">Mass</span><span class="stat-val val-gold">${lM} g vs ${rM} g</span></div>`;
+
+                let cHtml = '';
+                rx.r.forEach((sp, i) => cHtml += `<div class="coef-box"><span>${sp.f}</span><button class="coef-btn" onclick="adjBal(true,${i},-1)">-</button><b>${bR[i]}</b><button class="coef-btn" onclick="adjBal(true,${i},1)">+</button></div>`);
+                rx.p.forEach((sp, i) => cHtml += `<div class="coef-box"><span>${sp.f}</span><button class="coef-btn" onclick="adjBal(false,${i},-1)">-</button><b>${bP[i]}</b><button class="coef-btn" onclick="adjBal(false,${i},1)">+</button></div>`);
+                document.getElementById('ctrl-tab1').innerHTML = `
+                    <div class="panel-header">STOICHIOMETRY COEFFICIENTS</div>
+                    <div style="display:flex;gap:6px;margin-bottom:6px;"><input id="bal-custom" type="text" placeholder="Custom: e.g. Al + O2 -> Al2O3" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:rgba(0,0,0,0.55);color:#fff;font-size:11.5px;font-family:monospace;" onkeydown="if(event.key==='Enter')loadBalCustom(this.value);"><button class="sub-btn" style="flex:0 0 auto;padding:7px 12px;" onclick="loadBalCustom(document.getElementById('bal-custom').value)">Set</button></div>
+                    ${bErr ? `<div style="color:#f87171;font-size:11px;">${bErr}</div>` : ''}
+                    <div class="coef-row">${cHtml}</div>
+                    <div class="btn-row">${BAL_REACTIONS.map((r, i) => `<button class="sub-btn ${bIdx===i?'selected':''}" onclick="selectBal(${i})">${r.name}</button>`).join('')}</div>
+                `;
+            }
+        }
+        function selectBal(i) { bIdx = i; bR = BAL_REACTIONS[i].r.map(()=>1); bP = BAL_REACTIONS[i].p.map(()=>1); updateBalancer(); }
+        function adjBal(isR, i, d) { const arr = isR ? bR : bP; arr[i] = Math.max(1, Math.min(6, arr[i]+d)); playTone(420, 0.08); updateBalancer(); }
+        function loadBalCustom(txt) {
+            const parts = txt.split(/->|=>|=/); if (parts.length !== 2) { bErr='Use: Al + O2 -> Al2O3'; updateBalancer(); return; }
+            const r = parts[0].split('+').map(parseFormulaBal), p = parts[1].split('+').map(parseFormulaBal);
+            if (!r.length || !p.length || r.includes(null) || p.includes(null)) { bErr='Invalid formula'; updateBalancer(); return; }
+            bErr = ''; BAL_REACTIONS.push({ name: 'Custom', r, p }); selectBal(BAL_REACTIONS.length - 1);
+        }
+
+        function switchTab(t) {
+            activeTab = t;
+            stageGroup.visible = (t === 0);
+            balGroup.visible = (t === 1);
+            document.getElementById('ctrl-tab0').style.display = (t === 0) ? 'block' : 'none';
+            document.getElementById('ctrl-tab1').style.display = (t === 1) ? 'block' : 'none';
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === t));
+            if (t === 0) updateStage(); else updateBalancer();
+        }
+
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (activeTab === 0) {
+                if (playing && !paused && progress < 1) {
+                    progress = Math.min(1, progress + 0.005 * simSpeed);
+                    if (progress >= 1) { playing = false; playTone(660, 0.22); }
+                    updateStage();
+                }
+                sparks.forEach(sp => { if (sp.visible) sp.position.addScaledVector(sp.userData.vel, simSpeed); });
+            } else {
+                bBeam.rotation.z += (targetTilt - bBeam.rotation.z) * 0.08;
+                bLeftPan.rotation.z = -bBeam.rotation.z; bRightPan.rotation.z = -bBeam.rotation.z;
+            }
+            updateFreeMovement(); controls.update(); renderer.render(scene, camera);
+        }
+
+        selectPreset(0);
+        updateBalancer();
+        animate();
+    </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earth Movements: Day & Night + Seasons Change 3D Space Lab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #020612; color: #fff; width: 100vw; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* Top Navigation Switcher */
+  .top-navbar {
+    height: 52px; background: #071326; border-bottom: 2px solid #00d4ff;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px; z-index: 1000;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 10px; }
+  .nav-badge {
+    background: #ff6b35; color: #fff; font-size: 10.5px; font-weight: 800;
+    letter-spacing: 1px; text-transform: uppercase; padding: 3px 8px; border-radius: 4px;
+  }
+  .nav-title { font-size: 15px; font-weight: 700; color: #fff; }
+
+  .nav-tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: #0b1e35; border: 1.5px solid #1a3a60; color: #a0b4d2;
+    padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 12.5px; font-weight: 700;
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .tab-btn:hover { background: #132d4e; color: #fff; }
+  .tab-btn.active {
+    background: #00d4ff; color: #050a1a; border-color: #00d4ff;
+    box-shadow: 0 0 14px rgba(0,212,255,0.45);
+  }
+
+  .nav-actions { display: flex; gap: 8px; }
+  .action-btn {
+    background: #143052; border: 1px solid rgba(0,212,255,0.4); color: #00d4ff;
+    padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 800;
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .action-btn:hover { background: #00d4ff; color: #050a1a; }
+  .action-btn-clean {
+    background: #ff6b35 !important; color: #fff !important; border-color: #ff6b35 !important;
+  }
+  .action-btn-clean:hover {
+    background: #ff8555 !important; box-shadow: 0 0 14px rgba(255,107,53,0.8) !important;
+  }
+
+  /* Viewport iframe container */
+  .view-container { flex: 1; width: 100%; position: relative; background: #000; }
+  iframe { width: 100%; height: 100%; border: none; display: block; }
+</style>
+</head>
+<body>
+
+<nav class="top-navbar">
+  <div class="nav-brand">
+    <span class="nav-badge">Session 8B Physics Lab</span>
+    <span class="nav-title">Earth Movements: Day & Night and Seasons Change in 3D Space</span>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" id="tabDayNight" onclick="switchSim('day_night')">
+      🌍 1. Day & Night Simulation (24h Axial Rotation)
+    </button>
+    <button class="tab-btn" id="tabSeasons" onclick="switchSim('seasons')">
+      🪐 2. Seasons Change Simulation (23.5° Tilt + 365d Orbit)
+    </button>
+  </div>
+
+  <div class="nav-actions">
+    <button class="action-btn action-btn-clean" id="hubHideTextBtn" onclick="toggleIframeText()">
+      👁️ Hide All Text (Clean View)
+    </button>
+    <button class="action-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+  </div>
+</nav>
+
+<div class="view-container">
+  <iframe id="simFrame" src="Interactive_Day_Night_Simulation.html"></iframe>
+</div>
+
+<script>
+let hubTextHidden = false;
+
+function toggleIframeText() {
+  hubTextHidden = !hubTextHidden;
+  const frame = document.getElementById('simFrame');
+  if (frame && frame.contentWindow) {
+    frame.contentWindow.postMessage({ action: 'toggleText' }, '*');
+  }
+  const btn = document.getElementById('hubHideTextBtn');
+  if (btn) {
+    btn.innerHTML = hubTextHidden ? "👁️ Show All Text" : "👁️ Hide All Text (Clean View)";
+    btn.style.background = hubTextHidden ? "#00ff88" : "#ff6b35";
+    btn.style.color = hubTextHidden ? "#050a1a" : "#ffffff";
+    btn.style.borderColor = hubTextHidden ? "#00ff88" : "#ff6b35";
+  }
+}
+
+// Pass state when switching sims
+function switchSim(mode) {
+  const frame = document.getElementById('simFrame');
+  const btnDN = document.getElementById('tabDayNight');
+  const btnSeasons = document.getElementById('tabSeasons');
+
+  if (mode === 'day_night') {
+    frame.src = 'Interactive_Day_Night_Simulation.html';
+    btnDN.classList.add('active');
+    btnSeasons.classList.remove('active');
+  } else {
+    frame.src = 'Interactive_Seasons_Change_Simulation.html';
+    btnSeasons.classList.add('active');
+    btnDN.classList.remove('active');
+  }
+
+  frame.onload = () => {
+    if (hubTextHidden && frame.contentWindow) {
+      setTimeout(() => {
+        frame.contentWindow.postMessage({ action: 'toggleText' }, '*');
+      }, 100);
+    }
+  };
+}
+
+// Forward 'H' keyboard shortcut to iframe
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') {
+    toggleIframeText();
+  }
+});
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+</script>
+
+</body>
+</html>

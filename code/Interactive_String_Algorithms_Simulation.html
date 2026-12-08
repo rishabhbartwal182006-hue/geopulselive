@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 8 | Python Strings & Text Algorithms Interactive Visualizer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #000000; color: #fff; min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; user-select: none; }
+
+  header {
+    width: 100%; max-width: 1300px; padding: 14px 20px 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 1.5px solid rgba(0, 212, 255, 0.25);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #00d4ff, #0066ff); color: #030814; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 14px rgba(0, 212, 255, 0.5);
+  }
+  h1 { font-size: 22px; color: #fff; text-shadow: 0 0 16px rgba(0,212,255,0.6); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #8faecf; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .tabs-bar {
+    width: 100%; max-width: 1300px; display: flex; gap: 8px; padding: 10px 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .tab-btn {
+    background: rgba(10, 16, 28, 0.6); backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 212, 255, 0.25); color: #9bb5d6; padding: 9px 16px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { background: #112a4a; color: #fff; border-color: #00d4ff; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #00d4ff, #0077ff); color: #030814;
+    border-color: #00d4ff; box-shadow: 0 0 18px rgba(0, 212, 255, 0.5);
+  }
+
+  .btn-clean {
+    margin-left: auto; background: rgba(255, 107, 53, 0.15); border: 1.5px solid #ff6b35; color: #ff8555;
+    font-weight: 800;
+  }
+  .btn-clean:hover { background: #ff6b35; color: #fff; }
+  .btn-clean.active { background: #ff6b35; color: #fff; box-shadow: 0 0 18px rgba(255,107,53,0.6); }
+  .btn-fullscreen { background: #0c233c; border: 1px solid #00ff88; color: #00ff88; font-weight: 700; }
+  .btn-fullscreen:hover { background: #00ff88; color: #030814; }
+
+  .lab-layout {
+    width: 100%; max-width: 1300px; padding: 0 20px 20px;
+    display: grid; grid-template-columns: 1fr 370px; gap: 18px;
+  }
+  @media (max-width: 1020px) { .lab-layout { grid-template-columns: 1fr; } }
+
+  .stage-card {
+    background: #000000; border: 1.5px solid rgba(0, 212, 255, 0.3); border-radius: 12px;
+    position: relative; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.85); min-height: 540px;
+  }
+  canvas {
+    width: 100%; height: 540px; display: block;
+    background: #000000;
+  }
+
+  .stage-overlay {
+    position: absolute; top: 14px; left: 16px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 6px; z-index: 5;
+  }
+  .mode-pill {
+    background: rgba(3, 8, 20, 0.85); backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 212, 255, 0.4); border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; color: #e8f4fd; display: flex; align-items: center; gap: 8px;
+  }
+  .mode-badge {
+    background: #ff6b35; color: #fff; font-size: 10px; font-weight: 800;
+    padding: 2px 6px; border-radius: 3px; text-transform: uppercase;
+  }
+
+  /* Transparent Glassmorphism Control Panel */
+  .control-panel {
+    background: rgba(8, 14, 24, 0.45); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(0, 212, 255, 0.35); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85); max-height: 580px; overflow-y: auto;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00d4ff; border-radius: 4px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #ff6b35; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 12px; color: #9bb5d6; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12.5px; }
+  input[type="range"] { accent-color: #00d4ff; width: 100%; cursor: pointer; height: 5px; border-radius: 3px; }
+  input[type="text"] {
+    background: rgba(4, 10, 20, 0.7); border: 1px solid rgba(0, 212, 255, 0.3);
+    color: #00ffff; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 700;
+    outline: none; font-family: monospace;
+  }
+  input[type="text"]:focus { border-color: #00ff88; box-shadow: 0 0 10px rgba(0,255,136,0.4); }
+
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .btn {
+    padding: 8px 10px; border: 1px solid rgba(0, 212, 255, 0.25); border-radius: 7px;
+    background: rgba(14, 26, 46, 0.5); backdrop-filter: blur(8px); color: #e8f4fd; cursor: pointer;
+    font-size: 12px; font-weight: 700; transition: all 0.2s ease; text-align: center;
+  }
+  .btn:hover { background: #00d4ff; color: #030814; border-color: #00d4ff; }
+  .btn.active { background: #ff6b35; color: #fff; border-color: #ff6b35; box-shadow: 0 0 12px rgba(255,107,53,0.5); }
+  .btn-accent { background: linear-gradient(135deg, #00d4ff, #0066ff); color: #030814; border: none; font-weight: 800; }
+  .btn-accent:hover { filter: brightness(1.2); box-shadow: 0 0 16px rgba(0,212,255,0.7); }
+
+  .stat-card {
+    background: rgba(2, 6, 14, 0.55); backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 212, 255, 0.22); border-radius: 10px; padding: 10px 12px;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; color: #8faecf; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-val { font-size: 17px; color: #00d4ff; font-weight: 800; font-family: monospace; margin-top: 2px; }
+  .stat-sub { font-size: 11.5px; color: #cbdbee; margin-top: 3px; line-height: 1.4; }
+
+  .explanation-box {
+    width: 100%; max-width: 1300px; margin: 0 20px 20px;
+    background: rgba(6, 12, 22, 0.6); backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(255, 170, 0, 0.5); border-radius: 12px;
+    padding: 14px 20px; color: #e8f4fd; font-size: 13px; line-height: 1.5;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .explanation-box strong { color: #ffaa00; }
+  .explanation-box em { color: #00d4ff; font-style: normal; font-weight: 600; }
+  .explainer-prompt {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    font-size: 12px; color: #ffd700; font-style: italic;
+  }
+
+  /* Clean View Mode */
+  body.hide-text-mode header,
+  body.hide-text-mode .explanation-box,
+  body.hide-text-mode .stat-sub,
+  body.hide-text-mode .hud-sub {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="hud-badge">Python Level 2 &bull; Session 8</div>
+    <h1>Strings, Slicing &amp; Text Algorithms Lab</h1>
+    <div class="hud-sub">Visual Indexing &bull; [Start:Stop:Step] Slicing &bull; Wordle Game Engine &bull; Roblox Chat Filter</div>
+  </div>
+  <div class="header-actions">
+    <button class="tab-btn btn-clean" id="cleanViewBtn" onclick="toggleCleanView()">👁️ Hide All Text</button>
+    <button class="tab-btn btn-fullscreen" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+  </div>
+</header>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" id="tab-indexer" onclick="switchLab('indexer')">🔤 Memory Index &amp; Slicing Machine</button>
+  <button class="tab-btn" id="tab-wordle" onclick="switchLab('wordle')">🟩 Wordle Algorithm Engine</button>
+  <button class="tab-btn" id="tab-filter" onclick="switchLab('filter')">🛡️ Roblox Chat Moderation Filter</button>
+  <button class="tab-btn" id="tab-palindrome" onclick="switchLab('palindrome')">🔁 Palindrome &amp; Anagram Checker</button>
+</div>
+
+<div class="lab-layout">
+  <div class="stage-card">
+    <canvas id="stageCanvas" width="900" height="540"></canvas>
+    <div class="stage-overlay" id="stageOverlay"></div>
+  </div>
+
+  <div class="control-panel" id="ctrlPanel"></div>
+</div>
+
+<div class="explanation-box" id="explainBox"></div>
+
+<script>
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+
+let activeLab = 'indexer';
+let cleanViewMode = false;
+let isPaused = false;
+let audioCtx = null;
+
+function playBeep(freq, type = 'sine', duration = 0.12) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+// ============================================================================
+// LAB 1: MEMORY INDEX & SLICING MACHINE
+// ============================================================================
+let indexerLab = {
+  text: "PYTHON CODING",
+  start: 0,
+  stop: 6,
+  step: 1,
+  hoverIndex: -1,
+  isReverse: false
+};
+
+// ============================================================================
+// LAB 2: WORDLE ALGORITHM ENGINE
+// ============================================================================
+let wordleLab = {
+  secretWord: "ROBOT",
+  guessInput: "PILOT",
+  history: [
+    { guess: "BRAIN", result: ['X', 'X', 'X', 'X', 'X'] },
+    { guess: "GHOST", result: ['X', 'X', 'Y', 'X', 'G'] }
+  ],
+  attemptsLeft: 4,
+  gameOver: false,
+  won: false
+};
+
+function submitWordleGuess() {
+  const g = wordleLab.guessInput.trim().toUpperCase();
+  if (g.length !== 5) {
+    alert("Wordle guesses must be exactly 5 letters!");
+    return;
+  }
+  const secret = wordleLab.secretWord;
+  const res = [];
+
+  for (let i = 0; i < 5; i++) {
+    if (g[i] === secret[i]) {
+      res.push('G'); // Exact spot
+    } else if (secret.includes(g[i])) {
+      res.push('Y'); // In word, wrong spot
+    } else {
+      res.push('X'); // Absent
+    }
+  }
+
+  wordleLab.history.push({ guess: g, result: res });
+  wordleLab.attemptsLeft--;
+
+  if (g === secret) {
+    wordleLab.gameOver = true;
+    wordleLab.won = true;
+    playBeep(780, 'triangle', 0.3);
+  } else if (wordleLab.attemptsLeft <= 0) {
+    wordleLab.gameOver = true;
+    playBeep(240, 'sawtooth', 0.4);
+  } else {
+    playBeep(520, 'sine', 0.15);
+  }
+
+  updateUI();
+}
+
+function resetWordle() {
+  const words = ["ROBOT", "GHOST", "BRAIN", "PIZZA", "LASER", "FLAME", "CYBER"];
+  wordleLab.secretWord = words[Math.floor(Math.random() * words.length)];
+  wordleLab.guessInput = "";
+  wordleLab.history = [];
+  wordleLab.attemptsLeft = 6;
+  wordleLab.gameOver = false;
+  wordleLab.won = false;
+  updateUI();
+  playBeep(440, 'sine', 0.2);
+}
+
+// ============================================================================
+// LAB 3: ROBLOX CHAT MODERATION FILTER
+// ============================================================================
+let filterLab = {
+  rawMessage: "hey noob you are bad at roblox gg",
+  blacklist: ["NOOB", "BAD", "HACK", "TRASH", "CHEAT"],
+  censorChar: "#",
+  filteredMessage: "",
+  censoredWordsCount: 0
+};
+
+function runFilter() {
+  const words = filterLab.rawMessage.split(" ");
+  let censored = 0;
+  const cleanWords = words.map(w => {
+    const cleanW = w.toUpperCase().replace(/[^A-Z]/g, '');
+    if (filterLab.blacklist.includes(cleanW)) {
+      censored++;
+      return filterLab.censorChar.repeat(w.length);
+    }
+    return w;
+  });
+
+  filterLab.filteredMessage = cleanWords.join(" ");
+  filterLab.censoredWordsCount = censored;
+  updateUI();
+  playBeep(censored > 0 ? 300 : 600, 'sine', 0.15);
+}
+
+runFilter();
+
+// ============================================================================
+// LAB 4: PALINDROME & ANAGRAM ALGORITHM CHECKER
+// ============================================================================
+let palinLab = {
+  word1: "RACECAR",
+  word2: "listen",
+  word3: "silent",
+  isPalin: true,
+  isAnagram: true
+};
+
+function checkPalin() {
+  const s = palinLab.word1.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const rev = s.split("").reverse().join("");
+  palinLab.isPalin = (s === rev);
+
+  const a1 = palinLab.word2.toLowerCase().replace(/[^a-z0-9]/g, '').split("").sort().join("");
+  const a2 = palinLab.word3.toLowerCase().replace(/[^a-z0-9]/g, '').split("").sort().join("");
+  palinLab.isAnagram = (a1 === a2 && a1.length > 0);
+  updateUI();
+}
+
+checkPalin();
+
+// ============================================================================
+// DRAWING ENGINE
+// ============================================================================
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (activeLab === 'indexer') {
+    drawIndexerLab();
+  } else if (activeLab === 'wordle') {
+    drawWordleLab();
+  } else if (activeLab === 'filter') {
+    drawFilterLab();
+  } else if (activeLab === 'palindrome') {
+    drawPalindromeLab();
+  }
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 1: INDEXER & SLICING MACHINE
+// ----------------------------------------------------------------------------
+function drawIndexerLab() {
+  const text = indexerLab.text;
+  const len = text.length;
+
+  // Background Title & Code Preview Box
+  ctx.fillStyle = 'rgba(10, 20, 35, 0.7)';
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.roundRect(40, 30, 820, 100, 10);
+  ctx.fill(); ctx.stroke();
+
+  // Python Code Line Syntax
+  const sliceStr = indexerLab.isReverse ? "[::-1]" : `[${indexerLab.start} : ${indexerLab.stop} : ${indexerLab.step}]`;
+  ctx.fillStyle = '#ffaa00';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText("text = " + JSON.stringify(text), 65, 65);
+
+  ctx.fillStyle = '#00ff88';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText(`result = text${sliceStr}`, 65, 105);
+
+  // Compute sliced result
+  let slicedResult = "";
+  if (indexerLab.isReverse) {
+    slicedResult = text.split("").reverse().join("");
+  } else {
+    for (let i = indexerLab.start; i < Math.min(len, indexerLab.stop); i += indexerLab.step) {
+      slicedResult += text[i];
+    }
+  }
+
+  ctx.fillStyle = '#00d4ff';
+  ctx.font = 'bold 18px monospace';
+  ctx.fillText(`-> Output: ${JSON.stringify(slicedResult)}`, 450, 105);
+
+  // Visual Character Memory Array Blocks
+  const boxW = Math.min(52, 780 / len);
+  const startX = 450 - (len * boxW) / 2;
+  const boxY = 240;
+
+  for (let i = 0; i < len; i++) {
+    const x = startX + i * boxW;
+    const char = text[i];
+    const isSelected = (!indexerLab.isReverse && i >= indexerLab.start && i < indexerLab.stop && (i - indexerLab.start) % indexerLab.step === 0);
+
+    // Box Body
+    ctx.fillStyle = isSelected ? 'rgba(0, 212, 255, 0.35)' : 'rgba(14, 28, 50, 0.6)';
+    ctx.strokeStyle = isSelected ? '#00ff88' : 'rgba(0, 212, 255, 0.3)';
+    ctx.lineWidth = isSelected ? 2.5 : 1;
+    ctx.roundRect(x, boxY, boxW - 4, 65, 6);
+    ctx.fill(); ctx.stroke();
+
+    // Positive Forward Index (Green, on top)
+    ctx.fillStyle = '#00ff88';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(i, x + boxW / 2 - 2, boxY - 14);
+
+    // Character (White or Space Symbol)
+    ctx.fillStyle = char === ' ' ? 'rgba(255, 170, 0, 0.7)' : '#ffffff';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText(char === ' ' ? '␣' : char, x + boxW / 2 - 2, boxY + 40);
+
+    // Negative Backward Index (Orange, below)
+    const negIdx = i - len;
+    ctx.fillStyle = '#ff7733';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(negIdx, x + boxW / 2 - 2, boxY + 95);
+  }
+
+  // Row Labels
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#00ff88';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText("Forward [0 to N-1]:", startX - 12, boxY - 14);
+
+  ctx.fillStyle = '#8faecf';
+  ctx.fillText("Characters:", startX - 12, boxY + 40);
+
+  ctx.fillStyle = '#ff7733';
+  ctx.fillText("Negative [-N to -1]:", startX - 12, boxY + 95);
+  ctx.textAlign = 'left';
+
+  // Slicing Range Bracket
+  if (!indexerLab.isReverse && indexerLab.stop > indexerLab.start) {
+    const bracketX1 = startX + indexerLab.start * boxW;
+    const bracketX2 = startX + Math.min(len, indexerLab.stop) * boxW - 4;
+
+    ctx.strokeStyle = '#00ff88';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bracketX1, boxY + 115);
+    ctx.lineTo(bracketX1, boxY + 125);
+    ctx.lineTo(bracketX2, boxY + 125);
+    ctx.lineTo(bracketX2, boxY + 115);
+    ctx.stroke();
+
+    ctx.fillStyle = '#00ff88';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Slice Range: [${indexerLab.start} : ${indexerLab.stop}] (Stop is EXCLUSIVE!)`, (bracketX1 + bracketX2) / 2, boxY + 145);
+    ctx.textAlign = 'left';
+  }
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 2: WORDLE GAME ENGINE
+// ----------------------------------------------------------------------------
+function drawWordleLab() {
+  ctx.fillStyle = 'rgba(8, 16, 28, 0.7)';
+  ctx.roundRect(260, 25, 380, 480, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.4)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Title
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 18px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText("PYTHON WORDLE ENGINE", 450, 60);
+
+  const rowStartY = 90;
+  const tileSize = 52;
+  const gap = 8;
+  const gridStartX = 450 - (5 * tileSize + 4 * gap) / 2;
+
+  // Draw 6 rows
+  for (let r = 0; r < 6; r++) {
+    const y = rowStartY + r * (tileSize + gap);
+    const hist = wordleLab.history[r];
+
+    for (let c = 0; c < 5; c++) {
+      const x = gridStartX + c * (tileSize + gap);
+
+      let tileBg = 'rgba(15, 25, 45, 0.6)';
+      let letter = '';
+      let borderCol = 'rgba(0, 212, 255, 0.25)';
+
+      if (hist) {
+        letter = hist.guess[c] || '';
+        const res = hist.result[c];
+        if (res === 'G') {
+          tileBg = '#538d4e'; // Green
+          borderCol = '#538d4e';
+        } else if (res === 'Y') {
+          tileBg = '#b59f3b'; // Yellow
+          borderCol = '#b59f3b';
+        } else {
+          tileBg = '#3a3a3c'; // Gray
+          borderCol = '#3a3a3c';
+        }
+      }
+
+      ctx.fillStyle = tileBg;
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 2;
+      ctx.roundRect(x, y, tileSize, tileSize, 6);
+      ctx.fill(); ctx.stroke();
+
+      if (letter) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px monospace';
+        ctx.fillText(letter, x + tileSize / 2, y + tileSize / 2 + 8);
+      }
+    }
+  }
+
+  // Game Status Banner
+  if (wordleLab.gameOver) {
+    ctx.fillStyle = wordleLab.won ? '#00ff88' : '#ff4d00';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(wordleLab.won ? "🎉 VICTORY! GUESS CORRECT!" : `💀 GAME OVER! Word was: ${wordleLab.secretWord}`, 450, 485);
+  }
+  ctx.textAlign = 'left';
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 3: ROBLOX CHAT FILTER
+// ----------------------------------------------------------------------------
+function drawFilterLab() {
+  // Chat Room Stage
+  ctx.fillStyle = 'rgba(6, 12, 24, 0.8)';
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.3)';
+  ctx.lineWidth = 1.5;
+  ctx.roundRect(80, 40, 740, 440, 12);
+  ctx.fill(); ctx.stroke();
+
+  // Chat Header
+  ctx.fillStyle = '#0e2442';
+  ctx.roundRect(80, 40, 740, 50, [12, 12, 0, 0]);
+  ctx.fill();
+
+  ctx.fillStyle = '#00d4ff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText("💬 MULTIPLAYER LOBBY CHAT [MODERATION ENGINE: ON]", 105, 72);
+
+  // Raw Chat Message Bubble
+  ctx.fillStyle = 'rgba(255, 77, 0, 0.15)';
+  ctx.strokeStyle = '#ff7733';
+  ctx.lineWidth = 1.5;
+  ctx.roundRect(110, 130, 680, 80, 8);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#ff7733';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText("RAW INCOMING PLAYER STRING (Before .split() and filter):", 130, 155);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText(`"${filterLab.rawMessage}"`, 130, 185);
+
+  // Arrow Down
+  ctx.fillStyle = '#00ff88';
+  ctx.font = 'bold 24px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText("⬇  .split(' ')  ->  Censor Blacklist  ->  ' '.join()  ⬇", 450, 250);
+  ctx.textAlign = 'left';
+
+  // Filtered Broadcast Message Bubble
+  ctx.fillStyle = 'rgba(0, 255, 136, 0.15)';
+  ctx.strokeStyle = '#00ff88';
+  ctx.lineWidth = 2;
+  ctx.roundRect(110, 280, 680, 80, 8);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#00ff88';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText("SAFE BROADCAST TO SERVER (After join):", 130, 305);
+  ctx.fillStyle = '#00ffff';
+  ctx.font = 'bold 17px monospace';
+  ctx.fillText(`"${filterLab.filteredMessage}"`, 130, 335);
+
+  // Blacklist Badges
+  ctx.fillStyle = '#8faecf';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText("Active Filtered Blacklist Words:", 110, 400);
+
+  filterLab.blacklist.forEach((bWord, idx) => {
+    const bx = 110 + idx * 95;
+    ctx.fillStyle = 'rgba(255, 0, 50, 0.25)';
+    ctx.strokeStyle = '#ff0033';
+    ctx.lineWidth = 1;
+    ctx.roundRect(bx, 415, 85, 30, 6);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#ff6688';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(bWord, bx + 42, 435);
+    ctx.textAlign = 'left';
+  });
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 4: PALINDROME & ANAGRAM LAB
+// ----------------------------------------------------------------------------
+function drawPalindromeLab() {
+  // Palindrome Box
+  ctx.fillStyle = 'rgba(10, 20, 38, 0.75)';
+  ctx.strokeStyle = palinLab.isPalin ? '#00ff88' : '#ff4d00';
+  ctx.lineWidth = 2;
+  ctx.roundRect(60, 40, 780, 200, 10);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#ffaa00';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText("🔁 PALINDROME TEST: word == word[::-1]", 85, 75);
+
+  // Word Forward & Reverse
+  const s = palinLab.word1;
+  const rev = s.split("").reverse().join("");
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText(`Forward:  "${s}"`, 85, 125);
+  ctx.fillStyle = '#00d4ff';
+  ctx.fillText(`Backward: "${rev}"`, 85, 165);
+
+  ctx.fillStyle = palinLab.isPalin ? '#00ff88' : '#ff4d00';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText(palinLab.isPalin ? "✅ IS A PALINDROME!" : "❌ NOT A PALINDROME", 520, 145);
+
+  // Anagram Box
+  ctx.fillStyle = 'rgba(10, 20, 38, 0.75)';
+  ctx.strokeStyle = palinLab.isAnagram ? '#00ff88' : '#ff4d00';
+  ctx.lineWidth = 2;
+  ctx.roundRect(60, 270, 780, 210, 10);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = '#ffaa00';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText("🔀 ANAGRAM TEST: sorted(word1) == sorted(word2)", 85, 305);
+
+  const s1 = palinLab.word2;
+  const s2 = palinLab.word3;
+  const sorted1 = s1.toLowerCase().split("").sort().join("");
+  const sorted2 = s2.toLowerCase().split("").sort().join("");
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 18px monospace';
+  ctx.fillText(`Word 1: "${s1}"  -> sorted: [${sorted1.split("").join(", ")}]`, 85, 350);
+  ctx.fillText(`Word 2: "${s2}"  -> sorted: [${sorted2.split("").join(", ")}]`, 85, 395);
+
+  ctx.fillStyle = palinLab.isAnagram ? '#00ff88' : '#ff4d00';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText(palinLab.isAnagram ? "✅ WORDS ARE ANAGRAMS!" : "❌ NOT ANAGRAMS", 85, 445);
+}
+
+// ============================================================================
+// LAB SWITCHING & UI GENERATION
+// ============================================================================
+function switchLab(labKey) {
+  activeLab = labKey;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById(`tab-${labKey}`);
+  if (btn) btn.classList.add('active');
+
+  renderStageOverlay();
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+function renderStageOverlay() {
+  const overlay = document.getElementById('stageOverlay');
+  if (activeLab === 'indexer') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#00d4ff; color:#030814;">SEQUENCE VIEW</span>
+        <strong>Forward (0 to N-1) vs Negative (-N to -1)</strong>
+      </div>
+    `;
+  } else if (activeLab === 'wordle') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#538d4e; color:#fff;">WORDLE ENGINE</span>
+        <strong>Green = Exact, Yellow = In Word, Gray = Absent</strong>
+      </div>
+    `;
+  } else if (activeLab === 'filter') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#ff7733; color:#fff;">CHAT FILTER</span>
+        <strong>.split() -> Tokenize -> Censor -> .join()</strong>
+      </div>
+    `;
+  } else if (activeLab === 'palindrome') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#00ff88; color:#030814;">ALGORITHM LAB</span>
+        <strong>Palindrome: [::-1] &bull; Anagram: sorted()</strong>
+      </div>
+    `;
+  }
+}
+
+function renderControlsPanel() {
+  const panel = document.getElementById('ctrlPanel');
+
+  if (activeLab === 'indexer') {
+    const len = indexerLab.text.length;
+    panel.innerHTML = `
+      <div class="ctrl-title">🔤 String Slicing Machine</div>
+
+      <div class="ctrl-group">
+        <label>String Value</label>
+        <input type="text" value="${indexerLab.text}" oninput="indexerLab.text=this.value; updateUI();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Start Index: [${indexerLab.start}] <span class="val-badge">${indexerLab.start}</span></label>
+        <input type="range" min="0" max="${len}" step="1" value="${indexerLab.start}" oninput="indexerLab.start=parseInt(this.value); indexerLab.isReverse=false; updateUI();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Stop Index: [: ${indexerLab.stop}] <span class="val-badge">${indexerLab.stop}</span></label>
+        <input type="range" min="0" max="${len}" step="1" value="${indexerLab.stop}" oninput="indexerLab.stop=parseInt(this.value); indexerLab.isReverse=false; updateUI();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Step Parameter: [:: ${indexerLab.step}] <span class="val-badge">${indexerLab.step}</span></label>
+        <input type="range" min="1" max="4" step="1" value="${indexerLab.step}" oninput="indexerLab.step=parseInt(this.value); indexerLab.isReverse=false; updateUI();">
+      </div>
+
+      <button class="btn ${indexerLab.isReverse?'active':''}" onclick="indexerLab.isReverse=!indexerLab.isReverse; updateUI(); playBeep(600,'sine',0.15);" style="border-color:#00ff88; color:#00ff88;">
+        ${indexerLab.isReverse ? '✅ Reverse Hack [::-1]: ACTIVE' : '⚡ Reverse Hack: [::-1]'}
+      </button>
+
+      <div class="stat-card">
+        <div class="stat-label">Slicing Golden Rule</div>
+        <div class="stat-sub">The STOP index is <strong>exclusive</strong> (Python stops 1 step before it!).</div>
+      </div>
+    `;
+  } else if (activeLab === 'wordle') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🟩 Wordle Algorithm Controls</div>
+
+      <div class="ctrl-group">
+        <label>Enter 5-Letter Guess</label>
+        <input type="text" maxlength="5" id="wordleInput" value="${wordleLab.guessInput}" oninput="wordleLab.guessInput=this.value.toUpperCase();">
+      </div>
+
+      <div class="btn-grid">
+        <button class="btn btn-accent" onclick="submitWordleGuess()">🚀 Submit Guess</button>
+        <button class="btn" onclick="resetWordle()">🔄 New Word</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Secret Word (Teacher Peek)</div>
+        <div class="stat-val" style="color:#00ff88;">${wordleLab.secretWord}</div>
+        <div class="stat-sub">Attempts Left: <strong>${wordleLab.attemptsLeft} / 6</strong></div>
+      </div>
+    `;
+  } else if (activeLab === 'filter') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🛡️ Chat Filter Controls</div>
+
+      <div class="ctrl-group">
+        <label>Player Chat Message</label>
+        <input type="text" value="${filterLab.rawMessage}" oninput="filterLab.rawMessage=this.value; runFilter();">
+      </div>
+
+      <div class="ctrl-group">
+        <label>Censor Character</label>
+        <div class="btn-grid-3">
+          <button class="btn ${filterLab.censorChar==='#'?'active':''}" onclick="filterLab.censorChar='#'; runFilter();">###</button>
+          <button class="btn ${filterLab.censorChar==='*'?'active':''}" onclick="filterLab.censorChar='*'; runFilter();">***</button>
+          <button class="btn ${filterLab.censorChar==='-'?'active':''}" onclick="filterLab.censorChar='-'; runFilter();">---</button>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Moderation Result</div>
+        <div class="stat-val" style="color:${filterLab.censoredWordsCount>0?'#ff7733':'#00ff88'};">
+          ${filterLab.censoredWordsCount} BANNED WORDS FOUND
+        </div>
+        <div class="stat-sub">Uses <strong>.split()</strong> to break words apart and <strong>' '.join()</strong> to reconstruct the clean text.</div>
+      </div>
+    `;
+  } else if (activeLab === 'palindrome') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🔁 Algorithm Controls</div>
+
+      <div class="ctrl-group">
+        <label>Palindrome Test Word</label>
+        <input type="text" value="${palinLab.word1}" oninput="palinLab.word1=this.value; checkPalin();">
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">🔀 Anagram Pair Words</div>
+      <div class="ctrl-group">
+        <label>Word 1</label>
+        <input type="text" value="${palinLab.word2}" oninput="palinLab.word2=this.value; checkPalin();">
+      </div>
+      <div class="ctrl-group">
+        <label>Word 2</label>
+        <input type="text" value="${palinLab.word3}" oninput="palinLab.word3=this.value; checkPalin();">
+      </div>
+    `;
+  }
+}
+
+function renderExplainerCard() {
+  const box = document.getElementById('explainBox');
+
+  if (activeLab === 'indexer') {
+    box.innerHTML = `
+      <strong>💡 Socratic Hook:</strong> "In Python, why does text[0] give the first letter, but text[-1] gives the last letter?"<br>
+      <em>Answer:</em> 0-based indexing counts forward from origin. Negative indices count backwards from the end without needing len(text)!
+      <div class="explainer-prompt">
+        📢 <strong>Class Try:</strong> Click <em>'⚡ Reverse Hack [::-1]'</em> to demonstrate how competitive programmers reverse text in a single line!
+      </div>
+    `;
+  } else if (activeLab === 'wordle') {
+    box.innerHTML = `
+      <strong>💡 The Wordle Comparison Algorithm:</strong> Compares characters at index [i]:
+      If <em>guess[i] == secret[i]</em> -> Green! Else if <em>guess[i] in secret</em> -> Yellow! Else -> Gray!
+    `;
+  } else if (activeLab === 'filter') {
+    box.innerHTML = `
+      <strong>💡 How Multiplayer Chat Filters Work:</strong> Raw player string is tokenized with <em>.split()</em>, each word is checked against a blacklist, censored with '#' * len(word), and joined back with <em>' '.join()</em>.
+    `;
+  } else if (activeLab === 'palindrome') {
+    box.innerHTML = `
+      <strong>💡 The Anagram Trick:</strong> Sorting two anagrams produces the exact same list of characters! E.g. sorted('listen') == sorted('silent') == ['e', 'i', 'l', 'n', 's', 't'].
+    `;
+  }
+}
+
+function updateUI() {
+  renderStageOverlay();
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+function toggleCleanView() {
+  cleanViewMode = !cleanViewMode;
+  document.body.classList.toggle('hide-text-mode', cleanViewMode);
+  const btn = document.getElementById('cleanViewBtn');
+  if (btn) {
+    btn.classList.toggle('active', cleanViewMode);
+    btn.innerText = cleanViewMode ? '👁️ Show All Text' : '👁️ Hide All Text';
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+}
+
+function loop() {
+  draw();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') toggleCleanView();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  switchLab('indexer');
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

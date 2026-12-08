@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 5A | Mixtures, Solutions & Solubility Laboratory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #000000; color: #fff; min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; user-select: none; }
+
+  header {
+    width: 100%; max-width: 1300px; padding: 14px 20px 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 1.5px solid rgba(0, 212, 255, 0.25);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #00d4ff, #0066ff); color: #030814; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 14px rgba(0, 212, 255, 0.5);
+  }
+  h1 { font-size: 22px; color: #fff; text-shadow: 0 0 16px rgba(0,212,255,0.6); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #8faecf; font-size: 13px; font-weight: 600; margin-top: 2px; }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .tabs-bar {
+    width: 100%; max-width: 1300px; display: flex; gap: 8px; padding: 10px 20px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .tab-btn {
+    background: rgba(10, 16, 28, 0.6); backdrop-filter: blur(10px); border: 1px solid rgba(0, 212, 255, 0.25); color: #9bb5d6; padding: 9px 16px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { background: #112a4a; color: #fff; border-color: #00d4ff; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #00d4ff, #0077ff); color: #030814;
+    border-color: #00d4ff; box-shadow: 0 0 18px rgba(0, 212, 255, 0.5);
+  }
+
+  .btn-clean {
+    margin-left: auto; background: rgba(255, 107, 53, 0.15); border: 1.5px solid #ff6b35; color: #ff8555;
+    font-weight: 800;
+  }
+  .btn-clean:hover { background: #ff6b35; color: #fff; }
+  .btn-clean.active { background: #ff6b35; color: #fff; box-shadow: 0 0 18px rgba(255,107,53,0.6); }
+  .btn-fullscreen { background: #0c233c; border: 1px solid #00ff88; color: #00ff88; font-weight: 700; }
+  .btn-fullscreen:hover { background: #00ff88; color: #030814; }
+
+  .lab-layout {
+    width: 100%; max-width: 1300px; padding: 0 20px 20px;
+    display: grid; grid-template-columns: 1fr 370px; gap: 18px;
+  }
+  @media (max-width: 1020px) { .lab-layout { grid-template-columns: 1fr; } }
+
+  .stage-card {
+    background: #000000; border: 1.5px solid rgba(0, 212, 255, 0.3); border-radius: 12px;
+    position: relative; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  }
+  canvas {
+    width: 100%; height: 530px; display: block;
+    background: #000000;
+  }
+
+  .stage-overlay {
+    position: absolute; top: 14px; left: 16px; pointer-events: none;
+    display: flex; flex-direction: column; gap: 6px; z-index: 5;
+  }
+  .mode-pill {
+    background: rgba(3, 8, 20, 0.85); backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 212, 255, 0.4); border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; color: #e8f4fd; display: flex; align-items: center; gap: 8px;
+  }
+  .mode-badge {
+    background: #ff6b35; color: #fff; font-size: 10px; font-weight: 800;
+    padding: 2px 6px; border-radius: 3px; text-transform: uppercase;
+  }
+
+  .control-panel {
+    background: rgba(8, 14, 24, 0.45); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1.5px solid rgba(0, 212, 255, 0.35); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85); max-height: 570px; overflow-y: auto;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00d4ff; border-radius: 3px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #ff6b35; font-weight: 800; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 12px; color: #9bb5d6; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12.5px; }
+  input[type="range"] { accent-color: #00d4ff; width: 100%; cursor: pointer; height: 5px; border-radius: 3px; }
+
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .btn {
+    padding: 8px 10px; border: 1px solid rgba(0, 212, 255, 0.25); border-radius: 7px;
+    background: rgba(14, 26, 46, 0.5); backdrop-filter: blur(8px); color: #e8f4fd; cursor: pointer;
+    font-size: 12px; font-weight: 700; transition: all 0.2s ease; text-align: center;
+  }
+  .btn:hover { background: #00d4ff; color: #030814; border-color: #00d4ff; }
+  .btn.active { background: #ff6b35; color: #fff; border-color: #ff6b35; box-shadow: 0 0 12px rgba(255,107,53,0.5); }
+  .btn-accent { background: linear-gradient(135deg, #00d4ff, #0066ff); color: #030814; border: none; font-weight: 800; }
+  .btn-accent:hover { filter: brightness(1.2); box-shadow: 0 0 16px rgba(0,212,255,0.7); }
+
+  .stat-card {
+    background: rgba(2, 6, 14, 0.55); backdrop-filter: blur(10px); border: 1px solid rgba(0, 212, 255, 0.22); border-radius: 10px; padding: 10px 12px;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; color: #8faecf; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-val { font-size: 17px; color: #00d4ff; font-weight: 800; font-family: monospace; margin-top: 2px; }
+  .stat-sub { font-size: 11.5px; color: #cbdbee; margin-top: 3px; line-height: 1.4; }
+
+  .explanation-box {
+    width: 100%; max-width: 1300px; margin: 0 20px 20px;
+    background: rgba(6, 12, 22, 0.6); backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 170, 0, 0.5); border-radius: 12px;
+    padding: 14px 20px; color: #e8f4fd; font-size: 13px; line-height: 1.5;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .explanation-box strong { color: #ffaa00; }
+  .explanation-box em { color: #00d4ff; font-style: normal; font-weight: 600; }
+  .explainer-prompt {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    font-size: 12px; color: #ffd700; font-style: italic;
+  }
+
+  /* Clean View Mode */
+  body.hide-text-mode header,
+  body.hide-text-mode .explanation-box,
+  body.hide-text-mode .stat-sub,
+  body.hide-text-mode .hud-sub {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="hud-badge">Chemistry Unit 5 &bull; Session 5A</div>
+    <h1>Mixtures, Solutions &amp; Solubility Laboratory</h1>
+    <div class="hud-sub">Molecular Dissolving &bull; Saturation Limit &bull; Laser Tyndall Effect &bull; Thermal Separation</div>
+  </div>
+  <div class="header-actions">
+    <button class="tab-btn btn-clean" id="cleanViewBtn" onclick="toggleCleanView()">👁️ Hide All Text</button>
+    <button class="tab-btn btn-fullscreen" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+  </div>
+</header>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" id="tab-dissolve" onclick="switchLab('dissolve')">🧂 Molecular Dissolving Chamber</button>
+  <button class="tab-btn" id="tab-saturation" onclick="switchLab('saturation')">🍬 Saturation &amp; Rock Candy</button>
+  <button class="tab-btn" id="tab-tyndall" onclick="switchLab('tyndall')">🔦 Laser Beam Tyndall Test</button>
+  <button class="tab-btn" id="tab-separation" onclick="switchLab('separation')">☀️ Evaporation &amp; Salt Recovery</button>
+</div>
+
+<div class="lab-layout">
+  <div class="stage-card">
+    <canvas id="stageCanvas" width="900" height="530"></canvas>
+    <div class="stage-overlay" id="stageOverlay"></div>
+  </div>
+
+  <div class="control-panel" id="ctrlPanel"></div>
+</div>
+
+<div class="explanation-box" id="explainBox"></div>
+
+<script>
+const canvas = document.getElementById('stageCanvas');
+const ctx = canvas.getContext('2d');
+
+let activeLab = 'dissolve';
+let cleanViewMode = false;
+let isPaused = false;
+let audioCtx = null;
+
+function playTone(freq, type = 'sine', duration = 0.15) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+// ============================================================================
+// LAB 1: MOLECULAR DISSOLVING CHAMBER
+// ============================================================================
+let dissolveLab = {
+  tempC: 25,
+  stirring: false,
+  form: 'cube', // 'cube' or 'crushed'
+  soluteType: 'salt', // 'salt' or 'sugar'
+  waterMolecules: [],
+  crystals: [],
+  dissolvedIons: [],
+  timer: 0,
+  initialMass: 10.0, // grams
+  dissolvedMass: 0.0,
+  fullyDissolved: false
+};
+
+// Populate background water molecules
+for (let i = 0; i < 90; i++) {
+  dissolveLab.waterMolecules.push({
+    x: 200 + Math.random() * 500,
+    y: 180 + Math.random() * 260,
+    vx: (Math.random() - 0.5) * 2,
+    vy: (Math.random() - 0.5) * 2
+  });
+}
+
+function initDissolveCrystals() {
+  dissolveLab.crystals = [];
+  dissolveLab.dissolvedIons = [];
+  dissolveLab.dissolvedMass = 0;
+  dissolveLab.timer = 0;
+  dissolveLab.fullyDissolved = false;
+
+  const originX = 450;
+  const originY = 380;
+
+  if (dissolveLab.form === 'cube') {
+    // Solid 6x6 tight lattice cube
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 6; c++) {
+        dissolveLab.crystals.push({
+          x: originX - 45 + c * 16,
+          y: originY - 45 + r * 16,
+          charge: (r + c) % 2 === 0 ? 'Na+' : 'Cl-',
+          isExposed: (r === 0 || r === 5 || c === 0 || c === 5),
+          intact: true
+        });
+      }
+    }
+  } else {
+    // Crushed granules scattered across beaker floor
+    for (let g = 0; g < 4; g++) {
+      const gx = 320 + g * 90;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          dissolveLab.crystals.push({
+            x: gx + c * 14,
+            y: originY + (r * 12) - 10,
+            charge: (r + c) % 2 === 0 ? 'Na+' : 'Cl-',
+            isExposed: true,
+            intact: true
+          });
+        }
+      }
+    }
+  }
+}
+
+initDissolveCrystals();
+
+function toggleStir() {
+  dissolveLab.stirring = !dissolveLab.stirring;
+  updateUI();
+  playTone(320, 'triangle', 0.2);
+}
+
+function resetDissolve() {
+  initDissolveCrystals();
+  updateUI();
+  playTone(440, 'sine', 0.2);
+}
+
+// ============================================================================
+// LAB 2: SATURATION & ROCK CANDY LAB
+// ============================================================================
+let satLab = {
+  tempC: 20,
+  spoonCount: 2, // 1 spoon = 18g
+  beakerSoluteGrams: 36,
+  maxCapacityGrams: 36, // at 20C, 36g/100mL NaCl
+  seedCrystalAdded: false,
+  rockCandyGrown: false,
+  candySize: 0,
+  sugarGrainsFloor: 0
+};
+
+function addSpoon() {
+  satLab.spoonCount++;
+  updateSaturationState();
+  playTone(520, 'sine', 0.15);
+}
+
+function clearSpoons() {
+  satLab.spoonCount = 1;
+  satLab.seedCrystalAdded = false;
+  satLab.rockCandyGrown = false;
+  satLab.candySize = 0;
+  updateSaturationState();
+}
+
+function dropSeedCrystal() {
+  if (satLab.tempC > 60 && satLab.spoonCount >= 6) {
+    satLab.seedCrystalAdded = true;
+    satLab.candySize = 1;
+    playTone(660, 'triangle', 0.3);
+  } else {
+    alert("To grow rock candy crystals, heat the water to 90°C and add at least 6 scoops of solute to make it supersaturated!");
+  }
+  updateUI();
+}
+
+function updateSaturationState() {
+  // Max capacity curve: 36g at 20C, rising to 95g at 90C
+  satLab.maxCapacityGrams = 36 + (satLab.tempC - 20) * 0.85;
+  satLab.beakerSoluteGrams = satLab.spoonCount * 18;
+  updateUI();
+}
+
+// ============================================================================
+// LAB 3: LASER BEAM TYNDALL TEST
+// ============================================================================
+let tyndallLab = {
+  beakerType: 'solution', // 'solution', 'colloid', or 'suspension'
+  laserActive: true,
+  laserY: 270,
+  particles: []
+};
+
+function initTyndallParticles() {
+  tyndallLab.particles = [];
+  const type = tyndallLab.beakerType;
+
+  let count = 40;
+  let radius = 1.5;
+  if (type === 'colloid') {
+    count = 140;
+    radius = 3.5;
+  } else if (type === 'suspension') {
+    count = 70;
+    radius = 6.0;
+  }
+
+  for (let i = 0; i < count; i++) {
+    tyndallLab.particles.push({
+      x: 310 + Math.random() * 280,
+      y: 190 + Math.random() * 220,
+      r: radius + (Math.random() - 0.5) * (radius * 0.4),
+      vy: type === 'suspension' ? 0.4 : (Math.random() - 0.5) * 0.6,
+      vx: (Math.random() - 0.5) * 0.6,
+      settled: false
+    });
+  }
+}
+
+initTyndallParticles();
+
+function setTyndallBeaker(type) {
+  tyndallLab.beakerType = type;
+  initTyndallParticles();
+  updateUI();
+  playTone(400, 'sine', 0.15);
+}
+
+function toggleLaser() {
+  tyndallLab.laserActive = !tyndallLab.laserActive;
+  updateUI();
+  playTone(700, 'sawtooth', 0.1);
+}
+
+// ============================================================================
+// LAB 4: EVAPORATION & SALT RECOVERY
+// ============================================================================
+let sepLab = {
+  heaterOn: false,
+  waterLevel: 220, // initial height
+  steamParticles: [],
+  saltFloorCrystals: 0,
+  complete: false
+};
+
+function toggleHeater() {
+  sepLab.heaterOn = !sepLab.heaterOn;
+  updateUI();
+  playTone(sepLab.heaterOn ? 480 : 240, 'triangle', 0.2);
+}
+
+function resetEvaporation() {
+  sepLab.heaterOn = false;
+  sepLab.waterLevel = 220;
+  sepLab.saltFloorCrystals = 0;
+  sepLab.steamParticles = [];
+  sepLab.complete = false;
+  updateUI();
+}
+
+// ============================================================================
+// MAIN RENDERING LOOP
+// ============================================================================
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (activeLab === 'dissolve') {
+    drawDissolveLab();
+  } else if (activeLab === 'saturation') {
+    drawSaturationLab();
+  } else if (activeLab === 'tyndall') {
+    drawTyndallLab();
+  } else if (activeLab === 'separation') {
+    drawSeparationLab();
+  }
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 1: DISSOLVING CHAMBER
+// ----------------------------------------------------------------------------
+function drawDissolveLab() {
+  const dt = 0.016;
+
+  // Laboratory Desk
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 900, 440);
+  ctx.fillStyle = '#030710';
+  ctx.fillRect(0, 440, 900, 90);
+  ctx.strokeStyle = '#00d4ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 442); ctx.lineTo(900, 442); ctx.stroke();
+
+  // Glass Beaker Body
+  const bx = 220, by = 130, bw = 460, bh = 300;
+  ctx.fillStyle = 'rgba(0, 180, 255, 0.08)';
+  ctx.fillRect(bx, by + 40, bw, bh - 40);
+
+  // Water Level Inside Beaker
+  ctx.fillStyle = 'rgba(0, 140, 255, 0.25)';
+  ctx.fillRect(bx + 4, by + 50, bw - 8, bh - 54);
+
+  // Beaker Graduated Measurement Lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.lineWidth = 1.5;
+  for (let l = 1; l <= 5; l++) {
+    const ly = by + bh - l * 45;
+    ctx.beginPath();
+    ctx.moveTo(bx + 6, ly); ctx.lineTo(bx + 30, ly);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.font = '10px monospace';
+    ctx.fillText(`${l * 100} mL`, bx + 36, ly + 3);
+  }
+
+  // Draw Water Molecules (Mickey Mouse H2O or glowing circles)
+  const speedMult = 0.5 + (dissolveLab.tempC / 30);
+  ctx.fillStyle = 'rgba(0, 212, 255, 0.4)';
+  dissolveLab.waterMolecules.forEach(w => {
+    if (!isPaused) {
+      if (dissolveLab.stirring) {
+        // Swirling vortex velocity
+        const dx = w.x - 450;
+        const dy = w.y - 280;
+        w.vx += (-dy * 0.008);
+        w.vy += (dx * 0.008);
+      }
+      w.x += w.vx * speedMult;
+      w.y += w.vy * speedMult;
+
+      if (w.x < bx + 12 || w.x > bx + bw - 12) w.vx *= -1;
+      if (w.y < by + 55 || w.y > by + bh - 12) w.vy *= -1;
+    }
+
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Dissolve Physics Integration
+  if (!dissolveLab.fullyDissolved && !isPaused) {
+    dissolveLab.timer += dt;
+    const rate = (0.2 + (dissolveLab.tempC / 20) + (dissolveLab.stirring ? 2.5 : 0)) * dt * 0.4;
+
+    let remainingIntact = 0;
+    dissolveLab.crystals.forEach(c => {
+      if (c.intact) {
+        remainingIntact++;
+        if (c.isExposed && Math.random() < rate) {
+          c.intact = false;
+          dissolveLab.dissolvedIons.push({
+            x: c.x,
+            y: c.y,
+            vx: (Math.random() - 0.5) * 3,
+            vy: - (Math.random() * 2 + 1),
+            charge: c.charge
+          });
+          dissolveLab.dissolvedMass += (dissolveLab.initialMass / 36);
+        }
+      }
+    });
+
+    if (remainingIntact === 0) {
+      dissolveLab.fullyDissolved = true;
+      playTone(800, 'sine', 0.3);
+    }
+  }
+
+  // Draw Undissolved Solute Crystals
+  dissolveLab.crystals.forEach(c => {
+    if (c.intact) {
+      ctx.fillStyle = (c.charge === 'Na+') ? '#ffaa00' : '#00ff88';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#030814';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.charge, c.x, c.y + 3);
+      ctx.textAlign = 'left';
+    }
+  });
+
+  // Draw & Animate Dissolved Ions (Floating freely in hydration cages)
+  dissolveLab.dissolvedIons.forEach(ion => {
+    if (!isPaused) {
+      if (dissolveLab.stirring) {
+        const dx = ion.x - 450;
+        const dy = ion.y - 280;
+        ion.vx += (-dy * 0.01);
+        ion.vy += (dx * 0.01);
+      }
+      ion.x += ion.vx * speedMult;
+      ion.y += ion.vy * speedMult;
+
+      if (ion.x < bx + 15 || ion.x > bx + bw - 15) ion.vx *= -1;
+      if (ion.y < by + 58 || ion.y > by + bh - 15) ion.vy *= -1;
+    }
+
+    // Hydration water shell ring
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(ion.x, ion.y, 9, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = (ion.charge === 'Na+') ? '#ffaa00' : '#00ff88';
+    ctx.beginPath();
+    ctx.arc(ion.x, ion.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Beaker Outer Glass Rim & Walls
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(bx - 10, by + 40); // Spout
+  ctx.lineTo(bx, by + 40);
+  ctx.lineTo(bx, by + bh);
+  ctx.lineTo(bx + bw, by + bh);
+  ctx.lineTo(bx + bw, by + 40);
+  ctx.stroke();
+
+  // Glass highlight reflections
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(bx + 18, by + 70); ctx.lineTo(bx + 18, by + bh - 20);
+  ctx.stroke();
+
+  // Stirring Rod when stirring is active
+  if (dissolveLab.stirring) {
+    ctx.strokeStyle = 'rgba(200, 235, 255, 0.85)';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const rodSway = Math.sin(Date.now() * 0.015) * 35;
+    ctx.moveTo(450 + rodSway, 80);
+    ctx.lineTo(450 - rodSway * 0.5, 380);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 2: SATURATION & ROCK CANDY
+// ----------------------------------------------------------------------------
+function drawSaturationLab() {
+  // Beaker Setup
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 900, 440);
+  ctx.fillStyle = '#030710';
+  ctx.fillRect(0, 440, 900, 90);
+
+  const bx = 280, by = 130, bw = 340, bh = 290;
+  ctx.fillStyle = 'rgba(0, 180, 255, 0.12)';
+  ctx.fillRect(bx, by + 40, bw, bh - 40);
+
+  // Beaker Outline
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(bx, by + 40, bw, bh - 40);
+
+  // Solution Color (Darkens with concentration)
+  const saturationFraction = Math.min(1.0, satLab.beakerSoluteGrams / satLab.maxCapacityGrams);
+  ctx.fillStyle = `rgba(255, 170, 0, ${0.1 + saturationFraction * 0.35})`;
+  ctx.fillRect(bx + 4, by + 50, bw - 8, bh - 54);
+
+  // Undissolved Solute Heap on Floor if oversaturated
+  const excessGrams = Math.max(0, satLab.beakerSoluteGrams - satLab.maxCapacityGrams);
+  if (excessGrams > 0) {
+    const heapH = Math.min(45, excessGrams * 0.8);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(bx + 80, by + bh - 2);
+    ctx.lineTo(bx + bw / 2, by + bh - heapH);
+    ctx.lineTo(bx + bw - 80, by + bh - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff4d00';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(`UNDISSOLVED: ${excessGrams.toFixed(1)} g`, bx + bw / 2 - 55, by + bh - heapH - 6);
+  }
+
+  // Rock Candy String & Crystals
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(450, by - 10); ctx.lineTo(450, by + bh - 60);
+  ctx.stroke();
+
+  // Wooden skewer on top
+  ctx.strokeStyle = '#d2a679';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(410, by - 10); ctx.lineTo(490, by - 10);
+  ctx.stroke();
+
+  if (satLab.seedCrystalAdded) {
+    if (satLab.candySize < 45) satLab.candySize += 0.25;
+
+    // Draw Sparkling Rock Candy Crystal Cluster
+    ctx.fillStyle = '#00ffff';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+
+    for (let c = 0; c < 12; c++) {
+      const a = (c / 12) * Math.PI * 2;
+      const cy = by + 180 + (c % 4) * 22;
+      const cx = 450 + Math.cos(a) * (satLab.candySize * 0.6);
+      ctx.beginPath();
+      ctx.arc(cx, cy, satLab.candySize * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // Saturation Thermometer Gauge on Left
+  drawThermometer(150, 150, satLab.tempC);
+}
+
+function drawThermometer(x, y, temp) {
+  ctx.fillStyle = '#060c16';
+  ctx.roundRect(x, y, 35, 240, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#00d4ff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Red Mercury Column
+  const fillH = (temp / 100) * 180;
+  ctx.fillStyle = '#ff2200';
+  ctx.fillRect(x + 12, y + 200 - fillH, 11, fillH);
+  ctx.beginPath();
+  ctx.arc(x + 17, y + 215, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`${temp}°C`, x - 4, y + 250);
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 3: TYNDALL LASER TEST
+// ----------------------------------------------------------------------------
+function drawTyndallLab() {
+  const dt = 0.016;
+
+  // Darkened Laboratory
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 900, 530);
+
+  // Beaker Setup
+  const bx = 300, by = 130, bw = 300, bh = 280;
+  ctx.fillStyle = (tyndallLab.beakerType === 'solution') ? 'rgba(0, 180, 255, 0.08)' :
+                  (tyndallLab.beakerType === 'colloid') ? 'rgba(255, 255, 255, 0.16)' : 'rgba(160, 110, 50, 0.22)';
+  ctx.fillRect(bx, by + 40, bw, bh - 40);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(bx, by + 40, bw, bh - 40);
+
+  // Suspended Particles
+  ctx.fillStyle = (tyndallLab.beakerType === 'solution') ? '#00d4ff' :
+                  (tyndallLab.beakerType === 'colloid') ? '#ffffff' : '#d28c3c';
+
+  tyndallLab.particles.forEach(p => {
+    if (!isPaused) {
+      if (tyndallLab.beakerType === 'suspension') {
+        if (!p.settled) {
+          p.y += p.vy;
+          if (p.y > by + bh - 10) {
+            p.y = by + bh - 8;
+            p.settled = true;
+          }
+        }
+      } else {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < bx + 10 || p.x > bx + bw - 10) p.vx *= -1;
+        if (p.y < by + 48 || p.y > by + bh - 10) p.vy *= -1;
+      }
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Laser Pointer Device
+  const lx = 80, ly = tyndallLab.laserY;
+  ctx.fillStyle = '#222838';
+  ctx.fillRect(lx, ly - 12, 100, 24);
+  ctx.strokeStyle = '#00ff88';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(lx, ly - 12, 100, 24);
+
+  // Laser Power Indicator LED
+  ctx.fillStyle = tyndallLab.laserActive ? '#ff0033' : '#440011';
+  ctx.beginPath();
+  ctx.arc(lx + 20, ly, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Laser Beam Path
+  if (tyndallLab.laserActive) {
+    // Before beaker
+    ctx.strokeStyle = '#ff0033';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(lx + 100, ly); ctx.lineTo(bx, ly);
+    ctx.stroke();
+
+    // Inside Beaker (Tyndall Effect depends on mixture type!)
+    if (tyndallLab.beakerType === 'colloid') {
+      // Radiant luminous Tyndall beam glow!
+      const grad = ctx.createLinearGradient(bx, ly - 18, bx, ly + 18);
+      grad.addColorStop(0, 'rgba(255, 0, 50, 0)');
+      grad.addColorStop(0.5, 'rgba(255, 40, 80, 0.85)');
+      grad.addColorStop(1, 'rgba(255, 0, 50, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx, ly - 16, bw, 32);
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(bx, ly); ctx.lineTo(bx + bw, ly); ctx.stroke();
+    } else if (tyndallLab.beakerType === 'solution') {
+      // Invisible beam through true solution!
+      ctx.strokeStyle = 'rgba(255, 0, 50, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx, ly); ctx.lineTo(bx + bw, ly); ctx.stroke();
+    } else if (tyndallLab.beakerType === 'suspension') {
+      // Partially blocked / scattered by heavy grains
+      ctx.strokeStyle = 'rgba(255, 0, 50, 0.4)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(bx, ly); ctx.lineTo(bx + bw * 0.45, ly); ctx.stroke();
+    }
+
+    // After Beaker
+    ctx.strokeStyle = '#ff0033';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx + bw, ly); ctx.lineTo(820, ly);
+    ctx.stroke();
+
+    // Red dot on target wall
+    ctx.fillStyle = '#ff0033';
+    ctx.beginPath();
+    ctx.arc(820, ly, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ----------------------------------------------------------------------------
+// DRAW LAB 4: EVAPORATION & SEPARATION
+// ----------------------------------------------------------------------------
+function drawSeparationLab() {
+  const dt = 0.016;
+
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 900, 440);
+  ctx.fillStyle = '#030710';
+  ctx.fillRect(0, 440, 900, 90);
+
+  const bx = 320, by = 160, bw = 260, bh = 220;
+
+  // Bunsen Burner Flame
+  if (sepLab.heaterOn) {
+    const flameH = 45 + Math.sin(Date.now() * 0.02) * 8;
+    ctx.fillStyle = '#ffaa00';
+    ctx.beginPath();
+    ctx.moveTo(430, 420);
+    ctx.quadraticCurveTo(450, 420 - flameH * 1.3, 470, 420);
+    ctx.fill();
+
+    ctx.fillStyle = '#00d4ff';
+    ctx.beginPath();
+    ctx.moveTo(440, 420);
+    ctx.quadraticCurveTo(450, 420 - flameH * 0.6, 460, 420);
+    ctx.fill();
+
+    // Evaporate Water
+    if (!isPaused && sepLab.waterLevel > 0) {
+      sepLab.waterLevel -= 12 * dt;
+      sepLab.saltFloorCrystals += 8 * dt;
+
+      // Generate rising steam particles
+      if (Math.random() < 0.6) {
+        sepLab.steamParticles.push({
+          x: bx + 20 + Math.random() * (bw - 40),
+          y: by + bh - sepLab.waterLevel,
+          vy: - (Math.random() * 2 + 2),
+          alpha: 0.8
+        });
+      }
+    }
+  }
+
+  // Steam Animation
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+  sepLab.steamParticles.forEach((s, idx) => {
+    s.y += s.vy;
+    s.alpha -= 0.012;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    if (s.alpha <= 0) sepLab.steamParticles.splice(idx, 1);
+  });
+
+  // Beaker & Water Level
+  if (sepLab.waterLevel > 0) {
+    ctx.fillStyle = 'rgba(0, 160, 255, 0.35)';
+    ctx.fillRect(bx + 4, by + bh - sepLab.waterLevel, bw - 8, sepLab.waterLevel);
+  }
+
+  // Salt Layer Growing at Bottom
+  if (sepLab.saltFloorCrystals > 0) {
+    const saltH = Math.min(25, sepLab.saltFloorCrystals * 0.35);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx + 4, by + bh - saltH, bw - 8, saltH);
+  }
+
+  // Beaker Outline
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(bx, by, bw, bh);
+}
+
+// ============================================================================
+// LAB SWITCHING & UI RENDERING
+// ============================================================================
+function switchLab(labKey) {
+  activeLab = labKey;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById(`tab-${labKey}`);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  renderStageOverlay();
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+function renderStageOverlay() {
+  const overlay = document.getElementById('stageOverlay');
+  if (activeLab === 'dissolve') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#00d4ff; color:#030814;">MOLECULAR VIEW</span>
+        <strong>Hydration Cages: H2O Tearing Na+ &amp; Cl- Apart</strong>
+      </div>
+    `;
+  } else if (activeLab === 'saturation') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#ffaa00; color:#030814;">SOLUBILITY LIMIT</span>
+        <strong>Max Salt at 20°C: 36 g / 100 mL</strong>
+      </div>
+    `;
+  } else if (activeLab === 'tyndall') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#ff0033; color:#fff;">TYNDALL TEST</span>
+        <strong>Solution (&lt;1nm) vs Colloid (1-1000nm) vs Suspension (&gt;1000nm)</strong>
+      </div>
+    `;
+  } else if (activeLab === 'separation') {
+    overlay.innerHTML = `
+      <div class="mode-pill">
+        <span class="mode-badge" style="background:#ff7700; color:#fff;">THERMAL EVAPORATION</span>
+        <strong>Boiling Point Difference: Water vaporizes at 100°C; Salt melts at 801°C!</strong>
+      </div>
+    `;
+  }
+}
+
+function renderControlsPanel() {
+  const panel = document.getElementById('ctrlPanel');
+
+  if (activeLab === 'dissolve') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🧂 Dissolving Accelerators</div>
+
+      <div class="ctrl-group">
+        <label>Water Temperature <span class="val-badge">${dissolveLab.tempC}°C</span></label>
+        <input type="range" min="5" max="95" step="5" value="${dissolveLab.tempC}" oninput="dissolveLab.tempC=parseInt(this.value); updateUI();">
+      </div>
+
+      <div class="btn-grid">
+        <button class="btn ${dissolveLab.stirring?'active':''}" onclick="toggleStir()">
+          ${dissolveLab.stirring ? '🌀 Stirring: ON' : '⏸️ Stirring: OFF'}
+        </button>
+        <button class="btn btn-accent" onclick="resetDissolve()">⏮️ New Crystal</button>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">Solute Surface Area</div>
+      <div class="btn-grid">
+        <button class="btn ${dissolveLab.form==='cube'?'active':''}" onclick="dissolveLab.form='cube'; resetDissolve();">Solid Sugar Cube</button>
+        <button class="btn ${dissolveLab.form==='crushed'?'active':''}" onclick="dissolveLab.form='crushed'; resetDissolve();">Crushed Powder</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Dissolving Speed Meter</div>
+        <div class="stat-val" style="color:${dissolveLab.fullyDissolved?'#00ff88':'#00d4ff'};">
+          ${dissolveLab.fullyDissolved ? '100% DISSOLVED!' : (dissolveLab.dissolvedMass.toFixed(1) + ' / 10.0 g')}
+        </div>
+        <div class="stat-sub">Time elapsed: <strong>${dissolveLab.timer.toFixed(1)} s</strong>. Heat &amp; agitation break intermolecular bonds up to 5x faster!</div>
+      </div>
+    `;
+  } else if (activeLab === 'saturation') {
+    const isSaturated = (satLab.beakerSoluteGrams >= satLab.maxCapacityGrams);
+    const isSupersaturated = (satLab.tempC > 50 && satLab.spoonCount >= 6);
+
+    panel.innerHTML = `
+      <div class="ctrl-title">🍬 Saturation Controls</div>
+
+      <div class="ctrl-group">
+        <label>Water Temperature <span class="val-badge">${satLab.tempC}°C</span></label>
+        <input type="range" min="10" max="90" step="5" value="${satLab.tempC}" oninput="satLab.tempC=parseInt(this.value); updateSaturationState();">
+      </div>
+
+      <div class="btn-grid">
+        <button class="btn btn-accent" onclick="addSpoon()">🥄 Add Spoon (+18g)</button>
+        <button class="btn" onclick="clearSpoons()">🧹 Reset Beaker</button>
+      </div>
+
+      <button class="btn ${satLab.seedCrystalAdded?'active':''}" onclick="dropSeedCrystal()" style="margin-top:4px; border-color:#00ffff; color:#00ffff;">
+        🍭 Drop Seed Crystal (Grow Candy!)
+      </button>
+
+      <div class="stat-card">
+        <div class="stat-label">Current Saturation State</div>
+        <div class="stat-val" style="font-size:14px; color:${isSupersaturated?'#ff00ff':(isSaturated?'#ff4d00':'#00ff88')};">
+          ${isSupersaturated ? 'SUPERSATURATED (Crystal Ready!)' : (isSaturated ? 'SATURATED (Full Capacity)' : 'UNSATURATED (Room for more)')}
+        </div>
+        <div class="stat-sub">Solute: <strong>${satLab.beakerSoluteGrams} g</strong> &bull; Capacity at ${satLab.tempC}°C: <strong>${satLab.maxCapacityGrams.toFixed(1)} g</strong></div>
+      </div>
+    `;
+  } else if (activeLab === 'tyndall') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🔦 Laser Tyndall Test</div>
+
+      <div class="btn-grid">
+        <button class="btn ${tyndallLab.laserActive?'active':''}" onclick="toggleLaser()">
+          ${tyndallLab.laserActive ? '🔴 Laser Beam: ON' : '⚫ Laser: OFF'}
+        </button>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">Mixture Sample Selection</div>
+      <div class="btn-grid-3">
+        <button class="btn ${tyndallLab.beakerType==='solution'?'active':''}" onclick="setTyndallBeaker('solution')">Saltwater (Solution)</button>
+        <button class="btn ${tyndallLab.beakerType==='colloid'?'active':''}" onclick="setTyndallBeaker('colloid')">Milk (Colloid)</button>
+        <button class="btn ${tyndallLab.beakerType==='suspension'?'active':''}" onclick="setTyndallBeaker('suspension')">Mud (Suspension)</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Optical Result</div>
+        <div class="stat-val" style="font-size:13px; color:${tyndallLab.beakerType==='colloid'?'#ff4d00':'#00d4ff'};">
+          ${tyndallLab.beakerType === 'colloid' ? '🌟 TYNDALL EFFECT DETECTED!' : (tyndallLab.beakerType === 'solution' ? 'INVISBLE BEAM (No scattering)' : 'BLOCKED / MURKY')}
+        </div>
+        <div class="stat-sub">Colloids have medium particles (1–1000 nm) that scatter light sideways, lighting up a glowing laser tunnel!</div>
+      </div>
+    `;
+  } else if (activeLab === 'separation') {
+    panel.innerHTML = `
+      <div class="ctrl-title">☀️ Thermal Separation</div>
+
+      <div class="btn-grid">
+        <button class="btn ${sepLab.heaterOn?'active':''}" onclick="toggleHeater()">
+          ${sepLab.heaterOn ? '🔥 Burner Flame: ON' : '❄️ Burner: OFF'}
+        </button>
+        <button class="btn btn-accent" onclick="resetEvaporation()">⏮️ Refill Saltwater</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Separation Progress</div>
+        <div class="stat-val" style="color:${sepLab.waterLevel<=5?'#00ff88':'#00d4ff'};">
+          ${sepLab.waterLevel <= 5 ? '100% PURE SALT HARVESTED!' : 'EVAPORATING WATER...'}
+        </div>
+        <div class="stat-sub">Physical property difference: Water boils at 100°C; Table salt does not vaporize until 1,465°C!</div>
+      </div>
+    `;
+  }
+}
+
+function renderExplainerCard() {
+  const box = document.getElementById('explainBox');
+
+  if (activeLab === 'dissolve') {
+    box.innerHTML = `
+      <strong>💡 Socratic Hook for Students:</strong> "When salt dissolves in water, did it vanish out of existence?"<br>
+      <em>Answer: No!</em> Water molecules swarm the salt crystal and pull individual Na+ and Cl- ions into microscopic hydration cages.
+      <div class="explainer-prompt">
+        📢 <strong>Try This:</strong> Turn on stirring and slide temperature to 90°C. Notice how thermal vibration shatters the crystal in under 10 seconds!
+      </div>
+    `;
+  } else if (activeLab === 'saturation') {
+    box.innerHTML = `
+      <strong>💡 The Saturation Principle:</strong> At 20°C, 100 mL of water can hold exactly <em>36 grams</em> of salt. Add any more and it piles up undissolved at the bottom!
+      <div class="explainer-prompt">
+        📢 <strong>The Rock Candy Secret:</strong> Heat to 90°C, add 6 scoops of solute, and click <em>'Drop Seed Crystal'</em> to trigger supersaturated crystallization!
+      </div>
+    `;
+  } else if (activeLab === 'tyndall') {
+    box.innerHTML = `
+      <strong>💡 The Tyndall Effect:</strong> Why do car headlights blind you in the fog, but shine right through clear air?<br>
+      <em>Answer: Fog is a colloid!</em> Tiny suspended water droplets scatter the light rays in all directions.
+    `;
+  } else if (activeLab === 'separation') {
+    box.innerHTML = `
+      <strong>💡 Why Mixtures Can Be Separated:</strong> Because mixtures are formed physically (without chemical bonds), boiling away the solvent leaves 100% of the solid salt behind!
+    `;
+  }
+}
+
+function updateUI() {
+  renderStageOverlay();
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+function toggleCleanView() {
+  cleanViewMode = !cleanViewMode;
+  document.body.classList.toggle('hide-text-mode', cleanViewMode);
+  const btn = document.getElementById('cleanViewBtn');
+  if (btn) {
+    btn.classList.toggle('active', cleanViewMode);
+    btn.innerText = cleanViewMode ? '👁️ Show All Text' : '👁️ Hide All Text';
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+}
+
+function loop() {
+  draw();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') toggleCleanView();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  if (e.key === ' ') isPaused = !isPaused;
+  if (e.key === 'r' || e.key === 'R') {
+    if (activeLab === 'dissolve') resetDissolve();
+    if (activeLab === 'separation') resetEvaporation();
+  }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  switchLab('dissolve');
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

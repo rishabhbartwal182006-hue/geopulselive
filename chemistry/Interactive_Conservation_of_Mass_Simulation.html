@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Law of Conservation of Mass - Interactive Virtual Lab</title>
+    <!-- Three.js and OrbitControls with CDN fallback -->
+    <script src="assets/lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>
+        if (typeof THREE.OrbitControls === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Glassmorphic UI HUD */
+        .hud {
+            position: absolute;
+            z-index: 10;
+            pointer-events: auto;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .hud.hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: translateY(-10px);
+        }
+
+        /* Top Header */
+        #top-bar {
+            top: 16px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+        .title-block {
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 12px;
+            padding: 10px 20px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        .title-badge {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            color: #000;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.8px;
+        }
+        .title-text {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #f8fafc;
+        }
+
+        /* Navigation Modules */
+        .module-nav {
+            display: flex;
+            gap: 8px;
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 6px;
+            border-radius: 12px;
+            pointer-events: auto;
+        }
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #94a3b8;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn:hover {
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.1);
+        }
+        .nav-btn.active {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: rgba(16, 185, 129, 0.6);
+            color: #34d399;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Big Digital Scale Readout Display */
+        #scale-hud {
+            top: 80px;
+            left: 20px;
+            background: rgba(10, 15, 30, 0.85);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 14px;
+            padding: 16px 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+            width: 240px;
+        }
+        .scale-title {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+        .digital-readout {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 32px;
+            font-weight: 800;
+            color: #10b981;
+            text-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+        }
+        .digital-unit {
+            font-size: 16px;
+            color: #94a3b8;
+        }
+        .scale-delta {
+            margin-top: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #38bdf8;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Right Floating Telemetry */
+        #telemetry-panel {
+            top: 80px;
+            right: 20px;
+            width: 260px;
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+        }
+        .tele-header {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .tele-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        .tele-label { color: #94a3b8; }
+        .tele-value {
+            font-family: monospace;
+            font-weight: 700;
+            color: #38bdf8;
+        }
+        .badge-verdict {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .badge-conserved {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+            color: #34d399;
+        }
+        .badge-loss {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #f87171;
+        }
+
+        /* Bottom Controls */
+        #bottom-bar {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: rgba(10, 15, 30, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 16px;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+        }
+        .action-btn {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+        }
+        .action-btn:hover {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 211, 153, 0.6);
+        }
+        .sub-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #cbd5e1;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sub-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: #ffffff;
+        }
+        .sub-btn.active-sub {
+            border-color: #38bdf8;
+            color: #38bdf8;
+            background: rgba(56,189,248,0.12);
+        }
+
+        #hint-badge {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10;
+            font-size: 11px;
+            color: #475569;
+            background: rgba(0,0,0,0.5);
+            padding: 4px 8px;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">CHEM 3D</span>
+            <span class="title-text">CONSERVATION OF MASS</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchLab(0)">① Closed vs Open Flask</button>
+            <button class="nav-btn" onclick="switchLab(1)">② Steel Wool Combustion</button>
+            <button class="nav-btn" onclick="switchLab(2)">③ Atom Equilibrium Balance</button>
+        </div>
+    </div>
+
+    <!-- Digital Analytical Balance Display -->
+    <div id="scale-hud" class="hud">
+        <div class="scale-title">Analytical Balance Readout</div>
+        <div class="digital-readout">
+            <span id="scale-val">120.00</span>
+            <span class="digital-unit">g</span>
+        </div>
+        <div class="scale-delta">
+            <span>Mass Change (&Delta;m):</span>
+            <span id="scale-delta-val" style="color:#10b981;">0.00 g</span>
+        </div>
+    </div>
+
+    <!-- Telemetry Readout -->
+    <div id="telemetry-panel" class="hud">
+        <div class="tele-header">
+            <span>System Telemetry</span>
+            <span id="tele-status" style="color: #4ade80;">CALIBRATED</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Vessel State:</span>
+            <span class="tele-value" id="tele-vessel">CLOSED SYSTEM</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Reactants:</span>
+            <span class="tele-value" id="tele-reactants">CaCO₃ + 2HCl</span>
+        </div>
+        <div class="tele-row">
+            <span class="tele-label">Gas Trapped:</span>
+            <span class="tele-value" id="tele-gas">100% (In Balloon)</span>
+        </div>
+        <div class="tele-row" style="margin-top: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <span class="tele-label">Mass Law:</span>
+            <span id="tele-badge" class="badge-verdict badge-conserved">CONSERVED (120.00g)</span>
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div id="bottom-bar" class="hud">
+        <button id="main-action-btn" class="action-btn" onclick="triggerAction()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span id="action-label">Trigger Reaction</span>
+        </button>
+        <button class="sub-btn" onclick="resetCurrentLab()">Reset</button>
+        <button class="sub-btn" id="open-closed-toggle" onclick="toggleOpenClosed()">Switch to Open Beaker</button>
+        <button class="sub-btn" onclick="toggleCameraPreset()">Camera View</button>
+    </div>
+
+    <div id="hint-badge">Drag: Orbit | Scroll: Zoom | [H]: Toggle HUD</div>
+
+    <script>
+        // Web Audio Synthesizer
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSfx(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'beep') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1050, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'effervesce') {
+                const bufferSize = audioCtx.sampleRate * 0.4;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1200, now);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                noise.start(now);
+            } else if (type === 'spark') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            }
+        }
+
+        // Toggle HUD shortcut
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'h' || e.key === 'H') {
+                document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+            }
+        });
+
+        // 3D Scene Setup
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020408);
+        scene.fog = new THREE.FogExp2(0x020408, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 3.6, 7.8);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.enablePan = true;
+        controls.screenSpacePanning = true;
+        controls.maxPolarAngle = Math.PI;
+        controls.minDistance = 1.5;
+        controls.maxDistance = 30;
+        controls.target.set(0, 1.2, 0);
+
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            keysPressed[k] = true;
+            if (k === 'r') { controls.target.set(0, 1.2, 0); camera.position.set(0, 3.2, 7.5); controls.update(); }
+        });
+        window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+        function updateFreeMovement() {
+            const moveSpeed = 0.12;
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+            const up = camera.up.clone().normalize();
+            const delta = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) delta.addScaledVector(forward, moveSpeed);
+            if (keysPressed['s'] || keysPressed['arrowdown']) delta.addScaledVector(forward, -moveSpeed);
+            if (keysPressed['a'] || keysPressed['arrowleft']) delta.addScaledVector(right, -moveSpeed);
+            if (keysPressed['d'] || keysPressed['arrowright']) delta.addScaledVector(right, moveSpeed);
+            if (keysPressed['e'] || keysPressed[' ']) delta.addScaledVector(up, moveSpeed);
+            if (keysPressed['q'] || keysPressed['shift']) delta.addScaledVector(up, -moveSpeed);
+            if (delta.lengthSq() > 0) { camera.position.add(delta); controls.target.add(delta); }
+        }
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.2);
+        dirLight.position.set(5, 8, 5);
+        scene.add(dirLight);
+
+        const rimLight = new THREE.DirectionalLight(0x059669, 0.7);
+        rimLight.position.set(-6, 4, -5);
+        scene.add(rimLight);
+
+        // Lab Table Plane
+        const floorGeo = new THREE.PlaneGeometry(30, 30);
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0x070b14,
+            roughness: 0.35,
+            metalness: 0.7
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = 0;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(24, 48, 0x10b981, 0x1e293b);
+        grid.position.y = 0.01;
+        scene.add(grid);
+
+        // Glass Material
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            metalness: 0.05,
+            roughness: 0.08,
+            transmission: 0.94,
+            ior: 1.5,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false
+        });
+
+        // 3D Digital Balance Base (Common for Exp 1 & Exp 2)
+        const scaleGroup = new THREE.Group();
+        const scaleBodyGeo = new THREE.BoxGeometry(2.2, 0.35, 2.2);
+        const scaleBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.8 });
+        const scaleBody = new THREE.Mesh(scaleBodyGeo, scaleBodyMat);
+        scaleBody.position.y = 0.175;
+        scaleGroup.add(scaleBody);
+
+        // Weighing Pan (Stainless Steel)
+        const panGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.06, 32);
+        const panMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.15, metalness: 0.95 });
+        const scalePan = new THREE.Mesh(panGeo, panMat);
+        scalePan.position.y = 0.38;
+        scaleGroup.add(scalePan);
+
+        // Scale Front LCD Bezel
+        const lcdGeo = new THREE.BoxGeometry(1.2, 0.18, 0.04);
+        const lcdMat = new THREE.MeshBasicMaterial({ color: 0x064e3b });
+        const scaleLcd = new THREE.Mesh(lcdGeo, lcdMat);
+        scaleLcd.position.set(0, 0.2, 1.11);
+        scaleGroup.add(scaleLcd);
+
+        scene.add(scaleGroup);
+
+        // Labs Root Groups
+        const labGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        labGroups.forEach(g => scene.add(g));
+
+        let currentLabIndex = 0;
+        let labState = {
+            active: false,
+            isOpenSystem: false,
+            mass: 120.00,
+            targetMass: 120.00,
+            balloonInflated: 0,
+            combustionProgress: 0
+        };
+
+        // ==========================================
+        // 1. EXPERIMENT 1: CLOSED FLASK VS OPEN BEAKER
+        // ==========================================
+        const exp1 = labGroups[0];
+
+        // Closed Flask Container
+        const closedFlaskGroup = new THREE.Group();
+        const flaskBody = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.8, 1.4, 32, 1, true), glassMat);
+        flaskBody.position.y = 1.1;
+        const flaskBase = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.02, 32), glassMat);
+        flaskBase.position.y = 0.41;
+        const flaskNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.6, 32, 1, true), glassMat);
+        flaskNeck.position.y = 2.1;
+
+        // Acid Solution Inside
+        const acidGeo = new THREE.CylinderGeometry(0.25, 0.78, 0.5, 32);
+        const acidMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.7 });
+        const acidMesh = new THREE.Mesh(acidGeo, acidMat);
+        acidMesh.position.y = 0.66;
+
+        // Balloon on Top
+        const balloonGeo = new THREE.SphereGeometry(0.3, 32, 32);
+        const balloonMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+        const balloon = new THREE.Mesh(balloonGeo, balloonMat);
+        balloon.position.set(0, 2.45, 0);
+        balloon.scale.set(0.3, 0.4, 0.3);
+
+        closedFlaskGroup.add(flaskBody, flaskBase, flaskNeck, acidMesh, balloon);
+        exp1.add(closedFlaskGroup);
+
+        // Open Beaker Container (Alternate)
+        const openBeakerGroup = new THREE.Group();
+        const openBeakerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.4, 32, 1, true), glassMat);
+        openBeakerBody.position.y = 1.1;
+        const openBeakerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.02, 32), glassMat);
+        openBeakerBase.position.y = 0.41;
+        const openAcid = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.5, 32), acidMat);
+        openAcid.position.y = 0.66;
+        openBeakerGroup.add(openBeakerBody, openBeakerBase, openAcid);
+        openBeakerGroup.visible = false;
+        exp1.add(openBeakerGroup);
+
+        // Effervescence Bubbles System
+        const bubbleCount = 150;
+        const bubbleGeo = new THREE.BufferGeometry();
+        const bubblePos = new Float32Array(bubbleCount * 3);
+        const bubbleVel = [];
+        for (let i = 0; i < bubbleCount; i++) {
+            bubblePos[i * 3] = (Math.random() - 0.5) * 0.6;
+            bubblePos[i * 3 + 1] = 0.45 + Math.random() * 0.45;
+            bubblePos[i * 3 + 2] = (Math.random() - 0.5) * 0.6;
+            bubbleVel.push(0.015 + Math.random() * 0.02);
+        }
+        bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bubblePos, 3));
+        const bubbleMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.05, transparent: true, opacity: 0.8 });
+        const bubblePoints = new THREE.Points(bubbleGeo, bubbleMat);
+        bubblePoints.visible = false;
+        exp1.add(bubblePoints);
+
+        // Escaping Gas Stream (For Open Beaker Mode)
+        const gasCount = 80;
+        const gasGeo = new THREE.BufferGeometry();
+        const gasPos = new Float32Array(gasCount * 3);
+        for (let i = 0; i < gasCount; i++) {
+            gasPos[i * 3] = (Math.random() - 0.5) * 0.5;
+            gasPos[i * 3 + 1] = 1.8 + Math.random() * 1.5;
+            gasPos[i * 3 + 2] = (Math.random() - 0.5) * 0.5;
+        }
+        gasGeo.setAttribute('position', new THREE.BufferAttribute(gasPos, 3));
+        const gasMat = new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.09, transparent: true, opacity: 0.35 });
+        const gasStream = new THREE.Points(gasGeo, gasMat);
+        gasStream.visible = false;
+        exp1.add(gasStream);
+
+
+        // ==========================================
+        // 2. EXPERIMENT 2: STEEL WOOL COMBUSTION (OXYGEN CAPTURE)
+        // ==========================================
+        const exp2 = labGroups[1];
+        exp2.visible = false;
+
+        // Porcelain Dish on top of scale
+        const dishGeo = new THREE.CylinderGeometry(0.7, 0.5, 0.18, 32);
+        const dishMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.2 });
+        const dish = new THREE.Mesh(dishGeo, dishMat);
+        dish.position.y = 0.5;
+        exp2.add(dish);
+
+        // Steel Wool Mesh Puff
+        const woolGeo = new THREE.DodecahedronGeometry(0.4, 2);
+        const woolMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7, metalness: 0.8 });
+        const wool = new THREE.Mesh(woolGeo, woolMat);
+        wool.position.set(0, 0.75, 0);
+        wool.scale.set(1.1, 0.7, 1.1);
+        exp2.add(wool);
+
+        // Spark Particles
+        const sparkCount = 100;
+        const sparkGeo = new THREE.BufferGeometry();
+        const sparkPos = new Float32Array(sparkCount * 3);
+        const sparkVel = [];
+        for (let i = 0; i < sparkCount; i++) {
+            sparkPos[i * 3] = (Math.random() - 0.5) * 0.4;
+            sparkPos[i * 3 + 1] = 0.7 + Math.random() * 0.3;
+            sparkPos[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+            sparkVel.push({
+                vx: (Math.random() - 0.5) * 0.04,
+                vy: 0.02 + Math.random() * 0.04,
+                vz: (Math.random() - 0.5) * 0.04
+            });
+        }
+        sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+        const sparkMat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.07, transparent: true, opacity: 0.95 });
+        const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+        sparkPoints.visible = false;
+        exp2.add(sparkPoints);
+
+
+        // ==========================================
+        // 3. EXPERIMENT 3: ATOM EQUILIBRIUM MECHANICAL BALANCE
+        // ==========================================
+        const exp3 = labGroups[2];
+        exp3.visible = false;
+
+        // Brass Fulcrum Pillar
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.2 });
+        const pillarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 0.15, 32), pillarMat);
+        pillarBase.position.y = 0.075;
+        const pillarRod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.8, 24), pillarMat);
+        pillarRod.position.y = 1.45;
+        exp3.add(pillarBase, pillarRod);
+
+        // Pivoting Beam Arm
+        const beamGroup = new THREE.Group();
+        beamGroup.position.set(0, 2.7, 0);
+        const beamBar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 0.12), pillarMat);
+        beamGroup.add(beamBar);
+        exp3.add(beamGroup);
+
+        // Left & Right Suspension Pans
+        function createHangingPan(xPos) {
+            const panAssembly = new THREE.Group();
+            panAssembly.position.set(xPos, 0, 0);
+
+            // Suspension strings
+            const stringMat = new THREE.LineBasicMaterial({ color: 0x94a3b8 });
+            const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.4, -1.2, 0), new THREE.Vector3(0.4, -1.2, 0), new THREE.Vector3(0, 0, 0)];
+            const strGeo = new THREE.BufferGeometry().setFromPoints(pts);
+            const strLines = new THREE.Line(strGeo, stringMat);
+
+            const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.04, 32), pillarMat);
+            dish.position.y = -1.2;
+
+            panAssembly.add(strLines, dish);
+            return panAssembly;
+        }
+        const leftPan = createHangingPan(-1.8);
+        const rightPan = createHangingPan(1.8);
+        beamGroup.add(leftPan, rightPan);
+
+        // Atom Sphere Clusters (Reactants vs Products)
+        // Left Pan: 4 H atoms (White) + 2 O atoms (Red)
+        const leftAtoms = new THREE.Group();
+        leftAtoms.position.set(-1.8, 1.6, 0);
+        const hMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+        const oMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 });
+
+        // 2 H2 molecules
+        for (let i = 0; i < 2; i++) {
+            const h1 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), hMat);
+            const h2 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), hMat);
+            h1.position.set(-0.2 + i * 0.4, 0, -0.2);
+            h2.position.set(-0.08 + i * 0.4, 0, -0.2);
+            leftAtoms.add(h1, h2);
+        }
+        // 1 O2 molecule
+        const o1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), oMat);
+        const o2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), oMat);
+        o1.position.set(-0.15, 0, 0.2);
+        o2.position.set(0.15, 0, 0.2);
+        leftAtoms.add(o1, o2);
+        exp3.add(leftAtoms);
+
+        // Right Pan: 2 H2O molecules (2 Red Oxygen bound to 4 White Hydrogen)
+        const rightAtoms = new THREE.Group();
+        rightAtoms.position.set(1.8, 1.6, 0);
+        for (let i = 0; i < 2; i++) {
+            const o = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), oMat);
+            o.position.set(-0.2 + i * 0.45, 0, 0);
+            const hA = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), hMat);
+            hA.position.set(-0.32 + i * 0.45, 0.12, 0.08);
+            const hB = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), hMat);
+            hB.position.set(-0.08 + i * 0.45, 0.12, -0.08);
+            rightAtoms.add(o, hA, hB);
+        }
+        exp3.add(rightAtoms);
+
+
+        // ==========================================
+        // UI & INTERACTION CONTROLLER
+        // ==========================================
+        const scaleVal = document.getElementById('scale-val');
+        const scaleDelta = document.getElementById('scale-delta-val');
+        const teleStatus = document.getElementById('tele-status');
+        const teleVessel = document.getElementById('tele-vessel');
+        const teleReactants = document.getElementById('tele-reactants');
+        const teleGas = document.getElementById('tele-gas');
+        const teleBadge = document.getElementById('tele-badge');
+        const mainActionBtn = document.getElementById('main-action-btn');
+        const actionLabel = document.getElementById('action-label');
+        const openClosedToggle = document.getElementById('open-closed-toggle');
+        const scaleHud = document.getElementById('scale-hud');
+
+        function switchLab(index) {
+            currentLabIndex = index;
+            labGroups.forEach((g, i) => g.visible = (i === index));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => {
+                b.classList.toggle('active', i === index);
+            });
+            resetCurrentLab();
+
+            if (index === 0) {
+                scaleGroup.visible = true;
+                scaleHud.style.display = 'block';
+                openClosedToggle.style.display = 'inline-block';
+                actionLabel.innerText = "Trigger Reaction";
+                teleVessel.innerText = labState.isOpenSystem ? "OPEN SYSTEM" : "CLOSED SYSTEM";
+                teleReactants.innerText = "CaCO₃ + 2HCl";
+                teleGas.innerText = labState.isOpenSystem ? "Escapes to Air" : "100% Trapped in Balloon";
+                teleBadge.className = "badge-verdict badge-conserved";
+                teleBadge.innerText = "CONSERVED (120.00g)";
+            } else if (index === 1) {
+                scaleGroup.visible = true;
+                scaleHud.style.display = 'block';
+                openClosedToggle.style.display = 'none';
+                scaleVal.innerText = "24.00";
+                labState.mass = 24.00;
+                labState.targetMass = 24.00;
+                actionLabel.innerText = "Ignite Steel Wool (O₂ Binding)";
+                teleVessel.innerText = "OPEN AIR (O₂ REACTANT)";
+                teleReactants.innerText = "3Fe + 2O₂ → Fe₃O₄";
+                teleGas.innerText = "Atmospheric O₂ Absorbed";
+                teleBadge.className = "badge-verdict badge-conserved";
+                teleBadge.innerText = "GAINS BOUND OXYGEN";
+            } else if (index === 2) {
+                scaleGroup.visible = false;
+                scaleHud.style.display = 'none';
+                openClosedToggle.style.display = 'none';
+                actionLabel.innerText = "Reorganize Bonds";
+                teleVessel.innerText = "ATOMIC BALANCE";
+                teleReactants.innerText = "2H₂ + O₂ → 2H₂O";
+                teleGas.innerText = "Reactants: 4H + 2O";
+                teleBadge.className = "badge-verdict badge-conserved";
+                teleBadge.innerText = "BALANCED (0.0° TILT)";
+            }
+        }
+
+        function triggerAction() {
+            labState.active = true;
+            teleStatus.innerText = "ACTIVE REACTION";
+            teleStatus.style.color = "#38bdf8";
+            playSfx('beep');
+
+            if (currentLabIndex === 0) {
+                bubblePoints.visible = true;
+                playSfx('effervesce');
+                if (labState.isOpenSystem) {
+                    gasStream.visible = true;
+                    labState.targetMass = 116.80; // mass drops due to gas leaving
+                    teleBadge.className = "badge-verdict badge-loss";
+                    teleBadge.innerText = "APPARENT MASS LOSS (-3.20g)";
+                } else {
+                    labState.targetMass = 120.00; // mass strictly conserved
+                    teleBadge.className = "badge-verdict badge-conserved";
+                    teleBadge.innerText = "CONSERVED (Δm = 0.00g)";
+                }
+            } else if (currentLabIndex === 1) {
+                sparkPoints.visible = true;
+                playSfx('spark');
+                labState.targetMass = 27.42; // mass increases as oxygen bonds
+            } else if (currentLabIndex === 2) {
+                // Animate gentle oscillation of balance beam
+                playSfx('beep');
+            }
+        }
+
+        function toggleOpenClosed() {
+            labState.isOpenSystem = !labState.isOpenSystem;
+            resetCurrentLab();
+            if (labState.isOpenSystem) {
+                openClosedToggle.classList.add('active-sub');
+                openClosedToggle.innerText = "Switch to Closed Flask";
+                closedFlaskGroup.visible = false;
+                openBeakerGroup.visible = true;
+                teleVessel.innerText = "OPEN SYSTEM (UNSEALED)";
+                teleGas.innerText = "Escapes into Air";
+            } else {
+                openClosedToggle.classList.remove('active-sub');
+                openClosedToggle.innerText = "Switch to Open Beaker";
+                closedFlaskGroup.visible = true;
+                openBeakerGroup.visible = false;
+                teleVessel.innerText = "CLOSED SYSTEM (SEALED)";
+                teleGas.innerText = "100% Trapped in Balloon";
+            }
+        }
+
+        function resetCurrentLab() {
+            labState.active = false;
+            labState.mass = currentLabIndex === 1 ? 24.00 : 120.00;
+            labState.targetMass = labState.mass;
+            scaleVal.innerText = labState.mass.toFixed(2);
+            scaleDelta.innerText = "0.00 g";
+            scaleDelta.style.color = "#10b981";
+            teleStatus.innerText = "CALIBRATED";
+            teleStatus.style.color = "#4ade80";
+
+            // Exp 1
+            balloon.scale.set(0.3, 0.4, 0.3);
+            balloon.position.set(0, 2.45, 0);
+            bubblePoints.visible = false;
+            gasStream.visible = false;
+
+            // Exp 2
+            sparkPoints.visible = false;
+            woolMat.color.setHex(0x94a3b8);
+
+            // Exp 3
+            beamGroup.rotation.z = 0;
+        }
+
+        let camAngleIndex = 0;
+        function toggleCameraPreset() {
+            camAngleIndex = (camAngleIndex + 1) % 3;
+            if (camAngleIndex === 0) {
+                camera.position.set(0, 3.6, 7.8);
+                controls.target.set(0, 1.2, 0);
+            } else if (camAngleIndex === 1) {
+                camera.position.set(0, 2.0, 4.0);
+                controls.target.set(0, 1.3, 0);
+            } else {
+                camera.position.set(3.0, 5.5, 5.0);
+                controls.target.set(0, 1.2, 0);
+            }
+        }
+
+        // ==========================================
+        // ANIMATION LOOP
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const time = clock.getElapsedTime();
+
+            // Exp 1 Logic
+            if (currentLabIndex === 0 && labState.active) {
+                // Animate bubbles
+                const pos = bubbleGeo.attributes.position.array;
+                for (let i = 0; i < bubbleCount; i++) {
+                    pos[i * 3 + 1] += bubbleVel[i];
+                    if (pos[i * 3 + 1] > 0.9) pos[i * 3 + 1] = 0.45;
+                }
+                bubbleGeo.attributes.position.needsUpdate = true;
+
+                if (!labState.isOpenSystem) {
+                    // Closed system: Balloon expands
+                    if (balloon.scale.x < 1.5) {
+                        balloon.scale.x += dt * 0.4;
+                        balloon.scale.y += dt * 0.55;
+                        balloon.scale.z += dt * 0.4;
+                        balloon.position.y = 2.45 + (balloon.scale.y - 0.4) * 0.4;
+                    }
+                    scaleVal.innerText = "120.00";
+                    scaleDelta.innerText = "0.00 g";
+                    scaleDelta.style.color = "#10b981";
+                } else {
+                    // Open system: Gas escapes, mass gradually ticks down
+                    if (labState.mass > labState.targetMass) {
+                        labState.mass -= dt * 0.9;
+                        if (labState.mass < labState.targetMass) labState.mass = labState.targetMass;
+                        scaleVal.innerText = labState.mass.toFixed(2);
+                        const delta = (labState.mass - 120.00).toFixed(2);
+                        scaleDelta.innerText = delta + " g";
+                        scaleDelta.style.color = "#f87171";
+                    }
+                    // Animate escaping gas
+                    const gPos = gasGeo.attributes.position.array;
+                    for (let i = 0; i < gasCount; i++) {
+                        gPos[i * 3 + 1] += 0.025;
+                        gPos[i * 3] += Math.sin(time * 2 + i) * 0.003;
+                        if (gPos[i * 3 + 1] > 3.2) gPos[i * 3 + 1] = 1.6;
+                    }
+                    gasGeo.attributes.position.needsUpdate = true;
+                }
+            }
+
+            // Exp 2 Logic: Steel Wool Ignition
+            if (currentLabIndex === 1 && labState.active) {
+                woolMat.color.lerp(new THREE.Color(0x1e293b), 0.04);
+                if (labState.mass < labState.targetMass) {
+                    labState.mass += dt * 0.85;
+                    if (labState.mass > labState.targetMass) labState.mass = labState.targetMass;
+                    scaleVal.innerText = labState.mass.toFixed(2);
+                    const delta = (labState.mass - 24.00).toFixed(2);
+                    scaleDelta.innerText = "+" + delta + " g";
+                    scaleDelta.style.color = "#34d399";
+                }
+                // Animate sparks
+                const pos = sparkGeo.attributes.position.array;
+                for (let i = 0; i < sparkCount; i++) {
+                    pos[i * 3] += sparkVel[i].vx;
+                    pos[i * 3 + 1] += sparkVel[i].vy;
+                    pos[i * 3 + 2] += sparkVel[i].vz;
+                    if (pos[i * 3 + 1] > 1.4) {
+                        pos[i * 3] = (Math.random() - 0.5) * 0.4;
+                        pos[i * 3 + 1] = 0.7;
+                        pos[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+                    }
+                }
+                sparkGeo.attributes.position.needsUpdate = true;
+            }
+
+            // Exp 3 Logic: Balance beam slight equilibrium oscillation
+            if (currentLabIndex === 2) {
+                beamGroup.rotation.z = Math.sin(time * 1.5) * 0.008; // almost zero tilt, showing perfect conservation
+            }
+
+            updateFreeMovement();
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Initialize Lab 0
+        switchLab(0);
+        animate();
+    </script>
+</body>
+</html>

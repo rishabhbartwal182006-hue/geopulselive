@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session 8C | Einstein's Spacetime & Black Hole Laboratory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: #000; color: #fff; overflow: hidden; width: 100vw; height: 100vh; user-select: none; }
+
+  #webgl-canvas { width: 100%; height: 100%; display: block; position: absolute; top: 0; left: 0; z-index: 1; }
+
+  /* Top Navigation & HUD */
+  .hud-header {
+    position: absolute; top: 16px; left: 20px; z-index: 10;
+    pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .hud-badge {
+    background: linear-gradient(135deg, #ff4d00, #ff8c00); color: #fff; font-size: 11px; font-weight: 800;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 4px;
+    display: inline-block; box-shadow: 0 0 16px rgba(255, 77, 0, 0.6);
+  }
+  h1 { font-size: 24px; color: #fff; text-shadow: 0 0 20px rgba(0,212,255,0.7); margin-top: 4px; font-weight: 800; }
+  .hud-sub { color: #00d4ff; font-size: 13px; font-weight: 600; text-shadow: 0 0 12px rgba(0,0,0,0.9); }
+
+  /* Mode Navigation Tabs */
+  .tabs-bar {
+    position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 8px; background: rgba(8, 16, 32, 0.85); backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 30px; padding: 6px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+  }
+  .tab-btn {
+    background: transparent; border: none; color: #a0b8d8; padding: 8px 16px; border-radius: 20px;
+    cursor: pointer; font-size: 12.5px; font-weight: 700; transition: all 0.25s ease;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab-btn:hover { color: #fff; background: rgba(0, 212, 255, 0.15); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #00d4ff, #0077ff); color: #050a14;
+    box-shadow: 0 0 18px rgba(0, 212, 255, 0.6);
+  }
+  .btn-clean {
+    background: rgba(255, 77, 0, 0.2); border: 1px solid #ff4d00; color: #ff8c00;
+  }
+  .btn-clean:hover { background: #ff4d00; color: #fff; }
+  .btn-clean.active { background: #ff4d00; color: #fff; box-shadow: 0 0 18px rgba(255,77,0,0.7); }
+
+  /* Right Control Panel */
+  .control-panel {
+    position: absolute; top: 16px; right: 20px; width: 330px; max-height: calc(100vh - 32px);
+    background: rgba(8, 18, 36, 0.88); backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(0, 212, 255, 0.35); border-radius: 14px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85); overflow-y: auto; z-index: 10;
+    transition: transform 0.3s ease;
+  }
+  .control-panel::-webkit-scrollbar { width: 5px; }
+  .control-panel::-webkit-scrollbar-thumb { background: #00d4ff; border-radius: 4px; }
+
+  .ctrl-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #ff7733; font-weight: 800; }
+  
+  .ctrl-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 11.5px; color: #9bb5d6; font-weight: 600; display: flex; justify-content: space-between; }
+  .val-badge { color: #00ff88; font-weight: 700; font-family: monospace; font-size: 12px; }
+  input[type="range"] { accent-color: #00d4ff; width: 100%; cursor: pointer; height: 5px; border-radius: 3px; }
+
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .btn-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .btn {
+    padding: 8px 10px; border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 7px;
+    background: rgba(14, 38, 70, 0.85); color: #e8f4fd; cursor: pointer;
+    font-size: 11.5px; font-weight: 700; transition: all 0.2s ease; text-align: center;
+  }
+  .btn:hover { background: #00d4ff; color: #050a14; box-shadow: 0 0 14px rgba(0,212,255,0.5); }
+  .btn.active { background: #ff4d00; color: #fff; border-color: #ff4d00; box-shadow: 0 0 14px rgba(255,77,0,0.6); }
+  .btn-accent { background: linear-gradient(135deg, #ff4d00, #ff8c00); color: #fff; border: none; font-weight: 800; }
+  .btn-accent:hover { filter: brightness(1.2); box-shadow: 0 0 18px rgba(255,77,0,0.8); }
+
+  /* Live HUD Cards */
+  .stat-card {
+    background: rgba(4, 10, 20, 0.7); border: 1px solid rgba(0, 212, 255, 0.25);
+    border-radius: 8px; padding: 9px 12px;
+  }
+  .stat-label { font-size: 10.5px; text-transform: uppercase; color: #8faecf; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-val { font-size: 16px; color: #00d4ff; font-weight: 800; font-family: monospace; margin-top: 2px; }
+  .stat-sub { font-size: 11px; color: #cbdbee; margin-top: 2px; line-height: 1.35; }
+
+  /* Bottom Explainer & Socratic Teacher Card */
+  .bottom-explainer {
+    position: absolute; bottom: 20px; left: 20px; width: 440px; max-width: calc(100vw - 380px);
+    background: rgba(8, 18, 36, 0.9); backdrop-filter: blur(14px);
+    border: 1.5px solid #ff7733; border-radius: 12px;
+    padding: 14px 18px; z-index: 10; box-shadow: 0 8px 32px rgba(0,0,0,0.8);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .explainer-title {
+    font-size: 13px; font-weight: 800; color: #ff8c00; display: flex; align-items: center;
+    gap: 6px; margin-bottom: 6px; letter-spacing: 0.5px;
+  }
+  .explainer-text { font-size: 12px; line-height: 1.5; color: #e2eaf5; }
+  .explainer-highlight { color: #00d4ff; font-weight: 700; }
+  .explainer-prompt {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    font-size: 11.5px; color: #ffd700; font-style: italic;
+  }
+
+  /* Camera Controls Pill (Bottom Center) */
+  .cam-pill {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 15;
+    background: rgba(8, 18, 36, 0.85); backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 212, 255, 0.3); border-radius: 25px; padding: 4px 10px;
+    display: flex; gap: 6px; align-items: center;
+  }
+  .cam-btn {
+    background: transparent; border: none; color: #9bb5d6; font-size: 11.5px; font-weight: 700;
+    padding: 5px 12px; border-radius: 16px; cursor: pointer; transition: all 0.2s;
+  }
+  .cam-btn:hover { color: #fff; background: rgba(0,212,255,0.2); }
+  .cam-btn.active { background: #00d4ff; color: #050a14; }
+
+  /* Audio Pill Top Right */
+  .aux-controls {
+    display: flex; gap: 6px; margin-top: 4px;
+  }
+
+  /* Clean View Mode: Hides Headers & Explanations */
+  body.hide-text-mode .hud-header,
+  body.hide-text-mode .bottom-explainer,
+  body.hide-text-mode .stat-sub,
+  body.hide-text-mode .explainer-prompt {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(12px) !important;
+  }
+
+  /* Tooltip for keybindings */
+  .key-hint {
+    position: absolute; bottom: 6px; right: 20px; z-index: 5;
+    font-size: 10px; color: rgba(255,255,255,0.4); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="hud-header">
+  <div class="hud-badge">Physics Session 8C &bull; Cosmology &amp; Relativity</div>
+  <h1>Einstein's Spacetime &amp; Black Holes</h1>
+  <div class="hud-sub">Warped Fabric &bull; Event Horizon Anatomy &bull; Spaghettification &bull; The Sun Swap Paradox</div>
+</div>
+
+<!-- Mode Navigation Tabs -->
+<div class="tabs-bar">
+  <button class="tab-btn active" id="tab-trampoline" onclick="switchLab('trampoline')">🌐 Spacetime Trampoline</button>
+  <button class="tab-btn" id="tab-anatomy" onclick="switchLab('anatomy')">🕳️ Black Hole Anatomy</button>
+  <button class="tab-btn" id="tab-spaghetti" onclick="switchLab('spaghetti')">🍝 Spaghettification &amp; Drop</button>
+  <button class="tab-btn" id="tab-sunswap" onclick="switchLab('sunswap')">☀️ The Sun Swap Paradox</button>
+  <button class="tab-btn btn-clean" id="cleanViewBtn" onclick="toggleCleanView()">👁️ Hide All Text</button>
+  <button class="tab-btn" onclick="toggleFullscreen()" style="color:#00ff88;">⛶ Fullscreen</button>
+</div>
+
+<!-- 3D Canvas -->
+<canvas id="webgl-canvas"></canvas>
+
+<!-- Dynamic Right Control Panel -->
+<div class="control-panel" id="ctrlPanel">
+  <!-- Dynamic controls inserted via JS -->
+</div>
+
+<!-- Dynamic Bottom Explainer Box -->
+<div class="bottom-explainer" id="explainerCard">
+  <!-- Dynamic content inserted via JS -->
+</div>
+
+<!-- Camera Presets Pill -->
+<div class="cam-pill" id="camPill">
+  <span style="font-size:11px; color:#6b8aa8; font-weight:700; margin-right:4px;">CAMERA:</span>
+  <button class="cam-btn active" onclick="setCameraView('orbit')">Free Orbit</button>
+  <button class="cam-btn" onclick="setCameraView('top')">Top View</button>
+  <button class="cam-btn" onclick="setCameraView('side')">Side / Profile</button>
+  <button class="cam-btn" onclick="setCameraView('cinematic')">Cinematic</button>
+</div>
+
+<div class="key-hint">Keyboard: [H] Hide Text &bull; [F] Fullscreen &bull; [Space] Pause/Play &bull; [R] Reset</div>
+
+<!-- Offline / Local Script Load with Fallback -->
+<script src="assets/lib/three.min.js"></script>
+<script src="assets/lib/OrbitControls.js"></script>
+<script>
+  if (typeof THREE === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+  }
+</script>
+
+<script>
+// ============================================================================
+// SESSION 8C: SPACETIME & BLACK HOLES 3D SIMULATION SUITE
+// ============================================================================
+
+let scene, camera, renderer, controls;
+let activeLab = 'trampoline';
+let animFrameId = null;
+let clock = new THREE.Clock();
+let cleanViewMode = false;
+let isPaused = false;
+let soundEnabled = false;
+let audioCtx = null;
+
+// Lab Specific Object Containers
+const labGroups = {
+  trampoline: new THREE.Group(),
+  anatomy: new THREE.Group(),
+  spaghetti: new THREE.Group(),
+  sunswap: new THREE.Group()
+};
+
+// Global Starfield
+let starfield;
+
+// --- LAB 1: Spacetime Trampoline State ---
+let gridMesh, centralBodyMesh, orbitPlanets = [], lightBeams = [];
+let trampolineConfig = {
+  mass: 12,
+  bodyType: 'sun',
+  gridResolution: 70,
+  gridSize: 90,
+  warpStrength: 1.4,
+  showGridLines: true,
+  launchSpeed: 3.2
+};
+
+// --- LAB 2: Black Hole Anatomy State ---
+let bhAccretionParticles, bhHorizonMesh, bhPhotonSphereMesh, bhJetsGroup, bhEinsteinRingMesh;
+let anatomyConfig = {
+  preset: 'stellar',
+  massSolar: 10,
+  spin: 0.9,
+  showJets: true,
+  showPhotonSphere: true,
+  showAccretionDisk: true,
+  diskSpeed: 1.2
+};
+
+// --- LAB 3: Spaghettification & Probe Drop State ---
+let probeGroup, probeParts = [], probeTrajectoryLine;
+let probeState = {
+  r: 45, // distance in Rs units
+  v: 0,
+  falling: false,
+  properTime: 0,
+  observerTime: 0,
+  stretchFactor: 1.0,
+  compressFactor: 1.0,
+  cameraMode: 'observer',
+  massSolar: 10
+};
+
+// --- LAB 4: Sun Swap Paradox State ---
+let sunSwapGroup, solarPlanets = [], centralStarMesh, swappedBlackHoleMesh;
+let sunSwapState = {
+  isBlackHole: false,
+  bhMassMultiplier: 1.0,
+  timeScale: 1.0
+};
+
+// ============================================================================
+// INITIALIZATION & SCENE SETUP
+// ============================================================================
+function init() {
+  const canvas = document.getElementById('webgl-canvas');
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x01040a, 0.0035);
+
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2500);
+  camera.position.set(0, 45, 65);
+
+  renderer = new THREE.WebGLRenderer({
+    canvas: canvas,
+    antialias: true,
+    powerPreference: "high-performance"
+  });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.maxDistance = 600;
+  controls.minDistance = 2;
+
+  // Add lab groups to main scene
+  Object.values(labGroups).forEach(grp => scene.add(grp));
+
+  // Build Cosmic Starfield
+  createStarfield();
+
+  // Ambient & Directional Lights
+  const ambientLight = new THREE.AmbientLight(0x223344, 0.8);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(50, 80, 50);
+  scene.add(dirLight);
+
+  // Initialize individual labs
+  buildTrampolineLab();
+  buildAnatomyLab();
+  buildSpaghettiLab();
+  buildSunSwapLab();
+
+  // Start with Lab 1
+  switchLab('trampoline');
+
+  // Event Listeners
+  window.addEventListener('resize', onWindowResize);
+  window.addEventListener('keydown', handleKeybindings);
+
+  // Animation Loop
+  animate();
+}
+
+// ============================================================================
+// COSMIC STARFIELD
+// ============================================================================
+function createStarfield() {
+  const starCount = 3500;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(starCount * 3);
+  const colors = new Float32Array(starCount * 3);
+
+  const starColors = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xaad7ff),
+    new THREE.Color(0xfff1cf),
+    new THREE.Color(0x9bd4ff),
+    new THREE.Color(0xffc299)
+  ];
+
+  for (let i = 0; i < starCount; i++) {
+    const radius = 500 + Math.random() * 900;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos((Math.random() * 2) - 1);
+
+    positions[i * 3]     = radius * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+    positions[i * 3 + 2] = radius * Math.cos(phi);
+
+    const c = starColors[Math.floor(Math.random() * starColors.length)];
+    colors[i * 3]     = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const material = new THREE.PointsMaterial({
+    size: 2.2,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.85
+  });
+
+  starfield = new THREE.Points(geometry, material);
+  scene.add(starfield);
+}
+
+// ============================================================================
+// LAB 1: THE SPACETIME TRAMPOLINE (WARPED FABRIC & GEODESICS)
+// ============================================================================
+function buildTrampolineLab() {
+  const group = labGroups.trampoline;
+  group.clear();
+
+  // Create Deformable Spacetime Grid Geometry
+  const res = trampolineConfig.gridResolution;
+  const size = trampolineConfig.gridSize;
+  const gridGeom = new THREE.PlaneGeometry(size, size, res, res);
+  gridGeom.rotateX(-Math.PI / 2);
+
+  // Wireframe material with neon cybernetic glow
+  const gridMat = new THREE.MeshBasicMaterial({
+    color: 0x00d4ff,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.55
+  });
+
+  gridMesh = new THREE.Mesh(gridGeom, gridMat);
+  group.add(gridMesh);
+
+  // Central Celestial Body
+  const bodyGeom = new THREE.SphereGeometry(3.5, 32, 32);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0xffaa00,
+    emissive: 0xff5500,
+    emissiveIntensity: 0.6,
+    roughness: 0.3
+  });
+  centralBodyMesh = new THREE.Mesh(bodyGeom, bodyMat);
+  group.add(centralBodyMesh);
+
+  // Corona Glow for Star
+  const glowGeom = new THREE.SphereGeometry(4.2, 32, 32);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0xff8800,
+    transparent: true,
+    opacity: 0.25,
+    side: THREE.BackSide
+  });
+  const bodyGlow = new THREE.Mesh(glowGeom, glowMat);
+  centralBodyMesh.add(bodyGlow);
+
+  // Update Grid Curvature Vertices
+  updateTrampolineCurvature();
+}
+
+function updateTrampolineCurvature() {
+  if (!gridMesh) return;
+  const geom = gridMesh.geometry;
+  const pos = geom.attributes.position;
+  const m = trampolineConfig.mass;
+  const warp = trampolineConfig.warpStrength;
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const r = Math.sqrt(x * x + z * z);
+
+    // Relativistic Dip Formula: Flamm's paraboloid style depression
+    let dip = 0;
+    if (m > 0) {
+      if (trampolineConfig.bodyType === 'blackhole') {
+        // Bottomless singularity funnel
+        dip = - (m * warp * 1.8) / Math.pow(Math.max(r, 1.2), 0.75);
+      } else {
+        // Smooth gravitational well
+        dip = - (m * warp * 1.5) / (1 + Math.pow(r / 5.5, 1.35));
+      }
+    }
+    pos.setY(i, dip);
+  }
+  geom.computeVertexNormals();
+  pos.needsUpdate = true;
+
+  // Position central mass at bottom of the bowl
+  let centerDip = 0;
+  if (m > 0) {
+    centerDip = (trampolineConfig.bodyType === 'blackhole') ? - (m * warp * 1.2) : - (m * warp * 1.4);
+  }
+  centralBodyMesh.position.y = centerDip + (trampolineConfig.bodyType === 'blackhole' ? -1 : 1.5);
+}
+
+function setTrampolinePreset(type) {
+  trampolineConfig.bodyType = type;
+  if (type === 'flat') {
+    trampolineConfig.mass = 0;
+    centralBodyMesh.visible = false;
+    gridMesh.material.color.setHex(0x00d4ff);
+  } else if (type === 'earth') {
+    trampolineConfig.mass = 2.5;
+    centralBodyMesh.visible = true;
+    centralBodyMesh.scale.set(0.65, 0.65, 0.65);
+    centralBodyMesh.material.color.setHex(0x1a75ff);
+    centralBodyMesh.material.emissive.setHex(0x002266);
+    gridMesh.material.color.setHex(0x00d4ff);
+  } else if (type === 'sun') {
+    trampolineConfig.mass = 12;
+    centralBodyMesh.visible = true;
+    centralBodyMesh.scale.set(1.2, 1.2, 1.2);
+    centralBodyMesh.material.color.setHex(0xffaa00);
+    centralBodyMesh.material.emissive.setHex(0xff4400);
+    gridMesh.material.color.setHex(0xffaa00);
+  } else if (type === 'neutron') {
+    trampolineConfig.mass = 24;
+    centralBodyMesh.visible = true;
+    centralBodyMesh.scale.set(0.45, 0.45, 0.45);
+    centralBodyMesh.material.color.setHex(0x00ffff);
+    centralBodyMesh.material.emissive.setHex(0x0088ff);
+    gridMesh.material.color.setHex(0x00ffff);
+  } else if (type === 'blackhole') {
+    trampolineConfig.mass = 38;
+    centralBodyMesh.visible = true;
+    centralBodyMesh.scale.set(0.9, 0.9, 0.9);
+    centralBodyMesh.material.color.setHex(0x000000);
+    centralBodyMesh.material.emissive.setHex(0x110022);
+    gridMesh.material.color.setHex(0xff4400);
+  }
+  updateTrampolineCurvature();
+  updateUI();
+  playTone(280 + trampolineConfig.mass * 12, 'sine', 0.15);
+}
+
+function launchTestPlanet() {
+  const group = labGroups.trampoline;
+  const r0 = 24;
+  const speed = trampolineConfig.launchSpeed;
+
+  const sphereGeom = new THREE.SphereGeometry(0.75, 16, 16);
+  const sphereMat = new THREE.MeshStandardMaterial({
+    color: 0x00ff88,
+    emissive: 0x00aa44,
+    roughness: 0.2
+  });
+  const planet = new THREE.Mesh(sphereGeom, sphereMat);
+
+  // Position & Velocity
+  planet.position.set(r0, 0, 0);
+  const vx = 0;
+  const vz = - speed;
+
+  // Orbit Trail
+  const maxTrail = 200;
+  const trailPositions = new Float32Array(maxTrail * 3);
+  const trailGeom = new THREE.BufferGeometry();
+  trailGeom.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+  const trailMat = new THREE.LineBasicMaterial({ color: 0x00ff88, transparent: true, opacity: 0.65 });
+  const trail = new THREE.Line(trailGeom, trailMat);
+
+  group.add(planet);
+  group.add(trail);
+
+  orbitPlanets.push({
+    mesh: planet,
+    trail: trail,
+    trailGeom: trailGeom,
+    history: [{ x: r0, y: 0, z: 0 }],
+    vx: vx,
+    vz: vz,
+    alive: true
+  });
+
+  playTone(520, 'triangle', 0.2);
+}
+
+function fireLightBeam() {
+  const group = labGroups.trampoline;
+  const z0 = -40;
+  const x0 = 12; // Impact parameter b
+
+  const count = 30;
+  const points = [];
+  for (let i = 0; i < count; i++) {
+    points.push(new THREE.Vector3(x0, 0, z0 + i * 2.5));
+  }
+
+  const geom = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = new THREE.LineBasicMaterial({ color: 0xffff00, linewidth: 2.5 });
+  const beamLine = new THREE.Line(geom, mat);
+
+  group.add(beamLine);
+  lightBeams.push({
+    line: beamLine,
+    x: x0,
+    z: z0,
+    vx: 0,
+    vz: 1.8,
+    trail: [],
+    alive: true
+  });
+
+  playTone(880, 'sawtooth', 0.15);
+}
+
+function clearTrampolineOrbits() {
+  const group = labGroups.trampoline;
+  orbitPlanets.forEach(p => {
+    group.remove(p.mesh);
+    group.remove(p.trail);
+  });
+  orbitPlanets = [];
+  lightBeams.forEach(b => group.remove(b.line));
+  lightBeams = [];
+}
+
+// ============================================================================
+// LAB 2: BLACK HOLE ANATOMY & RELATIVISTIC VISUALIZER
+// ============================================================================
+function buildAnatomyLab() {
+  const group = labGroups.anatomy;
+  group.clear();
+
+  // 1. Event Horizon Sphere (Pure pitch-black absorbing core)
+  const rs = 5.0; // Base visual Schwarzschild radius
+  const horizonGeom = new THREE.SphereGeometry(rs, 64, 64);
+  const horizonMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  bhHorizonMesh = new THREE.Mesh(horizonGeom, horizonMat);
+  group.add(bhHorizonMesh);
+
+  // Subtle dark rim shadow to accentuate against space
+  const shadowGeom = new THREE.SphereGeometry(rs * 1.02, 32, 32);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: 0x110222,
+    transparent: true,
+    opacity: 0.35,
+    side: THREE.BackSide
+  });
+  const shadowMesh = new THREE.Mesh(shadowGeom, shadowMat);
+  bhHorizonMesh.add(shadowMesh);
+
+  // 2. Photon Sphere Shell (1.5 x Rs) with orbiting laser photon rings
+  const photonGeom = new THREE.SphereGeometry(rs * 1.5, 32, 32);
+  const photonMat = new THREE.MeshBasicMaterial({
+    color: 0x00e1ff,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.18
+  });
+  bhPhotonSphereMesh = new THREE.Mesh(photonGeom, photonMat);
+  group.add(bhPhotonSphereMesh);
+
+  // Trapped light orbit rings on the Photon Sphere
+  for (let r = 0; r < 3; r++) {
+    const ringGeom = new THREE.TorusGeometry(rs * 1.5, 0.08, 16, 100);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+    const ringMesh = new THREE.Mesh(ringGeom, ringMat);
+    ringMesh.rotation.x = Math.PI / 2 + (r * 0.4);
+    ringMesh.rotation.y = r * 0.6;
+    bhPhotonSphereMesh.add(ringMesh);
+  }
+
+  // 3. Relativistic Accretion Disk (Particles with Doppler Beaming)
+  const particleCount = 4500;
+  const diskGeom = new THREE.BufferGeometry();
+  const diskPos = new Float32Array(particleCount * 3);
+  const diskColors = new Float32Array(particleCount * 3);
+  const diskDistances = new Float32Array(particleCount);
+  const diskAngles = new Float32Array(particleCount);
+
+  const innerR = rs * 1.8; // ISCO is at 3 Rs in GR, inner disk starts near ISCO
+  const outerR = rs * 5.8;
+
+  for (let i = 0; i < particleCount; i++) {
+    const r = innerR + Math.pow(Math.random(), 1.5) * (outerR - innerR);
+    const theta = Math.random() * Math.PI * 2;
+    const y = (Math.random() - 0.5) * (0.8 * (r / outerR));
+
+    diskDistances[i] = r;
+    diskAngles[i] = theta;
+
+    diskPos[i * 3]     = r * Math.cos(theta);
+    diskPos[i * 3 + 1] = y;
+    diskPos[i * 3 + 2] = r * Math.sin(theta);
+
+    // Initial color (will be dynamically Doppler-shifted in animate())
+    diskColors[i * 3]     = 1.0;
+    diskColors[i * 3 + 1] = 0.6;
+    diskColors[i * 3 + 2] = 0.2;
+  }
+
+  diskGeom.setAttribute('position', new THREE.BufferAttribute(diskPos, 3));
+  diskGeom.setAttribute('color', new THREE.BufferAttribute(diskColors, 3));
+
+  const diskMat = new THREE.PointsMaterial({
+    size: 1.4,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending
+  });
+
+  bhAccretionParticles = new THREE.Points(diskGeom, diskMat);
+  bhAccretionParticles.userData = { distances: diskDistances, angles: diskAngles, innerR: innerR, outerR: outerR };
+  group.add(bhAccretionParticles);
+
+  // 4. Relativistic Polar Jets
+  bhJetsGroup = new THREE.Group();
+  for (let sign of [1, -1]) {
+    const jetGeom = new THREE.ConeGeometry(3.5, 30, 24, 1, true);
+    jetGeom.translate(0, 15 * sign, 0);
+    if (sign === -1) jetGeom.rotateX(Math.PI);
+
+    const jetMat = new THREE.MeshBasicMaterial({
+      color: 0x8844ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.35,
+      blending: THREE.AdditiveBlending
+    });
+    const jetMesh = new THREE.Mesh(jetGeom, jetMat);
+    bhJetsGroup.add(jetMesh);
+
+    // Core high energy beam
+    const coreGeom = new THREE.CylinderGeometry(0.3, 1.2, 34, 16);
+    coreGeom.translate(0, 17 * sign, 0);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0x00ffff,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending
+    });
+    const coreMesh = new THREE.Mesh(coreGeom, coreMat);
+    bhJetsGroup.add(coreMesh);
+  }
+  group.add(bhJetsGroup);
+
+  // 5. Einstein Ring (Gravitational Lensing Halo)
+  const ringGeom = new THREE.RingGeometry(rs * 1.35, rs * 1.6, 64);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xffbb44,
+    transparent: true,
+    opacity: 0.35,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  });
+  bhEinsteinRingMesh = new THREE.Mesh(ringGeom, ringMat);
+  bhEinsteinRingMesh.rotation.x = Math.PI / 4;
+  group.add(bhEinsteinRingMesh);
+}
+
+function setAnatomyPreset(type) {
+  anatomyConfig.preset = type;
+  if (type === 'stellar') {
+    anatomyConfig.massSolar = 10;
+  } else if (type === 'intermediate') {
+    anatomyConfig.massSolar = 1000;
+  } else if (type === 'sgra') {
+    anatomyConfig.massSolar = 4.3e6; // 4.3 million solar masses
+  } else if (type === 'm87') {
+    anatomyConfig.massSolar = 6.5e9; // 6.5 billion solar masses
+  } else if (type === 'earth_marble') {
+    anatomyConfig.massSolar = 0.000003; // Earth squeezed to 1.8 cm
+  }
+  updateUI();
+  playTone(200, 'sine', 0.2);
+}
+
+// ============================================================================
+// LAB 3: SPAGHETTIFICATION & PROBE DROP (TIDAL FORCES & TIME DILATION)
+// ============================================================================
+function buildSpaghettiLab() {
+  const group = labGroups.spaghetti;
+  group.clear();
+
+  // Central Black Hole
+  const rs = 4.0;
+  const bhGeom = new THREE.SphereGeometry(rs, 32, 32);
+  const bhMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  const bh = new THREE.Mesh(bhGeom, bhMat);
+  group.add(bh);
+
+  // Glowing Event Horizon warning line
+  const horizonRingGeom = new THREE.RingGeometry(rs, rs + 0.25, 64);
+  const horizonRingMat = new THREE.MeshBasicMaterial({
+    color: 0xff2200,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.7
+  });
+  const horizonRing = new THREE.Mesh(horizonRingGeom, horizonRingMat);
+  horizonRing.rotation.x = Math.PI / 2;
+  group.add(horizonRing);
+
+  // Distance Grid Markers (5 Rs, 10 Rs, 15 Rs)
+  for (let dist of [8, 16, 24, 32, 40]) {
+    const circleGeom = new THREE.BufferGeometry();
+    const pts = [];
+    for (let a = 0; a <= Math.PI * 2; a += 0.1) {
+      pts.push(new THREE.Vector3(Math.cos(a) * dist, 0, Math.sin(a) * dist));
+    }
+    circleGeom.setFromPoints(pts);
+    const circleMat = new THREE.LineBasicMaterial({ color: 0x1a3a60, transparent: true, opacity: 0.5 });
+    const circleLine = new THREE.Line(circleGeom, circleMat);
+    group.add(circleLine);
+  }
+
+  // Segmented Research Probe / Astronaut Model
+  probeGroup = new THREE.Group();
+  probeParts = [];
+
+  // Head / Helmet (Sphere)
+  const headGeom = new THREE.SphereGeometry(0.7, 16, 16);
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+  const head = new THREE.Mesh(headGeom, headMat);
+  head.position.y = 2.4;
+  probeGroup.add(head);
+  probeParts.push(head);
+
+  // Helmet Visor (Gold)
+  const visorGeom = new THREE.SphereGeometry(0.5, 16, 16);
+  const visorMat = new THREE.MeshStandardMaterial({ color: 0xffcc00, metalness: 0.9, roughness: 0.1 });
+  const visor = new THREE.Mesh(visorGeom, visorMat);
+  visor.position.set(0, 2.4, 0.4);
+  probeGroup.add(visor);
+  probeParts.push(visor);
+
+  // Torso (Cylinder)
+  const torsoGeom = new THREE.CylinderGeometry(0.7, 0.65, 1.8, 16);
+  const torsoMat = new THREE.MeshStandardMaterial({ color: 0x00d4ff, roughness: 0.3 });
+  const torso = new THREE.Mesh(torsoGeom, torsoMat);
+  torso.position.y = 1.0;
+  probeGroup.add(torso);
+  probeParts.push(torso);
+
+  // Chest Beacon LED (Shows Gravitational Redshift)
+  const beaconGeom = new THREE.SphereGeometry(0.22, 16, 16);
+  const beaconMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+  const beacon = new THREE.Mesh(beaconGeom, beaconMat);
+  beacon.position.set(0, 1.2, 0.72);
+  probeGroup.add(beacon);
+  probeGroup.userData.beacon = beacon;
+
+  // Legs & Boots
+  const legGeom = new THREE.CylinderGeometry(0.3, 0.25, 2.0, 12);
+  const legMat = new THREE.MeshStandardMaterial({ color: 0xdddddd });
+  const leftLeg = new THREE.Mesh(legGeom, legMat);
+  leftLeg.position.set(-0.4, -0.9, 0);
+  const rightLeg = new THREE.Mesh(legGeom, legMat);
+  rightLeg.position.set(0.4, -0.9, 0);
+  probeGroup.add(leftLeg);
+  probeGroup.add(rightLeg);
+  probeParts.push(leftLeg, rightLeg);
+
+  // Boots
+  const bootGeom = new THREE.BoxGeometry(0.5, 0.4, 0.8);
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0xff4d00 });
+  const leftBoot = new THREE.Mesh(bootGeom, bootMat);
+  leftBoot.position.set(-0.4, -2.0, 0.15);
+  const rightBoot = new THREE.Mesh(bootGeom, bootMat);
+  rightBoot.position.set(0.4, -2.0, 0.15);
+  probeGroup.add(leftBoot);
+  probeGroup.add(rightBoot);
+  probeParts.push(leftBoot, rightBoot);
+
+  // Initial Probe Position (Feet pointing towards Black Hole at origin)
+  probeGroup.position.set(probeState.r, 0, 0);
+  probeGroup.rotation.z = Math.PI / 2; // Lie horizontal, feet pointing toward -X
+  group.add(probeGroup);
+}
+
+function startProbeDrop() {
+  probeState.r = 45;
+  probeState.v = 0;
+  probeState.falling = true;
+  probeState.properTime = 0;
+  probeState.observerTime = 0;
+  probeState.stretchFactor = 1.0;
+  probeState.compressFactor = 1.0;
+
+  // Reset visual scale
+  if (probeGroup) {
+    probeGroup.scale.set(1, 1, 1);
+    probeGroup.position.set(probeState.r, 0, 0);
+  }
+  updateUI();
+  playTone(440, 'sine', 0.2);
+}
+
+function resetProbeDrop() {
+  probeState.falling = false;
+  probeState.r = 45;
+  probeState.v = 0;
+  probeState.properTime = 0;
+  probeState.observerTime = 0;
+  probeState.stretchFactor = 1.0;
+  probeState.compressFactor = 1.0;
+
+  if (probeGroup) {
+    probeGroup.scale.set(1, 1, 1);
+    probeGroup.position.set(probeState.r, 0, 0);
+    if (probeGroup.userData.beacon) {
+      probeGroup.userData.beacon.material.color.setHex(0x00ffff);
+    }
+  }
+  updateUI();
+}
+
+// ============================================================================
+// LAB 4: THE SUN SWAP PARADOX (OLYMPIAD CHALLENGE)
+// ============================================================================
+function buildSunSwapLab() {
+  const group = labGroups.sunswap;
+  group.clear();
+  solarPlanets = [];
+
+  // Central Sun (Normal Star)
+  const sunGeom = new THREE.SphereGeometry(4.0, 32, 32);
+  const sunMat = new THREE.MeshStandardMaterial({
+    color: 0xffaa00,
+    emissive: 0xff7700,
+    emissiveIntensity: 0.9,
+    roughness: 0.2
+  });
+  centralStarMesh = new THREE.Mesh(sunGeom, sunMat);
+  group.add(centralStarMesh);
+
+  // Sun Light Corona
+  const coronaGeom = new THREE.SphereGeometry(4.8, 32, 32);
+  const coronaMat = new THREE.MeshBasicMaterial({
+    color: 0xffaa00,
+    transparent: true,
+    opacity: 0.35,
+    side: THREE.BackSide
+  });
+  const coronaMesh = new THREE.Mesh(coronaGeom, coronaMat);
+  centralStarMesh.add(coronaMesh);
+
+  // Collapsed 1-Solar-Mass Black Hole (Rs = 3 km in real life, rendered small)
+  const bhGeom = new THREE.SphereGeometry(1.2, 32, 32);
+  const bhMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  swappedBlackHoleMesh = new THREE.Mesh(bhGeom, bhMat);
+  swappedBlackHoleMesh.visible = false;
+  group.add(swappedBlackHoleMesh);
+
+  // Tiny faint accretion ring for swapped black hole
+  const bhRingGeom = new THREE.RingGeometry(1.6, 2.8, 48);
+  const bhRingMat = new THREE.MeshBasicMaterial({
+    color: 0x6633aa,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.5
+  });
+  const bhRing = new THREE.Mesh(bhRingGeom, bhRingMat);
+  bhRing.rotation.x = Math.PI / 2;
+  swappedBlackHoleMesh.add(bhRing);
+
+  // Inner Solar System Planets
+  const planetData = [
+    { name: 'Mercury', color: 0xa8a8a8, dist: 9.0,  radius: 0.5, speed: 0.045 },
+    { name: 'Venus',   color: 0xe3bb76, dist: 14.0, radius: 0.8, speed: 0.035 },
+    { name: 'Earth',   color: 0x2288ff, dist: 20.0, radius: 0.9, speed: 0.025 },
+    { name: 'Mars',    color: 0xcc4422, dist: 26.0, radius: 0.6, speed: 0.020 }
+  ];
+
+  planetData.forEach(p => {
+    // Planet Mesh
+    const geom = new THREE.SphereGeometry(p.radius, 24, 24);
+    const mat = new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.5 });
+    const mesh = new THREE.Mesh(geom, mat);
+
+    // Orbit Ring Line
+    const pts = [];
+    for (let a = 0; a <= Math.PI * 2; a += 0.08) {
+      pts.push(new THREE.Vector3(Math.cos(a) * p.dist, 0, Math.sin(a) * p.dist));
+    }
+    const orbitGeom = new THREE.BufferGeometry().setFromPoints(pts);
+    const orbitMat = new THREE.LineBasicMaterial({ color: 0x244266, transparent: true, opacity: 0.6 });
+    const orbitLine = new THREE.Line(orbitGeom, orbitMat);
+    group.add(orbitLine);
+
+    mesh.position.set(p.dist, 0, 0);
+    group.add(mesh);
+
+    solarPlanets.push({
+      mesh: mesh,
+      orbitLine: orbitLine,
+      name: p.name,
+      baseDist: p.dist,
+      dist: p.dist,
+      angle: Math.random() * Math.PI * 2,
+      speed: p.speed,
+      color: p.color
+    });
+  });
+}
+
+function toggleSunSwap() {
+  sunSwapState.isBlackHole = !sunSwapState.isBlackHole;
+
+  if (sunSwapState.isBlackHole) {
+    centralStarMesh.visible = false;
+    swappedBlackHoleMesh.visible = true;
+
+    // Darken planets (Freezing without Sunlight!)
+    solarPlanets.forEach(p => {
+      p.mesh.material.color.setHex(0x1a2530); // Freeze to icy dark
+    });
+    scene.fog.color.setHex(0x000003);
+    playTone(160, 'sawtooth', 0.4);
+  } else {
+    centralStarMesh.visible = true;
+    swappedBlackHoleMesh.visible = false;
+
+    // Restore warm planetary colors
+    solarPlanets.forEach(p => {
+      p.mesh.material.color.setHex(p.color);
+    });
+    scene.fog.color.setHex(0x01040a);
+    playTone(580, 'sine', 0.25);
+  }
+  updateUI();
+}
+
+// ============================================================================
+// LAB SWITCHING & UI BUILDER
+// ============================================================================
+function switchLab(labKey) {
+  activeLab = labKey;
+
+  // Toggle group visibility
+  Object.keys(labGroups).forEach(k => {
+    labGroups[k].visible = (k === labKey);
+  });
+
+  // Update Navigation Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  const activeBtn = document.getElementById(`tab-${labKey}`);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  // Camera presets per lab
+  if (labKey === 'trampoline') {
+    camera.position.set(0, 48, 62);
+    controls.target.set(0, -6, 0);
+  } else if (labKey === 'anatomy') {
+    camera.position.set(22, 14, 28);
+    controls.target.set(0, 0, 0);
+  } else if (labKey === 'spaghetti') {
+    camera.position.set(25, 18, 38);
+    controls.target.set(15, 0, 0);
+  } else if (labKey === 'sunswap') {
+    camera.position.set(0, 52, 45);
+    controls.target.set(0, 0, 0);
+  }
+  controls.update();
+
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+// Render Right Control Panel
+function renderControlsPanel() {
+  const panel = document.getElementById('ctrlPanel');
+
+  if (activeLab === 'trampoline') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🌐 Spacetime Fabric Controls</div>
+
+      <div class="ctrl-group">
+        <label>Mass / Curvature Well <span class="val-badge" id="trampolineMassVal">${trampolineConfig.mass} M☉</span></label>
+        <input type="range" min="0" max="45" step="1" value="${trampolineConfig.mass}" oninput="onMassSlider(this.value)">
+      </div>
+
+      <div class="ctrl-title" style="margin-top:4px;">Celestial Body Presets</div>
+      <div class="btn-grid">
+        <button class="btn ${trampolineConfig.bodyType==='flat'?'active':''}" onclick="setTrampolinePreset('flat')">Flat Space (M=0)</button>
+        <button class="btn ${trampolineConfig.bodyType==='earth'?'active':''}" onclick="setTrampolinePreset('earth')">Earth (1 M⊕)</button>
+        <button class="btn ${trampolineConfig.bodyType==='sun'?'active':''}" onclick="setTrampolinePreset('sun')">Sun (1 M☉)</button>
+        <button class="btn ${trampolineConfig.bodyType==='neutron'?'active':''}" onclick="setTrampolinePreset('neutron')">Neutron Star</button>
+      </div>
+      <button class="btn ${trampolineConfig.bodyType==='blackhole'?'active':''}" onclick="setTrampolinePreset('blackhole')" style="border-color:#ff4d00; color:#ff8c00;">🕳️ Black Hole (Singularity Funnel)</button>
+
+      <div class="ctrl-title" style="margin-top:6px;">Interactive Geodesics</div>
+      <div class="ctrl-group">
+        <label>Launch Tangential Speed <span class="val-badge" id="launchSpeedVal">${trampolineConfig.launchSpeed.toFixed(1)} km/s</span></label>
+        <input type="range" min="1.0" max="6.0" step="0.2" value="${trampolineConfig.launchSpeed}" oninput="trampolineConfig.launchSpeed=parseFloat(this.value); document.getElementById('launchSpeedVal').innerText=this.value+' km/s';">
+      </div>
+      <div class="btn-grid">
+        <button class="btn btn-accent" onclick="launchTestPlanet()">🚀 Launch Planet</button>
+        <button class="btn" onclick="fireLightBeam()" style="border-color:#ffff00; color:#ffff00;">⚡ Fire Light (Lensing)</button>
+      </div>
+      <button class="btn" onclick="clearTrampolineOrbits()" style="background:#1a2838;">🧹 Clear All Orbits</button>
+
+      <div class="stat-card">
+        <div class="stat-label">Einstein's Geodesic Law</div>
+        <div class="stat-val" style="font-size:13px; color:#ffaa00;">Matter tells spacetime how to curve.</div>
+        <div class="stat-sub">Spacetime tells matter how to move! Objects follow straight lines in curved geometry.</div>
+      </div>
+    `;
+  } else if (activeLab === 'anatomy') {
+    const rs = (2.95 * anatomyConfig.massSolar).toFixed(1);
+    panel.innerHTML = `
+      <div class="ctrl-title">🕳️ Black Hole Visualizer</div>
+
+      <div class="ctrl-title">Black Hole Scale Presets</div>
+      <div class="btn-grid">
+        <button class="btn ${anatomyConfig.preset==='stellar'?'active':''}" onclick="setAnatomyPreset('stellar')">Stellar (10 M☉)</button>
+        <button class="btn ${anatomyConfig.preset==='intermediate'?'active':''}" onclick="setAnatomyPreset('intermediate')">1,000 M☉</button>
+        <button class="btn ${anatomyConfig.preset==='sgra'?'active':''}" onclick="setAnatomyPreset('sgra')">Sagittarius A*</button>
+        <button class="btn ${anatomyConfig.preset==='m87'?'active':''}" onclick="setAnatomyPreset('m87')">M87* Monster</button>
+      </div>
+      <button class="btn ${anatomyConfig.preset==='earth_marble'?'active':''}" onclick="setAnatomyPreset('earth_marble')" style="border-color:#00ff88; color:#00ff88;">🌍 Earth Squeezed to Marble (1.8 cm)</button>
+
+      <div class="ctrl-title" style="margin-top:6px;">Relativistic Layers</div>
+      <div class="btn-grid">
+        <button class="btn ${anatomyConfig.showPhotonSphere?'active':''}" onclick="toggleLayer('photon')">Photon Sphere (1.5 Rs)</button>
+        <button class="btn ${anatomyConfig.showJets?'active':''}" onclick="toggleLayer('jets')">Polar Relativistic Jets</button>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Accretion Disk Swirl Speed <span class="val-badge" id="diskSpeedVal">${anatomyConfig.diskSpeed.toFixed(1)} c</span></label>
+        <input type="range" min="0.2" max="3.0" step="0.1" value="${anatomyConfig.diskSpeed}" oninput="anatomyConfig.diskSpeed=parseFloat(this.value); document.getElementById('diskSpeedVal').innerText=this.value+' c';">
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Event Horizon Radius (Rs)</div>
+        <div class="stat-val" id="rsVal">${rs} km</div>
+        <div class="stat-sub">Schwarzschild Formula: <em>Rs = 2GM / c²</em>. Within this radius, escape speed > 300,000 km/s!</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Relativistic Doppler Beaming</div>
+        <div class="stat-sub">Notice the side spinning towards you is <strong>bluer and brighter</strong>, while the receding side is <strong>dimmer and redder</strong>!</div>
+      </div>
+    `;
+  } else if (activeLab === 'spaghetti') {
+    panel.innerHTML = `
+      <div class="ctrl-title">🍝 Spaghettification &amp; Probe Drop</div>
+
+      <div class="btn-grid">
+        <button class="btn btn-accent" onclick="startProbeDrop()">🚀 Release Probe</button>
+        <button class="btn" onclick="resetProbeDrop()">⏮️ Reset Position</button>
+      </div>
+
+      <div class="ctrl-title" style="margin-top:6px;">Camera Tracking</div>
+      <div class="btn-grid">
+        <button class="btn ${probeState.cameraMode==='observer'?'active':''}" onclick="setProbeCam('observer')">🔭 Earth Observer</button>
+        <button class="btn ${probeState.cameraMode==='chase'?'active':''}" onclick="setProbeCam('chase')">🎯 Follow Probe</button>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Tidal Stretch (Feet vs Head Pull)</div>
+        <div class="stat-val" id="stretchVal">${probeState.stretchFactor.toFixed(1)}x STRETCH</div>
+        <div class="stat-sub">ΔF ∝ 2GM·Δh / r³. Gravity at feet is 10,000x stronger than at shoulders!</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Relativistic Clocks</div>
+        <div style="display:flex; justify-content:space-between; margin-top:4px;">
+          <div><span style="font-size:10px; color:#8faecf;">PROBE TIME:</span><br><strong id="properTimeVal" style="color:#00ff88; font-family:monospace; font-size:15px;">0.0 s</strong></div>
+          <div><span style="font-size:10px; color:#8faecf;">OBSERVER TIME:</span><br><strong id="obsTimeVal" style="color:#ff4d00; font-family:monospace; font-size:15px;">0.0 s</strong></div>
+        </div>
+        <div class="stat-sub" style="margin-top:4px;">Gravitational Time Dilation: To Earth observers, the probe slows down and freezes at the Event Horizon!</div>
+      </div>
+    `;
+  } else if (activeLab === 'sunswap') {
+    panel.innerHTML = `
+      <div class="ctrl-title">☀️ The Sun Swap Paradox</div>
+
+      <button class="btn btn-accent" onclick="toggleSunSwap()" style="padding:12px; font-size:12.5px;">
+        ${sunSwapState.isBlackHole ? '☀️ Restore Blazing Sun' : '💥 Swap Sun with 1-M☉ Black Hole'}
+      </button>
+
+      <div class="ctrl-title" style="margin-top:8px;">Olympiad What-If Test</div>
+      <div class="ctrl-group">
+        <label>Black Hole Mass Multiplier <span class="val-badge" id="bhMultVal">${sunSwapState.bhMassMultiplier}x</span></label>
+        <input type="range" min="1" max="6" step="0.5" value="${sunSwapState.bhMassMultiplier}" oninput="onMassMultSlider(this.value)">
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">State of Planetary Orbits</div>
+        <div class="stat-val" id="orbitStateVal" style="font-size:13px; color:#00ff88;">STABLE &amp; UNCHANGED</div>
+        <div class="stat-sub">At 150 million km (1 AU), gravity depends ONLY on total mass (1 M☉). Earth does NOT get sucked in!</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Consequence on Earth</div>
+        <div class="stat-sub" id="freezeStateVal">
+          ${sunSwapState.isBlackHole ? '<span style="color:#00d4ff; font-weight:700;">❄️ ICE AGE:</span> Sunlight vanishes! Oceans freeze in weeks, but Earth continues in identical orbit.' : '☀️ Sunlight sustains life, liquid oceans, and seasons.'}
+        </div>
+      </div>
+    `;
+  }
+}
+
+// Render Bottom Explainer Card
+function renderExplainerCard() {
+  const card = document.getElementById('explainerCard');
+
+  if (activeLab === 'trampoline') {
+    card.innerHTML = `
+      <div class="explainer-title">🧠 The Trampoline Analogy (John Wheeler's Law)</div>
+      <div class="explainer-text">
+        In 1915, Einstein proved space is not empty nothingness—it is a stretchy fabric called <span class="explainer-highlight">Spacetime</span>.
+        Heavy stars sag into the fabric like bowling balls on a rubber trampoline. Earth orbits because it rolls along the curved depression!
+      </div>
+      <div class="explainer-prompt">
+        📢 <strong>Ask Your Students:</strong> "If light has zero mass, why does it bend when passing near a star?"<br>
+        <em>Answer: Light travels perfectly straight, but the spacetime highway itself is curved! (Click '⚡ Fire Light').</em>
+      </div>
+    `;
+  } else if (activeLab === 'anatomy') {
+    card.innerHTML = `
+      <div class="explainer-title">🕳️ Anatomy of a Bottomless Pit</div>
+      <div class="explainer-text">
+        A Black Hole is mass packed so densely that escape velocity exceeds 300,000 km/s (speed of light).
+        The <span class="explainer-highlight">Event Horizon</span> is the one-way cosmic border. At 1.5× the horizon lies the <span class="explainer-highlight">Photon Sphere</span>, where light orbits in circles!
+      </div>
+      <div class="explainer-prompt">
+        📢 <strong>Ask Your Students:</strong> "If you stood on the Photon Sphere with a flashlight pointing forward, what would you see?"<br>
+        <em>Answer: The back of your own head! Light loops in a complete orbit!</em>
+      </div>
+    `;
+  } else if (activeLab === 'spaghetti') {
+    card.innerHTML = `
+      <div class="explainer-title">🍝 Spaghettification &amp; Time Dilation</div>
+      <div class="explainer-text">
+        Because gravity falls off with distance (<span class="explainer-highlight">1/r²</span>), a person falling feet-first feels thousands of times more pull on their feet than their head.
+        Simultaneously, their shoulders are squeezed inward, turning them into a noodle of human pasta!
+      </div>
+      <div class="explainer-prompt">
+        📢 <strong>Ask Your Students:</strong> "What does your friend on Earth see through a telescope as you fall into the Event Horizon?"<br>
+        <em>Answer: You appear to slow down, freeze at the edge, turn dark red, and fade away forever!</em>
+      </div>
+    `;
+  } else if (activeLab === 'sunswap') {
+    card.innerHTML = `
+      <div class="explainer-title">☀️ The Olympiad Trap: Sun Replaced by Black Hole</div>
+      <div class="explainer-text">
+        If the Sun suddenly became a black hole with the <strong>exact same mass (1 M☉)</strong>, would Earth get sucked into it?
+        <span class="explainer-highlight">NO!</span> Newton's and Einstein's equations prove gravity at 1 AU depends only on total mass, not physical radius!
+      </div>
+      <div class="explainer-prompt">
+        📢 <strong>Class Takeaway:</strong> Black holes are not cosmic vacuum cleaners. Earth would freeze in the dark, but stay in its exact same orbit!
+      </div>
+    `;
+  }
+}
+
+function updateUI() {
+  renderControlsPanel();
+  renderExplainerCard();
+}
+
+// Slider handlers
+function onMassSlider(val) {
+  trampolineConfig.mass = parseFloat(val);
+  const badge = document.getElementById('trampolineMassVal');
+  if (badge) badge.innerText = val + ' M☉';
+  updateTrampolineCurvature();
+}
+
+function onMassMultSlider(val) {
+  sunSwapState.bhMassMultiplier = parseFloat(val);
+  const badge = document.getElementById('bhMultVal');
+  if (badge) badge.innerText = val + 'x';
+
+  const orbitBadge = document.getElementById('orbitStateVal');
+  if (sunSwapState.bhMassMultiplier > 1.0) {
+    if (orbitBadge) {
+      orbitBadge.innerText = '⚠️ SPIRALING INWARD (DESTABILIZED)';
+      orbitBadge.style.color = '#ff4d00';
+    }
+  } else {
+    if (orbitBadge) {
+      orbitBadge.innerText = 'STABLE & UNCHANGED';
+      orbitBadge.style.color = '#00ff88';
+    }
+  }
+}
+
+function toggleLayer(layer) {
+  if (layer === 'photon') {
+    anatomyConfig.showPhotonSphere = !anatomyConfig.showPhotonSphere;
+    if (bhPhotonSphereMesh) bhPhotonSphereMesh.visible = anatomyConfig.showPhotonSphere;
+  } else if (layer === 'jets') {
+    anatomyConfig.showJets = !anatomyConfig.showJets;
+    if (bhJetsGroup) bhJetsGroup.visible = anatomyConfig.showJets;
+  }
+  updateUI();
+}
+
+function setProbeCam(mode) {
+  probeState.cameraMode = mode;
+  updateUI();
+}
+
+// ============================================================================
+// CLEAN VIEW & FULLSCREEN
+// ============================================================================
+function toggleCleanView() {
+  cleanViewMode = !cleanViewMode;
+  document.body.classList.toggle('hide-text-mode', cleanViewMode);
+  const btn = document.getElementById('cleanViewBtn');
+  if (btn) {
+    btn.classList.toggle('active', cleanViewMode);
+    btn.innerText = cleanViewMode ? '👁️ Show All Text' : '👁️ Hide All Text';
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+}
+
+function setCameraView(preset) {
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  if (preset === 'top') {
+    camera.position.set(0, 85, 0.01);
+    controls.target.set(0, 0, 0);
+  } else if (preset === 'side') {
+    camera.position.set(70, 0, 0);
+    controls.target.set(0, 0, 0);
+  } else if (preset === 'cinematic') {
+    camera.position.set(35, 12, 35);
+    controls.target.set(0, 0, 0);
+  } else { // orbit
+    camera.position.set(25, 35, 50);
+    controls.target.set(0, 0, 0);
+  }
+  controls.update();
+}
+
+function handleKeybindings(e) {
+  if (e.key === 'h' || e.key === 'H') toggleCleanView();
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  if (e.key === ' ') isPaused = !isPaused;
+  if (e.key === 'r' || e.key === 'R') {
+    if (activeLab === 'spaghetti') resetProbeDrop();
+    if (activeLab === 'trampoline') clearTrampolineOrbits();
+  }
+}
+
+// Audio Synthesis using Web Audio API
+function playTone(freq, type = 'sine', duration = 0.2) {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+// ============================================================================
+// MAIN ANIMATION LOOP & PHYSICS UPDATE
+// ============================================================================
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = clock.getDelta();
+
+  if (!isPaused) {
+    // 1. LAB 1: Trampoline Physics
+    if (activeLab === 'trampoline') {
+      // Planet Orbit Integration
+      const m = trampolineConfig.mass;
+      orbitPlanets.forEach(p => {
+        if (!p.alive) return;
+        const pos = p.mesh.position;
+        const r = Math.sqrt(pos.x * pos.x + pos.z * pos.z);
+
+        if (r > 1.5 && r < 55) {
+          // Relativistic acceleration towards center
+          const aMag = (m * 2.2) / (r * r + 0.1);
+          p.vx -= (pos.x / r) * aMag * delta * 8;
+          p.vz -= (pos.z / r) * aMag * delta * 8;
+
+          pos.x += p.vx * delta * 8;
+          pos.z += p.vz * delta * 8;
+
+          // Set Y to match surface dip
+          const dip = (m > 0) ? - (m * trampolineConfig.warpStrength * 1.5) / (1 + Math.pow(r / 5.5, 1.35)) : 0;
+          pos.y = dip + 0.7;
+
+          // Update trail
+          p.history.push({ x: pos.x, y: pos.y, z: pos.z });
+          if (p.history.length > 200) p.history.shift();
+
+          const trailPos = p.trailGeom.attributes.position.array;
+          for (let i = 0; i < p.history.length; i++) {
+            trailPos[i * 3]     = p.history[i].x;
+            trailPos[i * 3 + 1] = p.history[i].y;
+            trailPos[i * 3 + 2] = p.history[i].z;
+          }
+          p.trailGeom.setDrawRange(0, p.history.length);
+          p.trailGeom.attributes.position.needsUpdate = true;
+        } else if (r <= 1.5) {
+          // Consumed by mass
+          p.alive = false;
+          p.mesh.visible = false;
+        }
+      });
+
+      // Light Beam Gravitational Lensing
+      lightBeams.forEach(b => {
+        if (!b.alive) return;
+        const r = Math.sqrt(b.x * b.x + b.z * b.z);
+        if (m > 0 && r > 2.0) {
+          // Einstein light deflection angle
+          const deflect = (4 * m * 0.04) / (r * r);
+          b.vx -= (b.x / r) * deflect;
+        }
+        b.x += b.vx;
+        b.z += b.vz;
+
+        b.trail.push(new THREE.Vector3(b.x, 0.4, b.z));
+        if (b.trail.length > 30) b.trail.shift();
+        b.line.geometry.setFromPoints(b.trail);
+
+        if (b.z > 50 || r < 2.0) {
+          b.alive = false;
+          b.line.visible = false;
+        }
+      });
+
+      // Slowly rotate central star corona
+      if (centralBodyMesh) centralBodyMesh.rotation.y += 0.005;
+    }
+
+    // 2. LAB 2: Black Hole Relativistic Anatomy
+    if (activeLab === 'anatomy') {
+      if (bhAccretionParticles && bhAccretionParticles.visible) {
+        const pos = bhAccretionParticles.geometry.attributes.position.array;
+        const colors = bhAccretionParticles.geometry.attributes.color.array;
+        const u = bhAccretionParticles.userData;
+        const speedMult = anatomyConfig.diskSpeed * 0.02;
+
+        for (let i = 0; i < u.distances.length; i++) {
+          const r = u.distances[i];
+          // Keplerian differential rotation (v ∝ r^-0.5)
+          u.angles[i] += (speedMult * Math.sqrt(20 / r));
+          const theta = u.angles[i];
+
+          const x = r * Math.cos(theta);
+          const z = r * Math.sin(theta);
+          pos[i * 3]     = x;
+          pos[i * 3 + 2] = z;
+
+          // Relativistic Doppler Beaming calculation
+          // Velocity vector is (-sin theta, 0, cos theta)
+          // Camera vector from particle to camera
+          const camVec = camera.position.clone().normalize();
+          const velVec = new THREE.Vector3(-Math.sin(theta), 0, Math.cos(theta));
+          const dot = velVec.dot(camVec); // Positive if approaching camera
+
+          if (dot > 0.1) {
+            // Blueshifted, brighter approaching side
+            colors[i * 3]     = 0.4 + dot * 0.6;
+            colors[i * 3 + 1] = 0.8 + dot * 0.2;
+            colors[i * 3 + 2] = 1.0;
+          } else {
+            // Redshifted, dimmer receding side
+            colors[i * 3]     = 0.9 + dot * 0.3;
+            colors[i * 3 + 1] = 0.25;
+            colors[i * 3 + 2] = 0.05;
+          }
+        }
+        bhAccretionParticles.geometry.attributes.position.needsUpdate = true;
+        bhAccretionParticles.geometry.attributes.color.needsUpdate = true;
+      }
+
+      // Rotate Photon Sphere light rings
+      if (bhPhotonSphereMesh && bhPhotonSphereMesh.visible) {
+        bhPhotonSphereMesh.rotation.y += 0.03;
+      }
+      // Pulsate jets
+      if (bhJetsGroup && bhJetsGroup.visible) {
+        bhJetsGroup.rotation.y += 0.015;
+      }
+    }
+
+    // 3. LAB 3: Spaghettification & Probe Drop
+    if (activeLab === 'spaghetti' && probeState.falling) {
+      const rs = 4.0;
+      const r = probeState.r;
+
+      if (r > rs * 1.05) {
+        // Gravitational acceleration (a = GM / r^2)
+        const a = 12.0 / (r * r);
+        probeState.v += a * delta * 2.5;
+        probeState.r -= probeState.v * delta * 2.5;
+
+        // Proper time ticks normally
+        probeState.properTime += delta;
+
+        // Observer time dilates: dt_obs = dt_proper / sqrt(1 - Rs/r)
+        const dilationFactor = 1 / Math.sqrt(Math.max(0.001, 1 - (rs / r)));
+        probeState.observerTime += delta * dilationFactor;
+
+        // Tidal stretching: Delta F ∝ 1 / r^3
+        const stretch = 1.0 + Math.pow(rs * 3.5 / r, 2.5);
+        const compress = 1.0 / Math.sqrt(stretch);
+        probeState.stretchFactor = stretch;
+        probeState.compressFactor = compress;
+
+        // Deform probe model visually
+        if (probeGroup) {
+          probeGroup.position.x = probeState.r;
+          // Stretch along X (direction of gravity) and compress along Y and Z
+          probeGroup.scale.set(stretch, compress, compress);
+
+          // Gravitational Redshift of suit beacon
+          if (probeGroup.userData.beacon) {
+            const shiftFraction = Math.min(1.0, (rs * 4) / r - 0.2);
+            // Shift cyan (0x00ffff) -> orange -> dark deep crimson -> black
+            if (shiftFraction < 0.4) {
+              probeGroup.userData.beacon.material.color.setHex(0x00ffff);
+            } else if (shiftFraction < 0.7) {
+              probeGroup.userData.beacon.material.color.setHex(0xffaa00);
+            } else if (shiftFraction < 0.95) {
+              probeGroup.userData.beacon.material.color.setHex(0xff1100);
+            } else {
+              probeGroup.userData.beacon.material.color.setHex(0x220000);
+            }
+          }
+
+          // Camera chase mode
+          if (probeState.cameraMode === 'chase') {
+            camera.position.set(probeState.r + 14, 6, 12);
+            controls.target.set(probeState.r, 0, 0);
+          }
+        }
+
+        // Live HUD update
+        const stretchBadge = document.getElementById('stretchVal');
+        if (stretchBadge) stretchBadge.innerText = stretch.toFixed(1) + 'x STRETCH';
+        const pTimeBadge = document.getElementById('properTimeVal');
+        if (pTimeBadge) pTimeBadge.innerText = probeState.properTime.toFixed(1) + ' s';
+        const oTimeBadge = document.getElementById('obsTimeVal');
+        if (oTimeBadge) oTimeBadge.innerText = (probeState.observerTime > 999 ? '∞' : probeState.observerTime.toFixed(1)) + ' s';
+      } else {
+        // Crossed Event Horizon
+        probeState.falling = false;
+        if (probeGroup) probeGroup.visible = false;
+        playTone(110, 'sawtooth', 0.5);
+      }
+    }
+
+    // 4. LAB 4: Sun Swap Paradox Planetary Orbits
+    if (activeLab === 'sunswap') {
+      const mult = sunSwapState.bhMassMultiplier;
+      solarPlanets.forEach(p => {
+        // Orbit speed scales with sqrt(Mass)
+        p.angle += p.speed * Math.sqrt(mult) * delta * 15;
+
+        // If mass increased, spiral inward
+        if (mult > 1.0) {
+          p.dist = Math.max(2.0, p.dist - (mult - 1) * 0.015);
+        } else {
+          p.dist = p.baseDist;
+        }
+
+        p.mesh.position.x = Math.cos(p.angle) * p.dist;
+        p.mesh.position.z = Math.sin(p.angle) * p.dist;
+
+        // Spin planet on axis
+        p.mesh.rotation.y += 0.02;
+      });
+
+      if (centralStarMesh && centralStarMesh.visible) {
+        centralStarMesh.rotation.y += 0.005;
+      }
+      if (swappedBlackHoleMesh && swappedBlackHoleMesh.visible) {
+        swappedBlackHoleMesh.rotation.y += 0.02;
+      }
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// Start on DOM ready
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

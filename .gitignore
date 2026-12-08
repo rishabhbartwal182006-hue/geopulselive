@@ -1,0 +1,17 @@
+# Keep ONLY the portal and interactive simulations
+exam-platform/
+math/
+__pycache__/
+*.pyc
+*.pptx
+*.mp4
+*.pdf
+*.patch
+*.txt
+*.md
+*.py
+*.png
+Curriculum_Progression_Roadmap_Parents_Report.html
+!robots.txt
+.DS_Store
+Thumbs.db

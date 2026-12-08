@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Burning Paper &amp; Conservation of Mass - Virtual Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>if (typeof THREE === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>if (typeof THREE.OrbitControls === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');</script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: #000000; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; }
+        #top-bar { top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+        .title-block { background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(251, 146, 60, 0.35); border-radius: 12px; padding: 10px 18px; pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+        .title-badge { background: linear-gradient(135deg, #ea580c, #fb923c); color: #000; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .module-nav { display: flex; gap: 8px; background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); padding: 6px; border-radius: 12px; pointer-events: auto; }
+        .nav-btn { background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .nav-btn.active { background: rgba(234, 88, 12, 0.28); color: #fdba74; border-color: rgba(251, 146, 60, 0.5); }
+
+        #telemetry-panel { top: 86px; left: 20px; width: 295px; background: rgba(10, 15, 30, 0.82); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; }
+        .panel-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #fb923c; text-transform: uppercase; margin-bottom: 10px; }
+        .scale-readout { background: #020617; border: 1px solid rgba(74, 222, 128, 0.4); border-radius: 10px; padding: 10px; text-align: center; margin-bottom: 10px; }
+        .scale-num { font-family: monospace; font-size: 26px; font-weight: 800; color: #4ade80; }
+        .scale-lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 12.5px; color: #f8fafc; }
+        .val-hot { color: #fb923c; } .val-green { color: #4ade80; } .val-cyan { color: #38bdf8; } .val-red { color: #f87171; }
+
+        #control-panel { bottom: 20px; left: 20px; width: 355px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .action-btn { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; background: linear-gradient(135deg, #ea580c, #f97316); color: #fff; }
+        .sub-btn { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11px; font-weight: 600; cursor: pointer; }
+        #hint-badge { bottom: 20px; right: 20px; background: rgba(10, 15, 30, 0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8; }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">CHEMISTRY 7</span>
+            <span class="title-text">Burning Paper &amp; Conservation of Mass</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="setSystem(false)">💨 Open System (Room Air)</button>
+            <button class="nav-btn" onclick="setSystem(true)">🫙 Closed System (Sealed Jar)</button>
+        </div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header">DIGITAL BALANCE TELEMETRY</div>
+        <div class="scale-readout">
+            <div class="scale-lbl">DIGITAL SCALE READING</div>
+            <div class="scale-num" id="scale-val">10.20 g</div>
+        </div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header">COMBUSTION CONTROLS</div>
+        <div class="btn-row">
+            <button class="action-btn" id="ignite-btn" onclick="ignitePaper()">🔥 Ignite Paper</button>
+            <button class="sub-btn" onclick="resetLab()">↺ Fresh Paper</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+            <button class="sub-btn" onclick="toggleAudio()" id="audio-btn">🔊 SFX</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        let audioCtx = null, muted = false;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+        function playCrackle() {
+            if (muted) return; initAudio();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(120 + Math.random()*280, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.065);
+        }
+        function toggleAudio() { muted = !muted; document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX'; }
+
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 3.6, 8.2);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.06; controls.enablePan = true; controls.screenSpacePanning = true;
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+            document.getElementById('pan-mode-btn').textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+        function resetCameraView() { controls.target.set(0, 0.8, 0); camera.position.set(0, 3.6, 8.2); controls.update(); }
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keysPressed[k] = true; if (k === 'r') resetCameraView(); if (k === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden')); });
+        window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+        function updateFreeMovement() {
+            const s = 0.12, f = new THREE.Vector3(); camera.getWorldDirection(f);
+            const r = new THREE.Vector3().crossVectors(f, camera.up).normalize(), u = camera.up.clone().normalize(), d = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) d.addScaledVector(f, s);
+            if (keysPressed['s'] || keysPressed['arrowdown']) d.addScaledVector(f, -s);
+            if (keysPressed['a'] || keysPressed['arrowleft']) d.addScaledVector(r, -s);
+            if (keysPressed['d'] || keysPressed['arrowright']) d.addScaledVector(r, s);
+            if (keysPressed['e'] || keysPressed[' ']) d.addScaledVector(u, s);
+            if (keysPressed['q'] || keysPressed['shift']) d.addScaledVector(u, -s);
+            if (d.lengthSq() > 0) { camera.position.add(d); controls.target.add(d); }
+        }
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.0));
+        const keyLight = new THREE.PointLight(0xffffff, 2.0, 50); keyLight.position.set(5, 10, 7); scene.add(keyLight);
+
+        // 3D Digital Scale Base & Weighing Platter
+        const scaleBase = new THREE.Mesh(
+            new THREE.BoxGeometry(4.4, 0.65, 3.4),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+        );
+        scaleBase.position.y = -0.8; scene.add(scaleBase);
+
+        const platter = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.75, 1.75, 0.14, 40),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 })
+        );
+        platter.position.y = -0.4; scene.add(platter);
+
+        // 3D Paper Sheet (Segmented grid so it chars and shrinks realistically!)
+        const paperGeo = new THREE.BoxGeometry(2.2, 0.04, 1.4);
+        const paperMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+        const paperMesh = new THREE.Mesh(paperGeo, paperMat);
+        paperMesh.position.y = -0.28; scene.add(paperMesh);
+
+        // Ash Pile (Appears as paper burns)
+        const ashMesh = new THREE.Mesh(
+            new THREE.ConeGeometry(0.8, 0.22, 16),
+            new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95 })
+        );
+        ashMesh.position.y = -0.24; ashMesh.scale.set(0.01, 0.01, 0.01); scene.add(ashMesh);
+
+        // Sealed Glass Bell Jar (for Closed System)
+        const bellJar = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.65, 1.65, 3.2, 40, 1, false),
+            new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.18, roughness: 0.05, side: THREE.DoubleSide })
+        );
+        bellJar.position.y = 1.25; bellJar.visible = false; scene.add(bellJar);
+
+        // Flame Light & Flame Cones
+        const fireLight = new THREE.PointLight(0xf97316, 0, 12);
+        fireLight.position.set(0, 0.5, 0); scene.add(fireLight);
+
+        const flames = [];
+        for (let i = 0; i < 8; i++) {
+            const f = new THREE.Mesh(
+                new THREE.ConeGeometry(0.18, 0.75, 12),
+                new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf97316 : 0xfacc15, transparent: true, opacity: 0.85 })
+            );
+            f.visible = false;
+            scene.add(f); flames.push(f);
+        }
+
+        // Gas / Smoke Particles (CO2 & H2O vapor)
+        const gasParticles = [];
+        const gGeo = new THREE.SphereGeometry(0.08, 10, 10);
+        const gMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.65 });
+
+        let isClosed = false;
+        let burning = false;
+        let burnProgress = 0; // 0 to 1
+        const PAPER_CELLULOSE_G = 10.00;
+        const MINERAL_ASH_G = 0.20;
+        const TRAPPED_AIR_G = 20.00;
+
+        function setSystem(closed) {
+            isClosed = closed;
+            bellJar.visible = closed;
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === (closed ? 1 : 0)));
+            resetLab();
+        }
+
+        function ignitePaper() {
+            if (burnProgress >= 1) resetLab();
+            burning = true;
+            playCrackle();
+        }
+
+        function resetLab() {
+            burning = false;
+            burnProgress = 0;
+            paperMesh.visible = true;
+            paperMesh.scale.set(1, 1, 1);
+            paperMat.color.setHex(0xf8fafc);
+            ashMesh.scale.set(0.01, 0.01, 0.01);
+            flames.forEach(f => f.visible = false);
+            fireLight.intensity = 0;
+            gasParticles.forEach(p => scene.remove(p));
+            gasParticles.length = 0;
+            updateTelemetry();
+        }
+
+        function updateTelemetry() {
+            const paperLeft = PAPER_CELLULOSE_G * (1 - burnProgress);
+            const ashMade = MINERAL_ASH_G; // trace mineral ash stays on platter
+            const gasProduced = PAPER_CELLULOSE_G * burnProgress; // Cellulose + O2 -> CO2 + H2O gas
+            const scaleMass = isClosed
+                ? (PAPER_CELLULOSE_G + MINERAL_ASH_G + TRAPPED_AIR_G) // Closed: gas is trapped inside!
+                : (paperLeft + ashMade); // Open: gas escapes into the room!
+
+            const scaleEl = document.getElementById('scale-val');
+            scaleEl.textContent = scaleMass.toFixed(2) + ' g';
+            scaleEl.style.color = isClosed ? '#4ade80' : (burnProgress > 0.1 ? '#fb923c' : '#4ade80');
+
+            document.getElementById('tel-body').innerHTML = `
+                <div class="stat-row"><span class="stat-label">System Type</span><span class="stat-val val-cyan">${isClosed ? 'CLOSED (Sealed Jar)' : 'OPEN (Room Air)'}</span></div>
+                <div class="stat-row"><span class="stat-label">Unburned Paper</span><span class="stat-val">${paperLeft.toFixed(2)} g</span></div>
+                <div class="stat-row"><span class="stat-label">Solid Ash on Pan</span><span class="stat-val val-hot">${(ashMade * (0.2 + 0.8*burnProgress)).toFixed(2)} g</span></div>
+                <div class="stat-row"><span class="stat-label">${isClosed ? 'Trapped Gas (CO₂+H₂O)' : 'Escaped Gas (CO₂+H₂O)'}</span><span class="stat-val ${isClosed?'val-green':'val-red'}">${gasProduced.toFixed(2)} g</span></div>
+                <div class="stat-row"><span class="stat-label">Law of Conservation</span><span class="stat-val val-green">100% CONSERVED</span></div>
+            `;
+        }
+
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+        let t = 0, frame = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            t += 0.016; frame++;
+
+            if (burning && burnProgress < 1) {
+                burnProgress = Math.min(1, burnProgress + 0.004);
+                const rem = 1 - burnProgress;
+                paperMesh.scale.set(Math.max(0.05, rem), 1, Math.max(0.05, rem));
+                // Color shifts white -> brown -> char black
+                const cVal = Math.max(0.15, rem);
+                paperMat.color.setRGB(cVal, cVal * 0.85, cVal * 0.7);
+                ashMesh.scale.setScalar(0.1 + burnProgress * 0.9);
+
+                fireLight.intensity = 2.5 + Math.sin(t * 25) * 0.8;
+                flames.forEach((f, i) => {
+                    f.visible = true;
+                    f.position.set(Math.sin(i * 1.5 + t * 8) * 0.6 * rem, -0.05 + Math.random() * 0.25, Math.cos(i * 1.5 + t * 6) * 0.4 * rem);
+                    f.scale.set(rem * 0.9, (0.6 + Math.random() * 0.6) * rem, rem * 0.9);
+                });
+
+                if (frame % 4 === 0) {
+                    const gp = new THREE.Mesh(gGeo, gMat);
+                    gp.position.set((Math.random()-0.5)*0.8, 0.1, (Math.random()-0.5)*0.6);
+                    gp.userData = { vel: new THREE.Vector3((Math.random()-0.5)*0.02, 0.035 + Math.random()*0.02, (Math.random()-0.5)*0.02) };
+                    scene.add(gp); gasParticles.push(gp);
+                    if (frame % 12 === 0) playCrackle();
+                }
+
+                if (burnProgress >= 1) {
+                    burning = false;
+                    paperMesh.visible = false;
+                    flames.forEach(f => f.visible = false);
+                    fireLight.intensity = 0;
+                }
+                if (frame % 5 === 0) updateTelemetry();
+            }
+
+            // Animate Gas Molecules (Escape upward in Open System, Bounce inside Bell Jar in Closed System!)
+            for (let i = gasParticles.length - 1; i >= 0; i--) {
+                const p = gasParticles[i];
+                p.position.add(p.userData.vel);
+                if (isClosed) {
+                    if (p.position.y > 2.65 || p.position.y < -0.1) p.userData.vel.y *= -1;
+                    if (Math.hypot(p.position.x, p.position.z) > 1.45) { p.userData.vel.x *= -1; p.userData.vel.z *= -1; }
+                } else {
+                    if (p.position.y > 5.5) { scene.remove(p); gasParticles.splice(i, 1); }
+                }
+            }
+
+            updateFreeMovement(); controls.update(); renderer.render(scene, camera);
+        }
+
+        updateTelemetry(); animate();
+    </script>
+</body>
+</html>

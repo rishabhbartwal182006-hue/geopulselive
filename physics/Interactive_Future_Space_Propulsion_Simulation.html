@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Future Space Propulsion - Interactive Virtual Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>
+        if (typeof THREE.OrbitControls === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        #webgl-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+        }
+        .hud {
+            position: absolute;
+            z-index: 10;
+            pointer-events: auto;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .hud.hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: translateY(-10px);
+        }
+        #top-bar {
+            top: 16px; left: 20px; right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+        .title-block {
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 12px;
+            padding: 10px 18px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+        }
+        .title-badge {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #000;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.8px;
+        }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .module-nav {
+            display: flex;
+            gap: 8px;
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 6px;
+            border-radius: 12px;
+            pointer-events: auto;
+        }
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #94a3b8;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+        .nav-btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+        #telemetry-panel {
+            top: 86px; left: 20px;
+            width: 265px;
+            background: rgba(10, 15, 30, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .panel-header {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #38bdf8;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-size: 12px;
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 13px; color: #f8fafc; }
+        .val-cyan { color: #38bdf8; }
+        .val-gold { color: #fbbf24; }
+        .val-good { color: #4ade80; }
+        .val-purple { color: #c084fc; }
+
+        #control-panel {
+            bottom: 20px; left: 20px;
+            width: 310px;
+            background: rgba(10, 15, 30, 0.82);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .slider-group { margin-bottom: 14px; }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+            color: #cbd5e1;
+        }
+        input[type=range] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+        .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+        .action-btn {
+            flex: 1;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #000;
+        }
+        .sub-btn {
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.06);
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #hint-badge {
+            bottom: 20px; right: 20px;
+            background: rgba(10, 15, 30, 0.72);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        kbd {
+            background: rgba(255,255,255,0.12);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #f8fafc;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">FUTURE TECH</span>
+            <span class="title-text">Future Space Propulsion Lab</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchMode(0)">⚡ Xenon Ion Thruster</button>
+            <button class="nav-btn" onclick="switchMode(1)">🚀 Direct Fusion Drive</button>
+            <button class="nav-btn" onclick="switchMode(2)">✨ Starshot Laser Sail</button>
+        </div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header" id="tel-title">ION DRIVE TELEMETRY</div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header" id="ctrl-title">THRUSTER PARAMETERS</div>
+        <div id="ctrl-sliders"></div>
+        <div class="btn-row">
+            <button class="action-btn" id="main-btn" onclick="boostDrive()">🔥 Engage Overdrive</button>
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+            <button class="sub-btn" onclick="toggleAudio()" id="audio-btn">🔊 SFX</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        let audioCtx = null, muted = false;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playTone(freq, dur, type = 'sine', vol = 0.08) {
+            if (muted) return;
+            initAudio();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.4, audioCtx.currentTime + dur);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() {
+            muted = !muted;
+            document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX';
+        }
+
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(4.5, 3.2, 8.5);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+
+        // --- FREE 3D MOVEMENT (WASD / ARROWS / Q-E / PAN-ORBIT TOGGLE) ---
+        controls.enablePan = true;
+        controls.screenSpacePanning = true;
+        controls.enableRotate = true;
+        controls.enableZoom = true;
+        controls.minDistance = 1.5;
+        controls.maxDistance = 60;
+
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            keysPressed[k] = true;
+            if (k === 'r') resetCameraView();
+        });
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.key.toLowerCase()] = false;
+        });
+
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            const btn = document.getElementById('pan-mode-btn');
+            if (btn) btn.textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+
+        function resetCameraView() {
+            controls.target.set(0, 0, 0);
+            camera.position.set(0, 3.2, 9.5);
+            updateFreeMovement();
+            controls.update();
+        }
+
+        function updateFreeMovement() {
+            const moveSpeed = 0.14;
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+            const up = camera.up.clone().normalize();
+
+            const delta = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) delta.addScaledVector(forward, moveSpeed);
+            if (keysPressed['s'] || keysPressed['arrowdown']) delta.addScaledVector(forward, -moveSpeed);
+            if (keysPressed['a'] || keysPressed['arrowleft']) delta.addScaledVector(right, -moveSpeed);
+            if (keysPressed['d'] || keysPressed['arrowright']) delta.addScaledVector(right, moveSpeed);
+            if (keysPressed['e'] || keysPressed[' ']) delta.addScaledVector(up, moveSpeed);
+            if (keysPressed['q'] || keysPressed['shift']) delta.addScaledVector(up, -moveSpeed);
+
+            if (delta.lengthSq() > 0) {
+                camera.position.add(delta);
+                controls.target.add(delta);
+            }
+        }
+
+
+        scene.add(new THREE.AmbientLight(0x334155, 1.0));
+        const keyLight = new THREE.PointLight(0xffffff, 2.2, 50);
+        keyLight.position.set(6, 8, 6);
+        scene.add(keyLight);
+
+        // Moving Warp Starfield
+        const starCount = 1000;
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPos[i*3] = (Math.random() - 0.5) * 90;
+            starPos[i*3+1] = (Math.random() - 0.5) * 90;
+            starPos[i*3+2] = (Math.random() - 0.5) * 90;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.14 }));
+        scene.add(stars);
+
+        const modeGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+        modeGroups.forEach((g, idx) => { g.visible = idx === 0; scene.add(g); });
+
+        let currentMode = 0;
+        let ionVoltage = 3.5; // kV
+        let dfdPower = 10; // MW
+        let laserGW = 100; // GW
+        let overdrive = 0;
+
+        // ==========================================
+        // MODE 0: XENON ION THRUSTER
+        // ==========================================
+        const gIon = modeGroups[0];
+        const thrusterBody = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.1, 1.35, 2.4, 32),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 })
+        );
+        thrusterBody.rotation.z = Math.PI / 2;
+        thrusterBody.position.x = 1.2;
+        gIon.add(thrusterBody);
+
+        // Acceleration Grid Ring
+        const ionGrid = new THREE.Mesh(
+            new THREE.TorusGeometry(1.15, 0.09, 16, 48),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        ionGrid.rotation.y = Math.PI / 2;
+        ionGrid.position.x = 0;
+        gIon.add(ionGrid);
+
+        // Xenon Ion Plume Cone + Particles
+        const plume = new THREE.Mesh(
+            new THREE.ConeGeometry(1.05, 5.5, 32, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+        );
+        plume.rotation.z = -Math.PI / 2;
+        plume.position.x = -2.75;
+        gIon.add(plume);
+
+        const ionParticles = [];
+        const ipGeo = new THREE.SphereGeometry(0.055, 8, 8);
+        const ipMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+        for (let i = 0; i < 80; i++) {
+            const m = new THREE.Mesh(ipGeo, ipMat);
+            m.userData = { x: -Math.random() * 6, r: Math.random() * 0.85, a: Math.random() * Math.PI * 2, s: 0.12 + Math.random() * 0.1 };
+            gIon.add(m);
+            ionParticles.push(m);
+        }
+
+        // ==========================================
+        // MODE 1: DIRECT FUSION DRIVE (DFD)
+        // ==========================================
+        const gDFD = modeGroups[1];
+        const hull = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.45, 0.65, 4.5, 24),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.2 })
+        );
+        hull.rotation.z = Math.PI / 2;
+        hull.position.x = 1.6;
+        gDFD.add(hull);
+
+        // Glowing Fusion Reactor Core
+        const dfdCore = new THREE.Mesh(
+            new THREE.SphereGeometry(0.75, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xe879f9 })
+        );
+        dfdCore.position.x = -0.7;
+        gDFD.add(dfdCore);
+
+        // Radiator Fins
+        const finMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.5, side: THREE.DoubleSide });
+        for (let i = 0; i < 4; i++) {
+            const fin = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.0), finMat);
+            fin.position.set(1.2, Math.cos(i * Math.PI / 2) * 1.1, Math.sin(i * Math.PI / 2) * 1.1);
+            fin.rotation.x = i * Math.PI / 2;
+            gDFD.add(fin);
+        }
+
+        // Fusion Exhaust Jet
+        const dfdJet = new THREE.Mesh(
+            new THREE.ConeGeometry(0.95, 6.2, 32, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+        );
+        dfdJet.rotation.z = -Math.PI / 2;
+        dfdJet.position.x = -4.0;
+        gDFD.add(dfdJet);
+
+        // ==========================================
+        // MODE 2: BREAKTHROUGH STARSHOT LASER SAIL
+        // ==========================================
+        const gSail = modeGroups[2];
+        const sailMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.8, 2.8, 0.04, 6),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.95, roughness: 0.1, emissive: 0x78350f, emissiveIntensity: 0.25 })
+        );
+        sailMesh.rotation.z = Math.PI / 2;
+        sailMesh.position.x = 1.0;
+        gSail.add(sailMesh);
+
+        // Nanocraft Payload Chip
+        const chip = new THREE.Mesh(
+            new THREE.BoxGeometry(0.25, 0.25, 0.25),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        chip.position.x = 1.6;
+        gSail.add(chip);
+
+        // Ground Phased-Array Laser Beams
+        const laserGroup = new THREE.Group();
+        const lMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.5 });
+        for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2;
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 7.5, 8), lMat);
+            beam.rotation.z = Math.PI / 2;
+            beam.position.set(-2.8, Math.cos(ang) * 1.4, Math.sin(ang) * 1.4);
+            laserGroup.add(beam);
+        }
+        gSail.add(laserGroup);
+
+        // --- UI & LOGIC ---
+        function switchMode(idx) {
+            currentMode = idx;
+            modeGroups.forEach((g, i) => g.visible = (i === idx));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            buildControls();
+            updateTelemetry();
+            playTone(330 + idx * 120, 0.15, 'triangle', 0.06);
+        }
+
+        function buildControls() {
+            const container = document.getElementById('ctrl-sliders');
+            const title = document.getElementById('ctrl-title');
+            if (currentMode === 0) {
+                title.textContent = 'ION THRUSTER CONTROLS';
+                container.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Grid Acceleration Voltage</span><span id="lbl-v">${ionVoltage.toFixed(1)} kV</span></div>
+                        <input type="range" min="1" max="10" step="0.5" value="${ionVoltage}" oninput="ionVoltage=+this.value; document.getElementById('lbl-v').textContent=ionVoltage.toFixed(1)+' kV'; updateTelemetry();">
+                    </div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'FUSION DRIVE CONTROLS';
+                container.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Reactor Output Power</span><span id="lbl-p">${dfdPower} MW</span></div>
+                        <input type="range" min="2" max="30" step="1" value="${dfdPower}" oninput="dfdPower=+this.value; document.getElementById('lbl-p').textContent=dfdPower+' MW'; updateTelemetry();">
+                    </div>
+                `;
+            } else {
+                title.textContent = 'LASER ARRAY CONTROLS';
+                container.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Phased Laser Power</span><span id="lbl-l">${laserGW} GW</span></div>
+                        <input type="range" min="10" max="200" step="10" value="${laserGW}" oninput="laserGW=+this.value; document.getElementById('lbl-l').textContent=laserGW+' GW'; updateTelemetry();">
+                    </div>
+                `;
+            }
+        }
+
+        function boostDrive() {
+            overdrive = 1.0;
+            playTone(520, 0.4, 'sawtooth', 0.1);
+        }
+
+        function updateTelemetry() {
+            const title = document.getElementById('tel-title');
+            const body = document.getElementById('tel-body');
+            if (currentMode === 0) {
+                title.textContent = 'XENON ION TELEMETRY';
+                const isp = Math.round(ionVoltage * 1150);
+                const vel = Math.round(ionVoltage * 18);
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Propellant</span><span class="stat-val val-cyan">Ionized Xenon (Xe⁺)</span></div>
+                    <div class="stat-row"><span class="stat-label">Specific Impulse</span><span class="stat-val val-good">${isp} sec</span></div>
+                    <div class="stat-row"><span class="stat-label">Exhaust Velocity</span><span class="stat-val val-gold">${vel} km/s</span></div>
+                    <div class="stat-row"><span class="stat-label">Efficiency</span><span class="stat-val val-good">92% Electrical</span></div>
+                `;
+            } else if (currentMode === 1) {
+                title.textContent = 'FUSION DRIVE TELEMETRY';
+                const marsDays = Math.max(25, Math.round(900 / dfdPower));
+                const exhaust = Math.round(dfdPower * 45);
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Fuel</span><span class="stat-val val-purple">D + ³He Aneutronic</span></div>
+                    <div class="stat-row"><span class="stat-label">Exhaust Speed</span><span class="stat-val val-gold">${exhaust} km/s</span></div>
+                    <div class="stat-row"><span class="stat-label">Transit to Mars</span><span class="stat-val val-good">${marsDays} Days</span></div>
+                    <div class="stat-row"><span class="stat-label">Radiation</span><span class="stat-val val-cyan">Ultra-Low</span></div>
+                `;
+            } else {
+                title.textContent = 'STARSHOT SAIL TELEMETRY';
+                const pctC = (laserGW * 0.2).toFixed(1);
+                const alphaYrs = (4.37 / (pctC / 100)).toFixed(1);
+                body.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Propulsion</span><span class="stat-val val-gold">Photon Pressure (E/c)</span></div>
+                    <div class="stat-row"><span class="stat-label">Cruising Speed</span><span class="stat-val val-cyan">${pctC}% Speed of Light</span></div>
+                    <div class="stat-row"><span class="stat-label">Alpha Centauri</span><span class="stat-val val-good">${alphaYrs} Years</span></div>
+                    <div class="stat-row"><span class="stat-label">Sail Mass</span><span class="stat-val val-purple">1.0 Gram</span></div>
+                `;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden'));
+        });
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let t = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            t += 0.016;
+            if (overdrive > 0) overdrive = Math.max(0, overdrive - 0.02);
+
+            const speedFactor = currentMode === 0 ? ionVoltage * 0.1 : (currentMode === 1 ? dfdPower * 0.06 : laserGW * 0.012);
+            const posAttr = starGeo.attributes.position;
+            for (let i = 0; i < starCount; i++) {
+                let x = posAttr.getX(i) - speedFactor * (1 + overdrive * 3);
+                if (x < -45) x = 45;
+                posAttr.setX(i, x);
+            }
+            posAttr.needsUpdate = true;
+
+            if (currentMode === 0) {
+                plume.material.opacity = 0.35 + (ionVoltage / 10) * 0.4 + overdrive * 0.25;
+                ionParticles.forEach(p => {
+                    p.userData.x -= p.userData.s * (ionVoltage / 3.5) * (1 + overdrive);
+                    if (p.userData.x < -6.5) p.userData.x = 0;
+                    const spread = Math.abs(p.userData.x) * 0.15;
+                    p.position.set(p.userData.x, Math.cos(p.userData.a) * (0.2 + spread), Math.sin(p.userData.a) * (0.2 + spread));
+                });
+            } else if (currentMode === 1) {
+                dfdCore.scale.setScalar(1 + Math.sin(t * 8) * 0.05 + overdrive * 0.25);
+                dfdJet.scale.set(1 + overdrive * 0.3, 1 + (dfdPower / 30) * 0.4, 1 + overdrive * 0.3);
+            } else {
+                sailMesh.position.x = 1.0 + Math.sin(t * 2) * 0.08 + overdrive * 0.4;
+                chip.position.x = sailMesh.position.x + 0.6;
+                lMat.opacity = 0.25 + (laserGW / 200) * 0.55 + overdrive * 0.2;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        buildControls();
+        updateTelemetry();
+        animate();
+    </script>
+</body>
+</html>

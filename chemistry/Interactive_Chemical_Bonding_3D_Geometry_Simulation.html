@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Chemical Bonding &amp; Molecular Geometry - Virtual Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>if (typeof THREE === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>if (typeof THREE.OrbitControls === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');</script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: #000000; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; }
+        #top-bar { top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+        .title-block { background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(192, 132, 252, 0.35); border-radius: 12px; padding: 10px 18px; pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+        .title-badge { background: linear-gradient(135deg, #9333ea, #c084fc); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .module-nav { display: flex; gap: 8px; background: rgba(10, 15, 30, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); padding: 6px; border-radius: 12px; pointer-events: auto; }
+        .nav-btn { background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .nav-btn.active { background: rgba(147, 51, 234, 0.28); color: #e9d5ff; border-color: rgba(192, 132, 252, 0.5); }
+        #telemetry-panel { top: 86px; left: 20px; width: 290px; background: rgba(10, 15, 30, 0.82); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; }
+        .panel-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #c084fc; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 12.5px; color: #f8fafc; }
+        .val-purple { color: #c084fc; } .val-cyan { color: #38bdf8; } .val-green { color: #4ade80; } .val-gold { color: #fbbf24; }
+        #control-panel { bottom: 20px; left: 20px; width: 350px; background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .sub-btn { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+        .sub-btn.selected { background: rgba(192, 132, 252, 0.25); border-color: #c084fc; color: #f3e8ff; }
+        .action-btn { flex: 1; padding: 9px; border-radius: 8px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; background: linear-gradient(135deg, #7e22ce, #a855f7); color: #fff; }
+        #hint-badge { bottom: 20px; right: 20px; background: rgba(10, 15, 30, 0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8; }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+    <div id="top-bar" class="hud">
+        <div class="title-block"><span class="title-badge">CHEMISTRY 9</span><span class="title-text">Chemical Bonding &amp; 3D VSEPR Geometry</span></div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchMode(0)">🧂 Ionic NaCl Crystal</button>
+            <button class="nav-btn" onclick="switchMode(1)">🧬 Covalent VSEPR Shapes</button>
+        </div>
+    </div>
+    <div id="telemetry-panel" class="hud"><div class="panel-header" id="tel-title">BONDING TELEMETRY</div><div id="tel-body"></div></div>
+    <div id="control-panel" class="hud">
+        <div class="panel-header" id="ctrl-title">MOLECULAR CONTROLS</div><div id="ctrl-body"></div>
+        <div class="btn-row" style="margin-top:8px;">
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+            <button class="sub-btn" onclick="toggleAudio()" id="audio-btn">🔊 SFX</button>
+        </div>
+    </div>
+    <div id="hint-badge" class="hud">Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD</div>
+
+    <script>
+        let audioCtx = null, muted = false;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); }
+        function playTone(freq, dur) {
+            if (muted) return; initAudio();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.frequency.setValueAtTime(freq, audioCtx.currentTime); g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+        }
+        function toggleAudio() { muted = !muted; document.getElementById('audio-btn').textContent = muted ? '🔇 Muted' : '🔊 SFX'; }
+
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setClearColor(0x000000, 1);
+        const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(4.5, 3.8, 7.5);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.06; controls.enablePan = true; controls.screenSpacePanning = true;
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+            document.getElementById('pan-mode-btn').textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+        function resetCameraView() { controls.target.set(0, 0, 0); camera.position.set(4.5, 3.8, 7.5); controls.update(); }
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keysPressed[k] = true; if (k === 'r') resetCameraView(); if (k === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden')); });
+        window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+        function updateFreeMovement() {
+            const s = 0.12, f = new THREE.Vector3(); camera.getWorldDirection(f);
+            const r = new THREE.Vector3().crossVectors(f, camera.up).normalize(), u = camera.up.clone().normalize(), d = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) d.addScaledVector(f, s);
+            if (keysPressed['s'] || keysPressed['arrowdown']) d.addScaledVector(f, -s);
+            if (keysPressed['a'] || keysPressed['arrowleft']) d.addScaledVector(r, -s);
+            if (keysPressed['d'] || keysPressed['arrowright']) d.addScaledVector(r, s);
+            if (keysPressed['e'] || keysPressed[' ']) d.addScaledVector(u, s);
+            if (keysPressed['q'] || keysPressed['shift']) d.addScaledVector(u, -s);
+            if (d.lengthSq() > 0) { camera.position.add(d); controls.target.add(d); }
+        }
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.1));
+        const light = new THREE.PointLight(0xffffff, 2.2, 50); light.position.set(6, 10, 8); scene.add(light);
+
+        const modeGroups = [new THREE.Group(), new THREE.Group()];
+        modeGroups.forEach((g, i) => { g.visible = i === 0; scene.add(g); });
+        let currentMode = 0;
+
+        // MODE 0: NaCl IONIC LATTICE
+        const gIonic = modeGroups[0];
+        const naMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.25, metalness: 0.3 });
+        const clMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.25, metalness: 0.3 });
+        const naGeo = new THREE.SphereGeometry(0.32, 24, 24), clGeo = new THREE.SphereGeometry(0.52, 24, 24);
+        const latticeGroup = new THREE.Group(); gIonic.add(latticeGroup);
+        for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+            const isNa = (x + y + z) % 2 === 0;
+            const ion = new THREE.Mesh(isNa ? naGeo : clGeo, isNa ? naMat : clMat);
+            ion.position.set(x * 1.15, y * 1.15, z * 1.15);
+            latticeGroup.add(ion);
+        }
+
+        // MODE 1: COVALENT VSEPR SHAPES
+        const gCov = modeGroups[1];
+        let shapeIdx = 0;
+        const SHAPES = [
+            { name: 'CO₂ (Linear)', angle: '180°', geom: 'Linear', centerColor: 0x475569, outerColor: 0xef4444, pos: [[-1.6,0,0],[1.6,0,0]], bond: 2 },
+            { name: 'H₂O (Bent)', angle: '104.5°', geom: 'Bent (2 Lone Pairs)', centerColor: 0xef4444, outerColor: 0xf8fafc, pos: [[-1.25,-0.95,0],[1.25,-0.95,0]], bond: 1 },
+            { name: 'NH₃ (Trigonal Pyramidal)', angle: '107°', geom: 'Trigonal Pyramidal', centerColor: 0x3b82f6, outerColor: 0xf8fafc, pos: [[1.3,-0.7,0],[-0.65,-0.7,1.12],[-0.65,-0.7,-1.12]], bond: 1 },
+            { name: 'CH₄ (Tetrahedral)', angle: '109.5°', geom: 'Tetrahedral', centerColor: 0x475569, outerColor: 0xf8fafc, pos: [[0,1.5,0],[1.41,-0.5,0],[-0.7,-0.5,1.22],[-0.7,-0.5,-1.22]], bond: 1 }
+        ];
+        const molGroup = new THREE.Group(); gCov.add(molGroup);
+        function buildCovalentMol() {
+            while (molGroup.children.length) molGroup.remove(molGroup.children[0]);
+            const sh = SHAPES[shapeIdx];
+            molGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 28, 28), new THREE.MeshStandardMaterial({ color: sh.centerColor, roughness: 0.2 })));
+            sh.pos.forEach(([x, y, z]) => {
+                const v = new THREE.Vector3(x, y, z);
+                const outer = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 24), new THREE.MeshStandardMaterial({ color: sh.outerColor, roughness: 0.25 }));
+                outer.position.copy(v); molGroup.add(outer);
+                const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, v.length(), 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+                cyl.position.copy(v).multiplyScalar(0.5);
+                cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize());
+                molGroup.add(cyl);
+            });
+        }
+
+        function switchMode(idx) {
+            currentMode = idx;
+            modeGroups.forEach((g, i) => g.visible = (i === idx));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            buildControls(); updateTelemetry(); playTone(440 + idx * 120, 0.12);
+        }
+        function buildControls() {
+            const t = document.getElementById('ctrl-title'), b = document.getElementById('ctrl-body');
+            if (currentMode === 0) {
+                t.textContent = 'IONIC CRYSTAL LATTICE';
+                b.innerHTML = `<div class="btn-row"><button class="action-btn" onclick="latticeGroup.rotation.set(0,0,0); playTone(520,0.15);">💎 Reset Crystal Orientation</button></div>`;
+            } else {
+                t.textContent = 'SELECT 3D VSEPR MOLECULE';
+                b.innerHTML = `<div class="btn-row">${SHAPES.map((s, i) => `<button class="sub-btn ${shapeIdx===i?'selected':''}" onclick="shapeIdx=${i}; buildCovalentMol(); buildControls(); updateTelemetry(); playTone(480+i*60,0.1);">${s.name.split(' ')[0]}</button>`).join('')}</div>`;
+            }
+        }
+        function updateTelemetry() {
+            const t = document.getElementById('tel-title'), b = document.getElementById('tel-body');
+            if (currentMode === 0) {
+                t.textContent = 'IONIC BONDING (NaCl)';
+                b.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Electron Transfer</span><span class="stat-val val-purple">Na (1e⁻) → Cl</span></div>
+                    <div class="stat-row"><span class="stat-label">Ions Formed</span><span class="stat-val val-green">Na⁺ (Purple) + Cl⁻ (Green)</span></div>
+                    <div class="stat-row"><span class="stat-label">Structure</span><span class="stat-val val-cyan">3D Cubic Crystal</span></div>
+                    <div class="stat-row"><span class="stat-label">Melting Point</span><span class="stat-val val-gold">801 °C (High)</span></div>
+                `;
+            } else {
+                const sh = SHAPES[shapeIdx];
+                t.textContent = 'COVALENT VSEPR GEOMETRY';
+                b.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Molecule</span><span class="stat-val val-cyan">${sh.name}</span></div>
+                    <div class="stat-row"><span class="stat-label">3D Shape</span><span class="stat-val val-purple">${sh.geom}</span></div>
+                    <div class="stat-row"><span class="stat-label">Bond Angle</span><span class="stat-val val-gold">${sh.angle}</span></div>
+                    <div class="stat-row"><span class="stat-label">Bond Type</span><span class="stat-val val-green">Shared e⁻ Pairs</span></div>
+                `;
+            }
+        }
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+        function animate() {
+            requestAnimationFrame(animate);
+            if (currentMode === 0) latticeGroup.rotation.y += 0.004;
+            else molGroup.rotation.y += 0.006;
+            updateFreeMovement(); controls.update(); renderer.render(scene, camera);
+        }
+        buildCovalentMol(); buildControls(); updateTelemetry(); animate();
+    </script>
+</body>
+</html>
