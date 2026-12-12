@@ -174,6 +174,36 @@ const SIMULATIONS = [
     tags: ["isotopes", "isobars", "isotones", "periodic table", "atom"],
     featured: 18
   },
+  {
+    id: "PHY-18",
+    subject: "physics",
+    topic: "Electricity & Waves",
+    title: "3D Electromagnetism, Faraday Induction & DC Motor",
+    desc: "Visualize magnetic field lines, Faraday's law of electromagnetic induction, Lorentz force, and a spinning 3D DC motor.",
+    path: "physics/Interactive_Electromagnetism_and_Motor_3D_Simulation.html",
+    tags: ["electromagnetism", "faraday", "dc motor", "magnetic field", "induction"],
+    featured: 7
+  },
+  {
+    id: "PHY-19",
+    subject: "physics",
+    topic: "Space & Relativity",
+    title: "3D Lifecycle of Stars & Supernova Lab",
+    desc: "Trace stellar evolution from nebula and main sequence to red giant, supernova explosion, neutron star, or black hole.",
+    path: "physics/Interactive_Star_Lifecycle_and_Supernova_3D_Simulation.html",
+    tags: ["stars", "supernova", "nebula", "astrophysics", "stellar evolution"],
+    featured: 8
+  },
+  {
+    id: "PHY-20",
+    subject: "physics",
+    topic: "Electricity & Waves",
+    title: "3D Doppler Effect, Sonic Boom & Snell's Law Optics",
+    desc: "Experiment with moving wave sources, Mach cones and sonic booms, plus light refraction and Snell's law in 3D.",
+    path: "physics/Interactive_Waves_Doppler_and_Optics_3D_Simulation.html",
+    tags: ["doppler effect", "sonic boom", "optics", "snells law", "waves"],
+    featured: 9
+  },
 
   // ======================== CHEMISTRY (11) ========================
   {

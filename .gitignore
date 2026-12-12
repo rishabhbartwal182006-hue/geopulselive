@@ -14,5 +14,7 @@ __pycache__/
 !assets/img/*.png
 Curriculum_Progression_Roadmap_Parents_Report.html
 !robots.txt
+!llms.txt
+!README.md
 .DS_Store
 Thumbs.db
