@@ -11,6 +11,7 @@ __pycache__/
 *.md
 *.py
 *.png
+!assets/img/*.png
 Curriculum_Progression_Roadmap_Parents_Report.html
 !robots.txt
 .DS_Store

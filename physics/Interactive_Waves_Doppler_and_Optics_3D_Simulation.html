@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Doppler Effect, Sonic Boom &amp; Snell's Law Optics - Virtual Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>if (typeof THREE === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>if (typeof THREE.OrbitControls === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');</script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: #000000; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; }
+        #top-bar { top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+        .title-block { background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 12px; padding: 10px 18px; pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+        .title-badge { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #000; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .module-nav { display: flex; gap: 6px; background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); padding: 6px; border-radius: 12px; pointer-events: auto; }
+        .nav-btn { background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .nav-btn.active { background: rgba(2, 132, 199, 0.28); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+
+        #telemetry-panel { top: 86px; left: 20px; width: 295px; background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; }
+        .panel-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 12px; color: #f8fafc; text-align: right; }
+        .val-cyan { color: #38bdf8; } .val-green { color: #4ade80; } .val-gold { color: #fbbf24; } .val-red { color: #f87171; }
+
+        #control-panel { bottom: 20px; left: 20px; width: 380px; background: rgba(10, 15, 30, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; }
+        .slider-group { margin-bottom: 9px; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; color: #cbd5e1; }
+        input[type=range] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+        .sub-btn { flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .sub-btn.selected { background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; color: #7dd3fc; }
+        #hint-badge { bottom: 20px; right: 20px; background: rgba(10, 15, 30, 0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8; }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">WAVES &amp; OPTICS</span>
+            <span class="title-text">3D Doppler Effect &amp; Snell's Law Optics</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchMode(0)">🔊 Doppler &amp; Sonic Boom</button>
+            <button class="nav-btn" onclick="switchMode(1)">🔦 Laser Refraction &amp; TIR</button>
+        </div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header" id="tel-title">DOPPLER TELEMETRY</div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header" id="ctrl-title">WAVE PARAMETERS</div>
+        <div id="ctrl-body"></div>
+        <div class="slider-group" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+            <div class="slider-label"><span>Simulation Speed</span><span id="lbl-spd">1.0×</span></div>
+            <input type="range" min="0.1" max="3.0" step="0.1" value="1.0" oninput="simSpeed=+this.value; document.getElementById('lbl-spd').textContent=simSpeed.toFixed(1)+'×';">
+        </div>
+        <div class="btn-row">
+            <button class="sub-btn" onclick="simPaused=!simPaused; this.textContent=simPaused?'▶ Play':'⏸ Pause';" id="pause-btn">⏸ Pause</button>
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 5.2, 10.5);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.06; controls.enablePan = true; controls.screenSpacePanning = true;
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+            document.getElementById('pan-mode-btn').textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+        function resetCameraView() { controls.target.set(0, 0, 0); camera.position.set(0, 5.2, 10.5); controls.update(); }
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keysPressed[k] = true; if (k === 'r') resetCameraView(); if (k === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden')); });
+        window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+        function updateFreeMovement() {
+            const s = 0.14, f = new THREE.Vector3(); camera.getWorldDirection(f);
+            const r = new THREE.Vector3().crossVectors(f, camera.up).normalize(), u = camera.up.clone().normalize(), d = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) d.addScaledVector(f, s);
+            if (keysPressed['s'] || keysPressed['arrowdown']) d.addScaledVector(f, -s);
+            if (keysPressed['a'] || keysPressed['arrowleft']) d.addScaledVector(r, -s);
+            if (keysPressed['d'] || keysPressed['arrowright']) d.addScaledVector(r, s);
+            if (keysPressed['e'] || keysPressed[' ']) d.addScaledVector(u, s);
+            if (keysPressed['q'] || keysPressed['shift']) d.addScaledVector(u, -s);
+            if (d.lengthSq() > 0) { camera.position.add(d); controls.target.add(d); }
+        }
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.1));
+        const keyLight = new THREE.PointLight(0xffffff, 2.2, 60); keyLight.position.set(5, 10, 8); scene.add(keyLight);
+
+        const modeGroups = [new THREE.Group(), new THREE.Group()];
+        modeGroups.forEach((g, i) => { g.visible = i === 0; scene.add(g); });
+        let currentMode = 0, simSpeed = 1.0, simPaused = false;
+
+        // ========================================================
+        // MODE 0: 3D DOPPLER EFFECT & SONIC BOOM
+        // ========================================================
+        const gDop = modeGroups[0];
+        let mach = 0.6; // 0.0 to 1.6
+        const jet = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.1, 16), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309 }));
+        jet.rotation.z = -Math.PI / 2; jet.position.x = -5; gDop.add(jet);
+        const waveRings = [];
+
+        function spawnWaveRing() {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.18, 0.24, 48),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(jet.position.x, 0, 0);
+            ring.userData = { r: 0.2 };
+            gDop.add(ring); waveRings.push(ring);
+        }
+
+        // ========================================================
+        // MODE 1: 3D LASER REFRACTION & TOTAL INTERNAL REFLECTION
+        // ========================================================
+        const gOpt = modeGroups[1];
+        let incAngleDeg = 35, n1 = 1.50, n2 = 1.00; // Default Glass -> Air (shows TIR!)
+
+        const topBlock = new THREE.Mesh(new THREE.BoxGeometry(8, 2.5, 4), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide }));
+        topBlock.position.y = 1.25;
+        const botBlock = new THREE.Mesh(new THREE.BoxGeometry(8, 2.5, 4), new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.08, side: THREE.DoubleSide }));
+        botBlock.position.y = -1.25;
+        const normalLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-2.6,0), new THREE.Vector3(0,2.6,0)]), new THREE.LineBasicMaterial({ color: 0x64748b }));
+        gOpt.add(topBlock, botBlock, normalLine);
+
+        const incLaser = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xef4444 }));
+        const refLaser = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x4ade80 }));
+        const tirLaser = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xfbbf24 }));
+        gOpt.add(incLaser, refLaser, tirLaser);
+
+        function updateOptics() {
+            const th1 = incAngleDeg * Math.PI / 180;
+            const len = 3.2;
+            incLaser.geometry.dispose();
+            incLaser.geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-Math.sin(th1)*len, Math.cos(th1)*len, 0), new THREE.Vector3(0, 0, 0)]);
+
+            const sinTh2 = (n1 / n2) * Math.sin(th1);
+            if (sinTh2 <= 1.0) {
+                const th2 = Math.asin(sinTh2);
+                refLaser.visible = true; tirLaser.visible = false;
+                refLaser.geometry.dispose();
+                refLaser.geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.sin(th2)*len, -Math.cos(th2)*len, 0)]);
+            } else {
+                // Total Internal Reflection!
+                refLaser.visible = false; tirLaser.visible = true;
+                tirLaser.geometry.dispose();
+                tirLaser.geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.sin(th1)*len, Math.cos(th1)*len, 0)]);
+            }
+            updateTelemetry();
+        }
+
+        function switchMode(idx) {
+            currentMode = idx;
+            modeGroups.forEach((g, i) => g.visible = (i === idx));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            if (idx === 1) { camera.position.set(0, 0.5, 9.5); updateOptics(); } else camera.position.set(0, 5.2, 10.5);
+            buildControls(); updateTelemetry();
+        }
+
+        function buildControls() {
+            const t = document.getElementById('ctrl-title'), b = document.getElementById('ctrl-body');
+            if (currentMode === 0) {
+                t.textContent = 'SOURCE VELOCITY (MACH NUMBER)';
+                b.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Source Speed (v / v_sound)</span><span id="lbl-m">Mach ${mach.toFixed(2)}</span></div>
+                        <input type="range" min="0" max="1.6" step="0.1" value="${mach}" oninput="mach=+this.value; document.getElementById('lbl-m').textContent='Mach '+mach.toFixed(2); updateTelemetry();">
+                    </div>
+                `;
+            } else {
+                t.textContent = 'SNELL\'S LAW & CRITICAL ANGLE';
+                b.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Incident Angle (θ₁)</span><span id="lbl-a">${incAngleDeg}°</span></div>
+                        <input type="range" min="5" max="80" step="1" value="${incAngleDeg}" oninput="incAngleDeg=+this.value; document.getElementById('lbl-a').textContent=incAngleDeg+'°'; updateOptics();">
+                    </div>
+                    <div class="btn-row">
+                        <button class="sub-btn ${n1===1.0?'selected':''}" onclick="n1=1.0; n2=1.33; buildControls(); updateOptics();">Air → Water</button>
+                        <button class="sub-btn ${n1===1.5?'selected':''}" onclick="n1=1.5; n2=1.0; buildControls(); updateOptics();">Glass → Air (TIR)</button>
+                        <button class="sub-btn ${n1===2.42?'selected':''}" onclick="n1=2.42; n2=1.0; buildControls(); updateOptics();">Diamond → Air</button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateTelemetry() {
+            const t = document.getElementById('tel-title'), b = document.getElementById('tel-body');
+            if (currentMode === 0) {
+                t.textContent = 'DOPPLER TELEMETRY';
+                const regime = mach === 0 ? 'Stationary (Symmetric)' : (mach < 1 ? 'Subsonic (Blueshift Front)' : (mach === 1 ? 'MACH 1.0 SONIC BOOM!' : 'Supersonic Mach Cone!'));
+                b.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Speed</span><span class="stat-val val-gold">Mach ${mach.toFixed(2)}</span></div>
+                    <div class="stat-row"><span class="stat-label">Regime</span><span class="stat-val ${mach>=1?'val-red':'val-cyan'}">${regime}</span></div>
+                    <div class="stat-row"><span class="stat-label">Front / Back</span><span class="stat-val val-green">High f / Low f</span></div>
+                `;
+            } else {
+                t.textContent = 'OPTICS TELEMETRY';
+                const sinTh2 = (n1 / n2) * Math.sin(incAngleDeg * Math.PI / 180);
+                const tir = sinTh2 > 1.0;
+                const crit = n1 > n2 ? (Math.asin(n2 / n1) * 180 / Math.PI).toFixed(1) + '°' : 'None (n₁ < n₂)';
+                b.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Medium (n₁ → n₂)</span><span class="stat-val val-cyan">${n1.toFixed(2)} → ${n2.toFixed(2)}</span></div>
+                    <div class="stat-row"><span class="stat-label">Critical Angle</span><span class="stat-val val-gold">${crit}</span></div>
+                    <div class="stat-row"><span class="stat-label">Result</span><span class="stat-val ${tir?'val-gold':'val-green'}">${tir ? 'TOTAL INTERNAL REFLECTION!' : 'Refracted: '+(Math.asin(sinTh2)*180/Math.PI).toFixed(1)+'°'}</span></div>
+                `;
+            }
+        }
+
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+        let frame = 0;
+        function animate() {
+            requestAnimationFrame(animate); frame++;
+            const eff = simPaused ? 0 : simSpeed;
+            if (currentMode === 0 && eff > 0) {
+                const waveSpd = 0.06 * eff;
+                jet.position.x += mach * waveSpd;
+                if (jet.position.x > 6) { jet.position.x = -6; waveRings.forEach(r => gDop.remove(r)); waveRings.length = 0; }
+                if (frame % Math.max(4, Math.round(12 / eff)) === 0) spawnWaveRing();
+                for (let i = waveRings.length - 1; i >= 0; i--) {
+                    const r = waveRings[i];
+                    r.userData.r += waveSpd;
+                    r.scale.setScalar(r.userData.r * 4.5);
+                    r.material.opacity = Math.max(0, 1 - r.userData.r / 6.0);
+                    if (r.userData.r > 6.0) { gDop.remove(r); waveRings.splice(i, 1); }
+                }
+            }
+            updateFreeMovement(); controls.update(); renderer.render(scene, camera);
+        }
+
+        buildControls(); updateTelemetry(); animate();
+    </script>
+</body>
+</html>

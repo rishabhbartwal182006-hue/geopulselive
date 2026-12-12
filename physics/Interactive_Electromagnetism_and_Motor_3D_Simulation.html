@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Electromagnetism, Faraday Induction &amp; DC Motor - Virtual Lab</title>
+    <script src="assets/lib/three.min.js"></script>
+    <script>if (typeof THREE === 'undefined') document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
+    <script src="assets/lib/OrbitControls.js"></script>
+    <script>if (typeof THREE.OrbitControls === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');</script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background: #000000; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+        #webgl-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .hud { position: absolute; z-index: 10; pointer-events: auto; transition: opacity 0.3s ease; }
+        .hud.hidden { opacity: 0 !important; pointer-events: none !important; }
+        #top-bar { top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+        .title-block { background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 12px; padding: 10px 18px; pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+        .title-badge { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #000; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 6px; }
+        .title-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+        .module-nav { display: flex; gap: 6px; background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); padding: 6px; border-radius: 12px; pointer-events: auto; }
+        .nav-btn { background: transparent; border: 1px solid transparent; color: #94a3b8; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .nav-btn.active { background: rgba(2, 132, 199, 0.28); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+
+        #telemetry-panel { top: 86px; left: 20px; width: 295px; background: rgba(10, 15, 30, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; }
+        .panel-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: #94a3b8; }
+        .stat-val { font-weight: 700; font-family: monospace; font-size: 12px; color: #f8fafc; text-align: right; }
+        .val-cyan { color: #38bdf8; } .val-green { color: #4ade80; } .val-gold { color: #fbbf24; } .val-red { color: #f87171; }
+
+        #control-panel { bottom: 20px; left: 20px; width: 380px; background: rgba(10, 15, 30, 0.88); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; }
+        .slider-group { margin-bottom: 9px; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; color: #cbd5e1; }
+        input[type=range] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+        .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+        .sub-btn { flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .action-btn { flex: 1; padding: 9px; border-radius: 8px; border: none; font-weight: 700; font-size: 12px; cursor: pointer; background: linear-gradient(135deg, #0284c7, #38bdf8); color: #000; }
+        #hint-badge { bottom: 20px; right: 20px; background: rgba(10, 15, 30, 0.72); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 14px; font-size: 11px; color: #94a3b8; }
+        kbd { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 4px; color: #f8fafc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <div id="top-bar" class="hud">
+        <div class="title-block">
+            <span class="title-badge">ELECTROMAGNETISM</span>
+            <span class="title-text">Faraday Induction &amp; 3D DC Electric Motor</span>
+        </div>
+        <div class="module-nav">
+            <button class="nav-btn active" onclick="switchMode(0)">⚡ Faraday Induction</button>
+            <button class="nav-btn" onclick="switchMode(1)">⚙️ 3D DC Motor</button>
+        </div>
+    </div>
+
+    <div id="telemetry-panel" class="hud">
+        <div class="panel-header" id="tel-title">INDUCTION TELEMETRY</div>
+        <div id="tel-body"></div>
+    </div>
+
+    <div id="control-panel" class="hud">
+        <div class="panel-header" id="ctrl-title">COIL &amp; MAGNET CONTROLS</div>
+        <div id="ctrl-body"></div>
+        <div class="slider-group" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+            <div class="slider-label"><span>Simulation Speed</span><span id="lbl-spd">1.0×</span></div>
+            <input type="range" min="0.1" max="3.0" step="0.1" value="1.0" oninput="simSpeed=+this.value; document.getElementById('lbl-spd').textContent=simSpeed.toFixed(1)+'×';">
+        </div>
+        <div class="btn-row">
+            <button class="sub-btn" onclick="simPaused=!simPaused; this.textContent=simPaused?'▶ Play':'⏸ Pause';" id="pause-btn">⏸ Pause</button>
+            <button class="sub-btn" onclick="togglePanMode()" id="pan-mode-btn">🔄 Drag: Orbit 360°</button>
+            <button class="sub-btn" onclick="resetCameraView()">🎯 Reset View</button>
+        </div>
+    </div>
+
+    <div id="hint-badge" class="hud">
+        Drag Orbit/Pan • <kbd>WASD</kbd>/<kbd>Arrows</kbd> Move • <kbd>Q</kbd>/<kbd>E</kbd> Up/Down • <kbd>R</kbd> Reset • <kbd>H</kbd> HUD
+    </div>
+
+    <script>
+        const canvas = document.getElementById('webgl-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(0, 3.8, 9.8);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.06; controls.enablePan = true; controls.screenSpacePanning = true;
+        let panMode = false;
+        function togglePanMode() {
+            panMode = !panMode;
+            controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+            controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+            document.getElementById('pan-mode-btn').textContent = panMode ? '✋ Drag: Move/Pan' : '🔄 Drag: Orbit 360°';
+        }
+        function resetCameraView() { controls.target.set(0, 0, 0); camera.position.set(0, 3.8, 9.8); controls.update(); }
+        const keysPressed = {};
+        window.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keysPressed[k] = true; if (k === 'r') resetCameraView(); if (k === 'h') document.querySelectorAll('.hud').forEach(el => el.classList.toggle('hidden')); });
+        window.addEventListener('keyup', (e) => { keysPressed[e.key.toLowerCase()] = false; });
+        function updateFreeMovement() {
+            const s = 0.14, f = new THREE.Vector3(); camera.getWorldDirection(f);
+            const r = new THREE.Vector3().crossVectors(f, camera.up).normalize(), u = camera.up.clone().normalize(), d = new THREE.Vector3();
+            if (keysPressed['w'] || keysPressed['arrowup']) d.addScaledVector(f, s);
+            if (keysPressed['s'] || keysPressed['arrowdown']) d.addScaledVector(f, -s);
+            if (keysPressed['a'] || keysPressed['arrowleft']) d.addScaledVector(r, -s);
+            if (keysPressed['d'] || keysPressed['arrowright']) d.addScaledVector(r, s);
+            if (keysPressed['e'] || keysPressed[' ']) d.addScaledVector(u, s);
+            if (keysPressed['q'] || keysPressed['shift']) d.addScaledVector(u, -s);
+            if (d.lengthSq() > 0) { camera.position.add(d); controls.target.add(d); }
+        }
+
+        scene.add(new THREE.AmbientLight(0x475569, 1.1));
+        const keyLight = new THREE.PointLight(0xffffff, 2.2, 60); keyLight.position.set(5, 10, 8); scene.add(keyLight);
+
+        const modeGroups = [new THREE.Group(), new THREE.Group()];
+        modeGroups.forEach((g, i) => { g.visible = i === 0; scene.add(g); });
+        let currentMode = 0, simSpeed = 1.0, simPaused = false;
+
+        // ========================================================
+        // MODE 0: FARADAY INDUCTION (MAGNET + COPPER COIL + BULB)
+        // ========================================================
+        const gFar = modeGroups[0];
+        let coilTurns = 8, magFreq = 1.5, inducedVolts = 0;
+
+        const coilGroup = new THREE.Group(); gFar.add(coilGroup);
+        const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+        function rebuildCoil() {
+            while (coilGroup.children.length) coilGroup.remove(coilGroup.children[0]);
+            for (let i = 0; i < coilTurns; i++) {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 12, 36), copperMat);
+                ring.rotation.y = Math.PI / 2;
+                ring.position.x = (i - (coilTurns - 1) / 2) * 0.28;
+                coilGroup.add(ring);
+            }
+        }
+        rebuildCoil();
+
+        // Bar Magnet (N=Red, S=Blue)
+        const magGroup = new THREE.Group();
+        const magN = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.55), new THREE.MeshStandardMaterial({ color: 0xef4444 })); magN.position.x = 0.55;
+        const magS = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.55), new THREE.MeshStandardMaterial({ color: 0x3b82f6 })); magS.position.x = -0.55;
+        magGroup.add(magN, magS); gFar.add(magGroup);
+
+        // Glowing Light Bulb connected to Coil
+        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.1, transparent: true, opacity: 0.85 });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 24), bulbMat);
+        bulb.position.set(0, 2.5, 0); gFar.add(bulb);
+        const bulbLight = new THREE.PointLight(0xfacc15, 0, 12); bulbLight.position.set(0, 2.5, 0); gFar.add(bulbLight);
+
+        // ========================================================
+        // MODE 1: 3D DC ELECTRIC MOTOR
+        // ========================================================
+        const gMot = modeGroups[1];
+        let motorVolts = 9, motorDir = 1;
+        const statorN = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 2.8), new THREE.MeshStandardMaterial({ color: 0xef4444 })); statorN.position.x = -2.6;
+        const statorS = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 2.8), new THREE.MeshStandardMaterial({ color: 0x3b82f6 })); statorS.position.x = 2.6;
+        gMot.add(statorN, statorS);
+
+        const rotorGroup = new THREE.Group(); gMot.add(rotorGroup);
+        const coilLoop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 2.2), new THREE.MeshStandardMaterial({ color: 0xd97706, wireframe: false, metalness: 0.85 }));
+        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 4.2, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9 }));
+        axle.rotation.x = Math.PI / 2;
+        rotorGroup.add(coilLoop, axle);
+
+        function switchMode(idx) {
+            currentMode = idx;
+            modeGroups.forEach((g, i) => g.visible = (i === idx));
+            document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+            buildControls(); updateTelemetry();
+        }
+
+        function buildControls() {
+            const t = document.getElementById('ctrl-title'), b = document.getElementById('ctrl-body');
+            if (currentMode === 0) {
+                t.textContent = 'FARADAY INDUCTION CONTROLS';
+                b.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Magnet Speed (dΦ/dt)</span><span id="lbl-mf">${magFreq.toFixed(1)} Hz</span></div>
+                        <input type="range" min="0" max="4" step="0.2" value="${magFreq}" oninput="magFreq=+this.value; document.getElementById('lbl-mf').textContent=magFreq.toFixed(1)+' Hz';">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Copper Coil Turns (N)</span><span id="lbl-ct">${coilTurns}</span></div>
+                        <input type="range" min="3" max="15" step="1" value="${coilTurns}" oninput="coilTurns=+this.value; document.getElementById('lbl-ct').textContent=coilTurns; rebuildCoil();">
+                    </div>
+                `;
+            } else {
+                t.textContent = 'DC MOTOR BATTERY CONTROLS';
+                b.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-label"><span>Battery Voltage (V)</span><span id="lbl-mv">${motorVolts} V</span></div>
+                        <input type="range" min="0" max="24" step="1" value="${motorVolts}" oninput="motorVolts=+this.value; document.getElementById('lbl-mv').textContent=motorVolts+' V'; updateTelemetry();">
+                    </div>
+                    <div class="btn-row">
+                        <button class="action-btn" onclick="motorDir*=-1; updateTelemetry();">🔁 Reverse Polarity (${motorDir>0?'CW':'CCW'})</button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateTelemetry() {
+            const t = document.getElementById('tel-title'), b = document.getElementById('tel-body');
+            if (currentMode === 0) {
+                t.textContent = 'FARADAY\'S LAW (EMF = -N dΦ/dt)';
+                b.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Coil Turns (N)</span><span class="stat-val val-cyan">${coilTurns} Turns</span></div>
+                    <div class="stat-row"><span class="stat-label">Induced Voltage</span><span class="stat-val ${Math.abs(inducedVolts)>1?'val-gold':'val-green'}">${inducedVolts.toFixed(1)} V</span></div>
+                    <div class="stat-row"><span class="stat-label">Bulb Output</span><span class="stat-val val-gold">${Math.abs(inducedVolts)>1 ? 'GLOWING (AC)' : 'OFF (No Motion)'}</span></div>
+                `;
+            } else {
+                t.textContent = 'DC MOTOR TELEMETRY';
+                const rpm = Math.round(motorVolts * 180);
+                b.innerHTML = `
+                    <div class="stat-row"><span class="stat-label">Voltage</span><span class="stat-val val-cyan">${motorVolts} V DC</span></div>
+                    <div class="stat-row"><span class="stat-label">Spin Speed</span><span class="stat-val val-gold">${rpm} RPM</span></div>
+                    <div class="stat-row"><span class="stat-label">Direction</span><span class="stat-val val-green">${motorDir>0?'Clockwise':'Counter-Clockwise'}</span></div>
+                `;
+            }
+        }
+
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+        let t = 0, frame = 0;
+        function animate() {
+            requestAnimationFrame(animate); frame++;
+            const eff = simPaused ? 0 : simSpeed;
+            t += 0.02 * eff;
+
+            if (currentMode === 0) {
+                magGroup.position.x = Math.sin(t * magFreq) * 2.8;
+                const vel = Math.cos(t * magFreq) * magFreq;
+                inducedVolts = vel * coilTurns * 0.45;
+                const glow = Math.min(2.5, Math.abs(inducedVolts) * 0.14);
+                bulbMat.emissiveIntensity = glow;
+                bulbLight.intensity = glow * 1.6;
+                if (frame % 8 === 0) updateTelemetry();
+            } else if (eff > 0) {
+                rotorGroup.rotation.z += motorDir * (motorVolts / 120) * eff;
+            }
+            updateFreeMovement(); controls.update(); renderer.render(scene, camera);
+        }
+
+        buildControls(); updateTelemetry(); animate();
+    </script>
+</body>
+</html>
